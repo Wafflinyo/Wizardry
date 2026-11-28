@@ -4,7 +4,7 @@
 const CELL=192,COUNT=48,COLS=8,im=new Image(),C=x=>Math.max(0,Math.min(1,x)),E=x=>{x=C(x);return x*x*(3-2*x);};
 let pending=null,listeners=[];
 const ready=()=>im.complete&&im.naturalWidth===1536&&im.naturalHeight===1152;
-function ensure(){if(ready())return Promise.resolve(true);if(!pending)pending=new Promise(resolve=>{let timer;const done=v=>{clearTimeout(timer);im.onload=im.onerror=null;resolve(v);};timer=setTimeout(()=>done(false),12000);im.onload=()=>done(ready());im.onerror=()=>done(false);im.src="./assets/vacuum-burst-v3.webp?v=3";}).then(ok=>{if(ok)listeners.splice(0).forEach(fn=>fn());return ok;}).finally(()=>pending=null);return pending;}
+function ensure(){if(ready())return Promise.resolve(true);if(!pending)pending=new Promise(resolve=>{let timer;const done=v=>{clearTimeout(timer);im.onload=im.onerror=null;resolve(v);};timer=setTimeout(()=>done(false),12000);im.onload=()=>done(ready());im.onerror=()=>done(false);im.src="./assets/vacuum-burst-v4.webp?v=4";}).then(ok=>{if(ok)listeners.splice(0).forEach(fn=>fn());return ok;}).finally(()=>pending=null);return pending;}
 function onReady(fn){if(typeof fn!=="function")return;if(ready())fn();else{listeners.push(fn);ensure();}}
 function tile(g,i,x,y,size){if(ready())g.drawImage(im,i%COLS*CELL,Math.floor(i/COLS)*CELL,CELL,CELL,x,y,size,size);}
 function scene(source,target,p,hit=.62,k=1){

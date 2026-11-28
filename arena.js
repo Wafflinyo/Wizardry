@@ -303,13 +303,13 @@
   const TEST_TAILWIND={id:"tailwind",name:"Tailwind",school:"wind",cost:2,target:"ally",kind:"tailwind",accuracy:1,accuracyBoost:.20,icon:"≋",rarity:"TEST",testOnly:true,duration:2700,hit:.76,description:"Places a positive Wind rune on yourself or one living ally. Their next spell of any element gains 20 percentage points of accuracy, capped at 100%. Consumed on the next cast attempt, even on a fizzle. Refreshes without stacking and shares the Tailwind rune with Tornado Barrage."};
   const TEST_EYE_STORM={id:"eyeofthestorm",name:"Eye of the Storm",school:"wind",cost:5,target:"team",kind:"eyeofthestorm",accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.75,accuracyBoost:.10,turbulenceChance:.35,description:"Clears any active environmental rune. Self and all living allies gain +10 accuracy points on their next spell of any element. Each living enemy independently has a 35% chance to receive Turbulence (−50 accuracy points on their next spell). Works without an active field. Does not stack or replace stronger Tailwind. Normal rune limit applies."};
   const TEST_VACUUM_BURST={id:"vacuumburst",name:"Vacuum Burst",school:"wind",cost:4,target:"enemy",kind:"damage",damage:360,runeBonus:60,accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.62,description:"Deals 360 base Wind damage plus 60 for each positive debuff rune on the target at impact (up to 600 base damage). Does not remove runes."};
-  const TEST_GALE_GRIFFIN={id:"galegriffin",name:"Gale Griffin",school:"wind",cost:6,target:"all_enemies",kind:"galegriffin",damage:400,turbulenceChance:.25,accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:4600,hit:.68,description:"A griffin materializes at the center of the arena and unleashes powerful wing-driven gusts at every living enemy for 400 base damage each. Each surviving enemy damaged has an independent 25% chance to receive Turbulence (−50 accuracy points on their next spell)."};
+  const TEST_GALE_GRIFFIN={id:"galegriffin",name:"Gale Griffin",school:"wind",cost:6,target:"enemy",kind:"galegriffin",damage:620,turbulenceChance:.25,accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:4600,hit:.68,description:"A griffin materializes at the center of the arena and unleashes a powerful gust from between its wings at one enemy for 620 base damage. The surviving damaged target has a 25% chance to receive Turbulence (−50 accuracy points on their next spell)."};
   const TEST_ONLY_CARDS=[...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM,TEST_VACUUM_BURST,TEST_GALE_GRIFFIN];
   function testSpellArt(card){return card.id==="galegriffin"?window.GaleGriffin:card.id==="vacuumburst"?window.VacuumBurst:card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
   const HELLHOUND_WINDOWS=[[.42,.70],[.42,.70],[.42,.70]];
   const BY_ID=Object.fromEntries([...CARDS,...TEST_ONLY_CARDS].map(x=>[x.id,x]));
   const CARD_EFFECTS={
-    galegriffin:"400 base damage to every enemy. Independent 25% Turbulence chance per damaged enemy.",
+    galegriffin:"620 base damage to one enemy. 25% chance to apply Turbulence on a damaging hit.",
     vacuumburst:"360 base damage +60 per positive debuff rune on target (max 600 base). Does not destroy runes.",
     wintersembrace:"3 rounds: −50% Burn, Poison and Frostbite damage (including Extreme). Positive rune; not a barrier.",
     tailwind:"+20 accuracy points on the next spell of any element. Consumed on cast attempt; does not stack.",
@@ -2129,7 +2129,7 @@
       // Estel then materializes BEFORE releasing the floating orb;
       // the HP change is delayed until the orb reaches the ally.
       if(a.card.kind==="galegriffin"){
-        a.griffinTargets=griffinTargets(caster);
+        a.griffinTargets=griffinTargets(caster,getUnit(a.target));
         startStage(a,"summon",a.card.duration);
       }else if(a.card.kind==="frostboundcolossus"){
         a.colossusTargets=colossusTargets(caster);
@@ -3601,10 +3601,10 @@
     addStatus(target,"decay_mark",null,boost,school);
     flash(target,"DECAY OF STRENGTH",runeColors[school]);
   }
-  // One snapshot entry per living enemy, no extra drumbeats for empty slots.
-  function griffinTargets(caster){
-    if(!caster)return [];
-    return alive(1-caster.team).map(u=>({id:u.id,x:u.x,y:u.y,hitAt:.62+Math.min(.10,Math.hypot(u.x-500,u.y-369.2)/480*.10),hit:false}));
+  // Snapshot only the selected enemy; never redirect to another unit.
+  function griffinTargets(caster,target){
+    if(!caster?.hp||!target?.hp||target.team===caster.team)return [];
+    return [{id:target.id,x:target.x,y:target.y,hitAt:.62+Math.min(.10,Math.hypot(target.x-500,target.y-350)/480*.10),hit:false}];
   }
   function applyGriffinHit(a,entry){
     if(!a||!entry||entry.hit||a.runeResult!=="success"||(a.card.testOnly&&state.mode!=="tester"))return false;
@@ -4075,7 +4075,7 @@
     if(card.testOnly&&state.mode!=="tester")return;
     if(card.kind==="static"&&t?.team!==c.team)gainElectricalChargeMana(t,card,anim);
     if(card.kind==="galegriffin"){
-      for(const entry of anim.griffinTargets??griffinTargets(c))applyGriffinHit(anim,entry);
+      for(const entry of anim.griffinTargets??griffinTargets(c,t))applyGriffinHit(anim,entry);
     }else if(card.kind==="frostboundcolossus"){
       for(const entry of anim.colossusTargets??colossusTargets(c))applyColossusHit(anim,entry);
     }else if(card.kind==="stampede"){
@@ -6764,11 +6764,11 @@
     if(action?.stage==="summon"&&action.card.id==="galegriffin"&&window.GaleGriffin){
       const source=getUnit(action.source),art=window.GaleGriffin;
       if(source){
-        const s=art.scene(source,action.griffinTargets||griffinTargets(source),clamp(action.elapsed/action.duration,0,1));
+        const s=art.scene(source,action.griffinTargets||griffinTargets(source,getUnit(action.target)),clamp(action.elapsed/action.duration,0,1));
         renderables.push({type:"gale-griffin",depthY:510,priority:2,draw:()=>art.actor(g,s)});
         for(const entry of s.targets){
           const u=getUnit(entry.id),k=u?unitEffectFactor(u):1;
-          renderables.push({type:"griffin-gust",depthY:entry.y+.12,priority:2,draw:()=>art.travel(g,s,entry,k)});
+          renderables.push({type:"griffin-gust",depthY:Math.max(510.12,entry.y+.12),priority:2,draw:()=>art.travel(g,s,entry,k)});
           renderables.push({type:"griffin-impact",depthY:entry.y+.22,priority:2,draw:()=>art.impact(g,s,entry,k)});
         }
       }

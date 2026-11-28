@@ -24,13 +24,15 @@ function bodyPlacement(frame,size=440){
  return {x:-ax*w/CELL,y:-ay*w/CELL,size:w,anchorX:ax,anchorY:ay,correction};
 }
 function actor(g,s){if(!ok(body,960)){ensure();return;}const alpha=E(s.p/.05)*(1-E((s.p-.94)/.06));if(!alpha)return;const b=bodyPlacement(s.frame);g.save();g.translate(s.x,s.y);g.scale(s.dir,1);g.globalAlpha*=alpha;tile(g,body,s.frame,b.x,b.y,b.size);g.restore();}
+// Fixed chest/wing-root origin relative to the registered body, mirrored by facing.
+function launchOrigin(s){return {x:s.x+s.dir*12,y:510-160};}
 function travel(g,s,t,k=1){const q=(s.p-RELEASE)/(t.hitAt-RELEASE);if(q<0||q>=1||!ok(gust,1152))return;
- const fromX=500+s.dir*88,fromY=510-440*.32,tx=t.x,ty=t.y-80*k,dx=tx-fromX,dy=ty-fromY;
+ const origin=launchOrigin(s),fromX=origin.x,fromY=origin.y,tx=t.x,ty=t.y-80*k,dx=tx-fromX,dy=ty-fromY;
  const size=210*Math.min(1.3,k),frame=8+Math.min(23,Math.floor(q*24));
- g.save();g.translate(fromX+dx*q,fromY+dy*q);g.scale(s.dir,1);g.rotate(Math.atan2(dy,Math.abs(dx)));g.globalAlpha*=E(q/.08);tile(g,gust,frame,-size/2,-size/2,size);g.restore();}
+ g.save();g.translate(fromX+dx*q,fromY+dy*q);g.scale(s.dir,1);g.rotate(Math.atan2(dy,Math.abs(dx)));g.globalAlpha*=E(q/.045);tile(g,gust,frame,-size/2,-size/2,size);g.restore();}
 function impact(g,s,t,k=1){const q=(s.p-t.hitAt)/.25;if(q<0||q>=1)return;const size=(235+45*E(q/.20))*k;
  g.save();g.translate(t.x,t.y-80*k);g.globalAlpha*=1-E((q-.82)/.18);tile(g,impactArt,Math.min(31,Math.floor(q*32)),-size/2,-size/2,size);
  if(q<.55){const n=32+Math.min(15,Math.floor(q/.55*16));g.save();g.scale(s.dir,1);tile(g,gust,n,-size/2,-size/2,size);g.restore();}g.restore();}
 function portrait(g,w,h){if(!ok(body,960)){ensure();return;}const size=Math.min(w*1.14,h*1.75);tile(g,body,10,(w-size)/2,(h-size)/2-size*.14,size);}
-window.GaleGriffin={frameCount:40,gustFrameCount:48,impactFrameCount:32,ensure,ready,onReady,scene,bodyPlacement,actor,travel,impact,portrait};
+window.GaleGriffin={frameCount:40,gustFrameCount:48,impactFrameCount:32,ensure,ready,onReady,scene,bodyPlacement,launchOrigin,actor,travel,impact,portrait};
 })();

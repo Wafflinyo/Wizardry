@@ -1,0 +1,16 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const a=fs.readFileSync('arena.js','utf8');
+assert.ok(a.includes('id:"tailwind",name:"Tailwind",school:"wind",cost:2,target:"ally",kind:"tailwind",accuracy:1,accuracyBoost:.20'));
+assert.ok(a.includes('tailwind:"tailwind"'));assert.ok(a.includes('consumeStatus(c,"tailwind")'));
+assert.ok(!JSON.parse(fs.readFileSync('backend/cards.json','utf8')).some(c=>c.id==='tailwind'));
+const ctx={window:{},setTimeout,clearTimeout,Image:class{constructor(){this.complete=false;}set src(s){this.complete=true;this.naturalWidth=1536;this.naturalHeight=768;this.onload?.();}},addStatus(u,kind,_,value,school){let old=u.statuses.find(s=>s.kind===kind);if(!old){if(u.statuses.length>=4)return false;old={kind};u.statuses.push(old);}Object.assign(old,{value,school});},flash(){},recordBattleEvent(){}};
+vm.runInNewContext(a.slice(a.indexOf('  function applyTailwind('),a.indexOf('  function applyWintersEmbrace(')),ctx);
+vm.runInNewContext(a.slice(a.indexOf('  function spellHitCheck('),a.indexOf('  function resolveAutoRune(')),ctx);
+const c={hp:1000,team:0},t={hp:1000,team:0,statuses:[{kind:'tailwind',value:.10}]},card={school:'wind',accuracyBoost:.20};
+assert.equal(ctx.applyTailwind(c,t,card),true);assert.equal(t.statuses.length,1);assert.equal(t.statuses[0].value,.20);assert.equal(t.statuses[0].school,'wind');
+assert.equal(ctx.applyTailwind(c,{...t,team:1},card),false);
+assert.equal(ctx.applyTailwind(c,{...t,statuses:['a','b','c','d'].map(kind=>({kind}))},card),false);
+assert.equal(ctx.spellHitCheck({accuracy:.80},.999,.20),true);assert.equal(ctx.spellHitCheck({accuracy:.70},.90,.20),false);
+vm.runInNewContext(fs.readFileSync('assets/tailwind.js','utf8'),ctx);
+(async()=>{const art=ctx.window.Tailwind;assert.ok(await art.ensure());assert.equal(art.frameCount,32);const seen=new Set(),g={globalAlpha:1,save(){},restore(){},beginPath(){},rect(){},clip(){},drawImage(im,x,y,w,h){assert.ok(x+w<=1536&&y+h<=768);seen.add(y/192*8+x/192);}};
+for(let i=0;i<2700;i++){art.cast(g,{x:500,y:450},i/2700,1,'back');art.cast(g,{x:500,y:450},i/2700,1,'front');}assert.equal(seen.size,32);assert.ok(fs.existsSync('assets/tailwind.webp'));console.log('Tailwind: 32 frames, ally targeting, shared non-stacking accuracy rune and cap.');})().catch(e=>{console.error(e);process.exitCode=1;});

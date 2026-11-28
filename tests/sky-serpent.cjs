@@ -16,7 +16,7 @@ assert.equal(target.statuses[0].kind,'pressure_drop');assert.equal(target.status
 assert.equal(test.applySkySerpentDecay(target,card,{},0),true);assert.equal(target.statuses.length,1);
 assert.equal(test.applySkySerpentDecay({hp:0,statuses:[]},card,{},0),false);
 assert.equal(test.applySkySerpentDecay({hp:1000,statuses:[{kind:'a'},{kind:'b'},{kind:'c'},{kind:'d'}]},card,{},0),false);
-assert.ok(a.includes('const TEST_ONLY_CARDS=[...ICE_TEST_CARDS,TEST_SKY_SERPENT]'));
+assert.ok(a.includes('const TEST_ONLY_CARDS=[...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND]'));
 assert.ok(!JSON.parse(fs.readFileSync('backend/cards.json','utf8')).some(c=>c.id==='skyserpent'));
 const ctx={window:{},setTimeout,clearTimeout,Image:class{constructor(){this.complete=false;}set src(s){this.path=s;this.complete=true;this.naturalWidth=s.includes('sky-serpent-body')?1536:768;this.naturalHeight=768;this.onload?.();}}};
 vm.runInNewContext(fs.readFileSync('assets/sky-serpent.js','utf8'),ctx);

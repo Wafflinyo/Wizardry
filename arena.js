@@ -301,8 +301,9 @@
   const TEST_SKY_SERPENT={id:"skyserpent",name:"Sky Serpent",school:"wind",cost:8,target:"enemy",kind:"damage",damage:800,decayChance:.30,spellDamageReduction:.25,accuracy:.80,icon:"≋",rarity:"TEST",testOnly:true,duration:4000,hit:.56,description:"A feathered sky serpent spirals down from above, coils, then dives headfirst through one enemy for 800 base Wind damage. On an unblocked damaging hit, has a 30% chance to apply Decay of Strength, reducing all hits of the target’s next damaging spell by 25%."};
   const ICE_TEST_CARDS=[];
   const TEST_TAILWIND={id:"tailwind",name:"Tailwind",school:"wind",cost:2,target:"ally",kind:"tailwind",accuracy:1,accuracyBoost:.20,icon:"≋",rarity:"TEST",testOnly:true,duration:2700,hit:.76,description:"Places a positive Wind rune on yourself or one living ally. Their next spell of any element gains 20 percentage points of accuracy, capped at 100%. Consumed on the next cast attempt, even on a fizzle. Refreshes without stacking and shares the Tailwind rune with Tornado Barrage."};
-  const TEST_ONLY_CARDS=[...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND];
-  function testSpellArt(card){return card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
+  const TEST_EYE_STORM={id:"eyeofthestorm",name:"Eye of the Storm",school:"wind",cost:5,target:"team",kind:"eyeofthestorm",accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.75,fieldRounds:5,fieldBoost:.10,fieldAccuracyBoost:.10,description:"Environmental rune lasting 5 rounds. Wind spells gain 10% damage and 10 percentage points of accuracy for both teams. Replaces the previous environmental rune."};
+  const TEST_ONLY_CARDS=[...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM];
+  function testSpellArt(card){return card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
   const HELLHOUND_WINDOWS=[[.42,.70],[.42,.70],[.42,.70]];
   const BY_ID=Object.fromEntries([...CARDS,...TEST_ONLY_CARDS].map(x=>[x.id,x]));
   const CARD_EFFECTS={
@@ -311,6 +312,7 @@
     skyserpent:"30% chance: Decay of Strength. Target’s next damaging spell deals 25% less damage.",
     frostboundcolossus:"480 base damage to each enemy. Independent 15% Freeze chance per damaged enemy.",
     shatterpoint:"35% chance to replace a target\x27s positive debuff rune with a Frostbite rune (50 × 3 rounds). No positive runes: 0% Frostbite chance.",
+    eyeofthestorm:"5 rounds. Both teams: Wind damage +10%; Wind spell accuracy +10 percentage points.",
     permafrost:"5 rounds. Ice damage +10%; Frostbite chance +15 points; normal Frostbite lasts 5 rounds.",
     poseidon:"Rest 1 round. Next Water hit +30%.",volt:"15% Stun chance on hit.",wind:"Next cast gains 10 accuracy points.",
     vampire:"On damage, heals for half the mastery-adjusted base hit.",
@@ -417,7 +419,7 @@
   const MAX_HAND_SIZE=5;
   // Feature the current release in human opening hands when the grimoire includes it.
   // Move the most recently updated spells here first for immediate testing.
-  const RECENTLY_UPDATED_CARDS=["tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","permafrost","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","sentinelfissure","quicksilver","crystalcavern","petrify","faultlinebulwark","giantarmadillo","stampede","thundergoddrums","crabgiant","octo","guardianroots"];
+  const RECENTLY_UPDATED_CARDS=["eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","permafrost","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","sentinelfissure","quicksilver","crystalcavern","petrify","faultlinebulwark","giantarmadillo","stampede","thundergoddrums","crabgiant","octo","guardianroots"];
   const TEST_CARD_ORDER=[...new Set([...RECENTLY_UPDATED_CARDS,"guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound",...CARDS.map(card=>card.id).reverse()])];
   const FEATURED_TEST_CARDS=TEST_CARD_ORDER.filter(id=>RECENTLY_UPDATED_CARDS.includes(id)||id==="livewire"||id==="faultlinebulwark"||id==="razorang"||id==="chainedjavelin"||id==="pressuredrop"||id==="ripcurrent"||id==="glacierlance"||id==="coldstorage"||id==="blooddebt"||id==="lifevine"||id==="briarremedy"||id==="flashover"||id==="soulghoul"||id==="sandwarrior"||BY_ID[id].starterBlast);
   function shuffleDeck(cards){
@@ -1892,6 +1894,10 @@
   // All wizards AND enemies automatically trace the same rune.
   // Accuracy is a separate per-cast random roll, independent of user input.
   // A uniform roll in [0,1) gives the card's exact percentage chance.
+  function environmentAccuracyBonus(card){
+    const field=BY_ID[state.environment?.id];
+    return field?.school===card?.school?field.fieldAccuracyBoost||0:0;
+  }
   function spellHitCheck(card,roll=Math.random(),bonus=0){
     return roll<Math.max(0,Math.min(1,Math.round((card.accuracy+bonus)*1e12)/1e12));
   }
@@ -1899,7 +1905,7 @@
     const a=state?.animation;
     if(!a||a.stage!=="tracing-auto")return false;
     const c=getUnit(a.source);
-    const used=consumeStatus(c,"tailwind"),shock=c.statuses.find(st=>st.kind==="static_shock"),turbulence=consumeStatus(c,"turbulence"),bonus=(used?.value||0)-(shock?.value||0)-(turbulence?.value||0)-thornAccuracyPenalty(c)-boulderPenalty(c);
+    const used=consumeStatus(c,"tailwind"),shock=c.statuses.find(st=>st.kind==="static_shock"),turbulence=consumeStatus(c,"turbulence"),bonus=(used?.value||0)-(shock?.value||0)-(turbulence?.value||0)-thornAccuracyPenalty(c)-boulderPenalty(c)+environmentAccuracyBonus(a.card);
     a.accuracyBonusUsed=bonus;
     const testing=state.mode==="tester";
     const guaranteed=grovelandGuarantees(a.card);
@@ -1913,8 +1919,9 @@
     if(turbulence){flash(c,"TURBULENCE −50% ACC","#b8efdc");recordBattleEvent(c.name+" uses up Turbulence (−50 accuracy points).");}
     a.runeResult=success?"success":"failed";
     if(used){
-      flash(c,"TAILWIND +10% ACC","#cbf7e4");
-      recordBattleEvent(c.name+" uses Tailwind (+10 accuracy points) on "+a.card.name+".");
+      const points=Math.round(used.value*100);
+      flash(c,"TAILWIND +"+points+"% ACC","#cbf7e4");
+      recordBattleEvent(c.name+" uses Tailwind (+"+points+" accuracy points) on "+a.card.name+".");
     }
     // Rune outcome ends the staff wave immediately, irrespective of the
     // subsequent summon/fizzle animation's length.
@@ -2101,7 +2108,7 @@
     if(a.stage==="raising"){
       caster.armRaise=1;
       startStage(a,"tracing-auto",AUTO_TRACE_MS);
-      const nextBonus=(caster.statuses.find(st=>st.kind==="tailwind")?.value||0)-(caster.statuses.find(st=>st.kind==="static_shock")?.value||0)-(caster.statuses.find(st=>st.kind==="turbulence")?.value||0)-thornAccuracyPenalty(caster)-boulderPenalty(caster);
+      const nextBonus=(caster.statuses.find(st=>st.kind==="tailwind")?.value||0)-(caster.statuses.find(st=>st.kind==="static_shock")?.value||0)-(caster.statuses.find(st=>st.kind==="turbulence")?.value||0)-thornAccuracyPenalty(caster)-boulderPenalty(caster)+environmentAccuracyBonus(a.card);
       ui.hint.textContent=caster.name+" automatically traces the "+a.card.school+
         " rune · "+Math.round(Math.max(0,Math.min(1,a.card.accuracy+nextBonus))*100)+"% accuracy";
       paintUI();
@@ -5956,6 +5963,7 @@
       else if(card.id==="thundergoddrums")window.ThunderGodDrums?.portrait(c,width,height);
       else if(card.id==="magneticpulse")window.MagneticPulse?.portrait(c,width,height);
       else if(card.id==="shortcircuit")window.ShortCircuit?.portrait(c,width,height);
+      else if(card.id==="eyeofthestorm")window.EyeOfTheStorm?.portrait(c,width,height);
       else if(card.id==="permafrost")window.Permafrost?.portrait(c,width,height,background);
       else if(card.id==="crystalcavern")window.CrystalCavern?.portrait(c,width,height,background);
       else if(card.id==="petrify")window.Petrify?.portrait(c,width,height,wizardAtlas);
@@ -6090,6 +6098,7 @@
     }
   }
   function setupSprites(){
+    window.EyeOfTheStorm?.onReady(drawCardArts);
     window.Tailwind?.onReady(drawCardArts);
     window.WintersEmbrace?.onReady(drawCardArts);
     window.SkySerpent?.onReady(drawCardArts);
@@ -6236,7 +6245,7 @@
       target=getUnit(anim.target),card=anim.card;
     if(!caster)return;
     const baseX=500,baseY=510;
-    if(card.id==="crystalcavern"||card.id==="permafrost")return;
+    if(card.id==="crystalcavern"||card.id==="permafrost"||card.id==="eyeofthestorm")return;
     g.save();
     if(card.id==="dragon"){
       window.WIZARDRY_BABY_DRAGON_V61?.draw(g,{
@@ -6446,8 +6455,9 @@
     if(!background&&fieldId==="permafrost")window.Permafrost?.landscape(g,{x:0,y:0,width:W,height:H,time,strength});
     if(!background&&fieldId==="crystalcavern")window.CrystalCavern?.landscape(g,{x:0,y:0,width:W,height:H,time,strength});
     if(floorIntro){drawFloorIntro(time);return;}
+    if(fieldId==="eyeofthestorm")window.EyeOfTheStorm?.ground(g,{width:W,height:H,time,strength});
     if(fieldId&&fieldId!=="groveland"){
-      const effect={darkgrounds:window.DarkGrounds,lightningfield:window.LightningField,permafrost:window.Permafrost}[fieldId];
+      const effect={darkgrounds:window.DarkGrounds,lightningfield:window.LightningField,permafrost:window.Permafrost,eyeofthestorm:window.EyeOfTheStorm}[fieldId];
       g.save();
       g.setTransform(ratio,0,0,ratio,0,0);
       effect?.draw(g,{width:vw,height:vh,time,strength});
@@ -8035,7 +8045,7 @@
       if(!u||!card)return null;
       if(state.mode==="tester"||grovelandGuarantees(card))return 1;
       return Math.max(0,Math.min(1,card.accuracy+
-        (u.statuses.find(st=>st.kind==="tailwind")?.value||0)-(u.statuses.find(st=>st.kind==="static_shock")?.value||0)-(u.statuses.find(st=>st.kind==="turbulence")?.value||0)-thornAccuracyPenalty(u)-boulderPenalty(u)));
+        (u.statuses.find(st=>st.kind==="tailwind")?.value||0)-(u.statuses.find(st=>st.kind==="static_shock")?.value||0)-(u.statuses.find(st=>st.kind==="turbulence")?.value||0)-thornAccuracyPenalty(u)-boulderPenalty(u)+environmentAccuracyBonus(card)));
     },
     applyGunpowderCoat,triggerGunpowderCoat,expireGunpowderCoats,applyZeusImpact,applyZeusChain,thornAccuracyPenalty,triggerQuickSand,triggerThornyWrap,applyBlizzardHit,blizzardHitAt,applyPenguinHit,NINJA_HIT_TIMES,applyLightningRod,expireLightningRods,attemptUndeadFear,attemptOctoFlinch,isFrozen,attemptMarkedFreeze,isStunned,attemptVoltStun,requiresRest,applySpell,applyChainedJavelinSiphon,applyRazorangReturn,
     grelusPose,grelusFrame,grelusDrawRect:row=>grelusDrawRect(guardianModels.grelus,row),guardianCastFrame,guardianIdleFrameMs:GUARDIAN_IDLE_FRAME_MS,guardianCastRect:(id,pose)=>guardianCastRect(guardianModels[id],pose),

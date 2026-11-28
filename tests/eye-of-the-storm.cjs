@@ -1,0 +1,22 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const a=fs.readFileSync('arena.js','utf8');
+assert.ok(a.includes('id:"eyeofthestorm",name:"Eye of the Storm",school:"wind",cost:5'));
+assert.ok(a.includes('fieldRounds:5,fieldBoost:.10,fieldAccuracyBoost:.10'));
+assert.ok(a.includes('TEST_TAILWIND,TEST_EYE_STORM'));
+assert.ok(!JSON.parse(fs.readFileSync('backend/cards.json','utf8')).some(c=>c.id==='eyeofthestorm'));
+const from=a.indexOf('  function environmentAccuracyBonus('),to=a.indexOf('  function resolveAutoRune(',from);
+const ctx={state:{environment:{id:'eyeofthestorm'}},BY_ID:{eyeofthestorm:{school:'wind',fieldAccuracyBoost:.10,fieldBoost:.10}},window:{},setTimeout,clearTimeout,Image:class{constructor(){this.complete=false;}set src(v){this.path=v;this.complete=true;this.naturalWidth=1536;this.naturalHeight=768;this.onload?.();}}};
+vm.runInNewContext(a.slice(from,to),ctx);
+assert.equal(ctx.environmentAccuracyBonus({school:'wind'}),.10);assert.equal(ctx.environmentAccuracyBonus({school:'fire'}),0);
+assert.equal(ctx.spellHitCheck({accuracy:.8},.899,.10),true);assert.equal(ctx.spellHitCheck({accuracy:.8},.9,.10),false);
+ctx.state.environment=null;assert.equal(ctx.environmentAccuracyBonus({school:'wind'}),0);
+assert.ok(a.includes('boulderPenalty(c)+environmentAccuracyBonus(a.card)'));
+assert.ok(a.includes('boulderPenalty(caster)+environmentAccuracyBonus(a.card)'));
+assert.ok(a.includes('boulderPenalty(u)+environmentAccuracyBonus(card)'));
+vm.runInNewContext(fs.readFileSync('assets/eye-of-the-storm.js','utf8'),ctx);
+(async()=>{const art=ctx.window.EyeOfTheStorm;assert.ok(await art.ensure());const clouds=new Set(),gusts=new Set();
+ const g={globalAlpha:1,save(){},restore(){},createLinearGradient(){return{addColorStop(){}};},fillRect(){},drawImage(im,x,y,w,h,dx,dy,dw,dh){assert.ok(x+w<=1536&&y+h<=768);(im.path.includes('clouds')?clouds:gusts).add(y/192*8+x/192);}};
+ for(let t=0;t<5600;t+=10){art.draw(g,{width:1000,height:620,time:t,strength:1});art.ground(g,{width:1000,height:620,time:t,strength:1});}
+ assert.equal(clouds.size,32);assert.equal(gusts.size,32);assert.ok(fs.existsSync('assets/eye-storm-clouds.webp'));assert.ok(fs.existsSync('assets/eye-storm-gusts.webp'));
+ console.log('Eye of the Storm: 32 frames per layer, field bonus, accuracy cap, non-Wind unaffected.');
+})().catch(e=>{console.error(e);process.exitCode=1;});

@@ -1,5 +1,6 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const a=fs.readFileSync('arena.js','utf8');
+assert.ok(a.includes('id:"skyserpent",name:"Sky Serpent",school:"wind",cost:8'));
 assert.ok(a.includes('damage:800,decayChance:.30,spellDamageReduction:.25,accuracy:.80'));
 assert.ok(!a.includes('reductionPierce'));
 assert.ok(a.includes('raw*=1-solidity'));

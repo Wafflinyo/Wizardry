@@ -29,7 +29,7 @@ function launchOrigin(s){return {x:s.x+s.dir*24,y:s.y-63};}
 function travel(g,s,t,k=1){const q=(s.p-RELEASE)/(t.hitAt-RELEASE);if(q<0||q>=1||!ok(gust,1152))return;
  const origin=launchOrigin(s),fromX=origin.x,fromY=origin.y,tx=t.x,ty=t.y-80*k,dx=tx-fromX,dy=ty-fromY;
  const size=(105+150*E(q/.20))*Math.min(1.3,k),frame=8+Math.min(23,Math.floor(q*24));
- g.save();g.translate(fromX+dx*q,fromY+dy*q);g.scale(s.dir,1);g.rotate(Math.atan2(dy,Math.abs(dx)));g.globalAlpha*=E(q/.045);tile(g,gust,frame,-size/2,-size/2,size);g.restore();}
+ g.save();g.translate(fromX+dx*q,fromY+dy*q);g.scale(s.dir,1);g.rotate(Math.atan2(dy,Math.abs(dx)));g.globalAlpha*=E(q/.025);tile(g,gust,frame,-size/2,-size/2,size);g.restore();}
 function impact(g,s,t,k=1){const q=(s.p-t.hitAt)/.25;if(q<0||q>=1)return;const size=(245+110*E(q/.12))*k;
  g.save();g.translate(t.x,t.y-80*k);g.globalAlpha*=1-E((q-.82)/.18);tile(g,impactArt,Math.min(31,Math.floor(q*32)),-size/2,-size/2,size);
  if(q<.55){const n=32+Math.min(15,Math.floor(q/.55*16));g.save();g.scale(s.dir,1);tile(g,gust,n,-size/2,-size/2,size);g.restore();}g.restore();}

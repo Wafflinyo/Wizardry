@@ -2823,15 +2823,32 @@
     effect.sourceId=state.animation?.action?.casterId||effect.sourceId;
     return true;
   }
+  const FIELD_FADE_MS=1500;
+  function beginEnvironmentFade(id,now=performance.now()){
+    if(!id)return;
+    const exits=state.environmentFades??=[];
+    // Only visual state survives removal; combat continues to use state.environment.
+    state.environmentFades=exits.filter(f=>f.id!==id);
+    state.environmentFades.push({id,startedAt:now});
+  }
+  function fadingEnvironments(time){
+    state.environmentFades=(state.environmentFades||[]).filter(f=>time-f.startedAt<FIELD_FADE_MS&&f.id!==state.environment?.id);
+    return state.environmentFades.map(f=>{
+      const p=Math.max(0,Math.min(1,(time-f.startedAt)/FIELD_FADE_MS));
+      return {id:f.id,strength:1-p*p*(3-2*p),exit:p};
+    });
+  }
+  function finishEnvironment(){
+    const field=state.environment;if(!field)return;
+    beginEnvironmentFade(field.id);
+    state.environment=null;
+    recordBattleEvent(BY_ID[field.id].name+" dissipates.");
+  }
   function clearEnvironment(){
     if(!state.environment)return;
     const owner=getUnit(state.environment.ownerId);
     if(owner)consumeStatus(owner,ENVIRONMENT_RUNE);
-    if(state.environment){
-      if(state.environment.id==="crystalcavern")state.crystalCavernExit=performance.now();
-      recordBattleEvent(BY_ID[state.environment.id].name+" dissipates.");
-      state.environment=null;
-    }
+    if(state.environment)finishEnvironment();
   }
   function consumeStatus(u,kind){
     const at=u.statuses.findIndex(s=>s.kind===kind);
@@ -2842,11 +2859,7 @@
       const partner=getUnit(status.partnerId);
       if(partner?.statuses.some(st=>st.kind==="lifevine"&&st.partnerId===u.id))consumeStatus(partner,kind);
     }
-    if(kind===ENVIRONMENT_RUNE&&state.environment?.ownerId===u.id){
-      if(state.environment.id==="crystalcavern")state.crystalCavernExit=performance.now();
-      recordBattleEvent(BY_ID[state.environment.id].name+" dissipates.");
-      state.environment=null;
-    }
+    if(kind===ENVIRONMENT_RUNE&&state.environment?.ownerId===u.id)finishEnvironment();
     if(kind==="petrify"&&u.hp>0)Object.assign(flash(u,"PETRIFY · EXPIRED","#c8b29a"),{petrifyCrumbles:true,petrifyUnit:u.id});
     if(kind==="water_prison")(state.waterPrisonBursts??=[]).push({targetId:u.id,age:0});
     return status;
@@ -4542,8 +4555,8 @@
     } else if(card.fieldRounds){
       if(!canReceiveDebuff(c,ENVIRONMENT_RUNE))return;
       const previous=BY_ID[state.environment?.id],previousOwner=getUnit(state.environment?.ownerId);
-      if(previous?.id==="crystalcavern"&&card.id!=="crystalcavern")state.crystalCavernExit=performance.now();
-      if(card.id==="crystalcavern")state.crystalCavernExit=null;
+      if(previous&&previous.id!==card.id)beginEnvironmentFade(previous.id);
+      state.environmentFades=(state.environmentFades||[]).filter(f=>f.id!==card.id);
       state.environment=null;
       if(previousOwner)consumeStatus(previousOwner,ENVIRONMENT_RUNE);
       const expiresRound=state.round+card.fieldRounds;
@@ -6457,35 +6470,42 @@
     const colossusShake=colossusCast?window.FrostboundColossus?.shake(colossusCast.elapsed/colossusCast.duration):null;
     const impactShake=colossusShake??tectonicShake??quicksilverShake??cavernShake??mineShake??octoShake??crabShake??stampedeShake??armadilloShake??bulwarkShake??(drumCast?window.ThunderGodDrums?.shake(drumCast.elapsed,drumCast.drumTargets||[]):earthquakeProgress!==null?window.Earthquake?.shake(earthquakeProgress):impactFx&&state.animation.stage==="summon"?impactFx.shake(state.animation.elapsed/state.animation.duration,getUnit(state.animation.target)?.x>=500?1:-1,state.animation.card.hit):null);
     const formingField=state.animation?.card.fieldRounds&&state.animation.stage==="summon"?state.animation:null;
-    const fieldId=formingField?.card.id??state.environment?.id;
-    const cavernExit=state.crystalCavernExit==null?null:clamp((time-state.crystalCavernExit)/1000,0,1);
-    const strength=!fieldId?0:state.environment?.id===fieldId?1:clamp(formingField.elapsed/(formingField.duration*formingField.card.hit),0,1);
+    const fieldLayers=fadingEnvironments(time);
+    const activeFieldId=state.environment?.id;
+    if(activeFieldId)fieldLayers.push({id:activeFieldId,strength:1});
+    // Preserve the old field until the replacement lands. Form the new one over it.
+    if(formingField&&formingField.card.id!==activeFieldId&&!formingField.applied){
+      fieldLayers.push({id:formingField.card.id,strength:clamp(formingField.elapsed/(formingField.duration*formingField.card.hit),0,1)});
+    }
+    function paintFieldLandscape(layer,options){
+      const {id,strength,exit}=layer;
+      const args={...options,time,strength};
+      if(id==="crystalcavern")window.CrystalCavern?.landscape(g,{...args,exit:exit??null});
+      if(id==="groveland")window.Groveland?.landscape(g,args);
+      if(id==="permafrost")window.Permafrost?.landscape(g,args);
+      if(id==="furnace")window.FireTestArt?.furnace.landscape(g,args);
+    }
     if(background){const diamondY=camera.y+510*fit,cover=Math.max(vw/W,vh/H,diamondY/414,(vh-diamondY)/(H-414));const dx=(impactShake?.x||0)*fit,dy=(impactShake?.y||0)*fit;
       g.save();g.translate(dx,dy);
       const x=(vw-W*cover)/2,y=diamondY-414*cover,width=W*cover,height=H*cover;
       g.drawImage(background,x,y,width,height);
-      if(fieldId==="crystalcavern")window.CrystalCavern?.landscape(g,{x,y,width,height,time,strength,background});
-      else if(cavernExit!==null&&cavernExit<1)window.CrystalCavern?.landscape(g,{x,y,width,height,time,strength:1-cavernExit,exit:cavernExit,background,exitOnly:!!fieldId});
-      if(fieldId==="groveland")window.Groveland?.landscape(g,{x,y,width,height,time,strength});
-       if(fieldId==="permafrost")window.Permafrost?.landscape(g,{x,y,width,height,time,strength,background});
-       if(fieldId==="furnace")window.FireTestArt?.furnace.landscape(g,{x,y,width,height,time,strength,progress:formingField?clamp(formingField.elapsed/formingField.duration,0,1):null});
+      for(const layer of fieldLayers)paintFieldLandscape(layer,{x,y,width,height,background});
       if(state.animation?.card.id==="thunderbirds"&&state.animation.stage==="summon")window.Thunderbirds?.sky(g,{x,y,width,height,time,p:clamp(state.animation.elapsed/state.animation.duration,0,1)});
       g.restore();}
     g.setTransform(ratio*fit,0,0,ratio*fit,ratio*camera.x,ratio*camera.y);
     if(impactShake)g.translate(impactShake.x,impactShake.y);
     const quake=state.animation?.card?.id==="zeus"&&state.animation.stage==="summon"?window.WIZARDRY_ZEUS_V119?.shake(clamp(state.animation.elapsed/state.animation.duration,0,1)):state.animation?.card?.id==="kineticsand"&&state.animation.stage==="summon"?sandGripShake(clamp(state.animation.elapsed/state.animation.duration,0,1)):state.animation?.card?.id==="bender"?window.WIZARDRY_STONE_BENDER_V83?.cameraShake({stage:state.animation.stage,progress:clamp(state.animation.elapsed/state.animation.duration,0,1)}):state.animation?.card?.id==="centaur"&&state.animation.stage==="summon"?window.WIZARDRY_CENTAUR_V100?.impactKick(clamp(state.animation.elapsed/state.animation.duration,0,1)):null;
     if(quake&&(quake.x||quake.y))g.translate(quake.x,quake.y);
-    if(!background){drawBackground(g);if(fieldId==="furnace")window.FireTestArt?.furnace.landscape(g,{x:0,y:0,width:W,height:H,time,strength,progress:formingField?clamp(formingField.elapsed/formingField.duration,0,1):null});}
-    if(!background&&fieldId==="permafrost")window.Permafrost?.landscape(g,{x:0,y:0,width:W,height:H,time,strength});
-    if(!background&&fieldId==="crystalcavern")window.CrystalCavern?.landscape(g,{x:0,y:0,width:W,height:H,time,strength});
+    if(!background){drawBackground(g);for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:H});}
     if(floorIntro){drawFloorIntro(time);return;}
     const galeCast=state.animation?.card?.id==="eyeofthestorm"&&state.animation.stage==="summon"?state.animation:null;
     if(galeCast){const source=getUnit(galeCast.source);g.save();g.setTransform(ratio,0,0,ratio,0,0);window.EyeOfTheStorm?.draw(g,{width:vw,height:vh,progress:clamp(galeCast.elapsed/galeCast.duration,0,1),dir:source?.team===1?-1:1,layer:"back"});g.restore();}
-    if(fieldId&&fieldId!=="groveland"){
-      const effect={darkgrounds:window.DarkGrounds,lightningfield:window.LightningField,permafrost:window.Permafrost}[fieldId];
+    for(const layer of fieldLayers){
+      const effect={darkgrounds:window.DarkGrounds,lightningfield:window.LightningField,permafrost:window.Permafrost}[layer.id];
+      if(!effect)continue;
       g.save();
       g.setTransform(ratio,0,0,ratio,0,0);
-      effect?.draw(g,{width:vw,height:vh,time,strength});
+      effect.draw(g,{width:vw,height:vh,time,strength:layer.strength});
       g.restore();
     }
     if(earthquakeProgress!==null)window.Earthquake?.draw(g,earthquakeProgress);

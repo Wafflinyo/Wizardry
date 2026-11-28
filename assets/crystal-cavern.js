@@ -62,7 +62,7 @@ function landscape(g,{x,y,width,height,time,strength,exit=null,background=null,e
   const w=size*1000,h=w*.95;
   const ax=u*1000,ay=v*620;
   // Plant the same frame at staggered arena anchors, varying depth and size.
-  g.save();g.translate(ax,ay);if(idx%2)g.scale(-1,1);
+  g.save();g.translate(ax,ay);if(exit!==null)g.globalAlpha*=s;if(idx%2)g.scale(-1,1);
   frame(g,n,-w/2,-h*.92,w,h);
   g.restore();
  }

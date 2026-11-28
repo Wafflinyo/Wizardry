@@ -3604,7 +3604,7 @@
   // Snapshot only the selected enemy; never redirect to another unit.
   function griffinTargets(caster,target){
     if(!caster?.hp||!target?.hp||target.team===caster.team)return [];
-    return [{id:target.id,x:target.x,y:target.y,hitAt:.62+Math.min(.10,Math.hypot(target.x-500,target.y-435)/480*.10),hit:false}];
+    return [{id:target.id,x:target.x,y:target.y,hitAt:.62+Math.min(.10,Math.hypot(target.x-(500+(caster.team===0?24:-24)),target.y-447)/480*.10),hit:false}];
   }
   function applyGriffinHit(a,entry){
     if(!a||!entry||entry.hit||a.runeResult!=="success"||(a.card.testOnly&&state.mode!=="tester"))return false;

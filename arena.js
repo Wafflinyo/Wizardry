@@ -1500,10 +1500,10 @@
     frozen.startRound=pending?state.round:state.round+1;frozen.turnsTested=0;frozen.lastTurnRound=null;frozen.releaseRound=null;
     flash(target,"FROZEN","#b8f3ff");return true;
   }
-  function applyFlowerSleep(target){
+  function applyFlowerSleep(target,school="nature"){
     if(!canReceiveDebuff(target,"sleep"))return;
     const pending=state.sequence?.slice(state.queueAt).some(plan=>plan.casterId===target.id && !plan.pass);
-    addStatus(target,"sleep",null,1,"nature");
+    addStatus(target,"sleep",null,1,school);
     Object.assign(target.statuses.find(st=>st.kind==="sleep"),{
       startRound:state.round+(pending?0:1), lastRollRound:null
     });
@@ -2755,21 +2755,24 @@
     }
     if(BARRIER_RUNES.has(kind)&&barrierConflict(u,kind))return false;
     const sourceId=state.animation?.action?.casterId;
+    // A rune belongs to its applying spell, not to the effect name or wizard mastery.
+    // Explicit source school also supports delayed effects and test fixtures.
+    const sourceSchool=school||state.animation?.card?.school;
     let existing=u.statuses.find(s=>s.kind===kind);
     if(existing){
       if(existing.expiresRound!=null||existing.remaining!=null||existing.turnsTested!=null){
         flash(u,kind.replaceAll("_"," ").toUpperCase()+" · TIMER RESET","#ffdf98");
       }
       existing.value=value;
-      if(school)existing.school=school;
+      if(sourceSchool)existing.school=sourceSchool;
       existing.charges=1;if(sourceId)existing.sourceId=sourceId;return;}
-    u.statuses.push({kind,value,school:school||statusSchool({kind},u),charges:1,...(sourceId?{sourceId}:{})});
+    u.statuses.push({kind,value,school:sourceSchool||statusSchool({kind},u),charges:1,...(sourceId?{sourceId}:{})});
   }
   function spellFrostChance(base){return Math.min(1,base+(base>0&&state.environment?.id==="permafrost"?BY_ID.permafrost.frostChanceBoost:0));}
   function frostbiteDuration(base,turns){return state.environment?.id==="permafrost"&&base===50&&turns===3?turns+BY_ID.permafrost.frostExtraTurns:turns;}
   function applySkySerpentDecay(target,card,spell,roll){
     if(!target?.hp||preventsHitEffects(spell,target)||(roll??Math.random())>=card.decayChance)return false;
-    if(addStatus(target,"pressure_drop",null,card.spellDamageReduction,"dark")===false)return false;
+    if(addStatus(target,"pressure_drop",null,card.spellDamageReduction,card.school)===false)return false;
     flash(target,"DECAY OF STRENGTH · NEXT SPELL −25%","#bfabeb");
     return true;
   }
@@ -2797,10 +2800,10 @@
     if(!canReceiveDebuff(target,kind)||(effect&&Boolean(effect.extreme)!==extreme))return false;
     const refresh=Boolean(effect);
     if(!effect){
-      addStatus(target,kind,null,base,card.statusSchool||card.school);
+      addStatus(target,kind,null,base,card.school);
       effect=target.statuses.find(st=>st.kind===kind);
     }
-    Object.assign(effect,{school:card.statusSchool||card.school,extreme,remaining:turns,appliedRound:state.round,lastTickRound:state.round});
+    Object.assign(effect,{school:card.school,damageSchool:card.statusSchool||card.school,extreme,remaining:turns,appliedRound:state.round,lastTickRound:state.round});
     const name=kind==="water_prison"?"Water Prison":kind[0].toUpperCase()+kind.slice(1);
     const label=(extreme?"EXTREME ":"")+name.toUpperCase();
     const message=refresh?name+" reset • "+turns+" Rounds":label+" · "+turns+" TURNS";
@@ -2910,7 +2913,7 @@
       .slice(state.queueAt).some(a=>a.casterId===target.id&&(!["electriceel","landray"].includes(card.id)||!!BY_ID[a.cardId]));
     if((["wickedwitch","electriceel","landray"].includes(card.id)&&!pending)||!canReceiveDebuff(target,"stun"))return false;
     target.stunRound=pending?state.round:state.round+1;
-    addStatus(target,"stun",null,1,card.id==="wickedwitch"?"lightning":card.school);
+    addStatus(target,"stun",null,1,card.school);
     flash(target,card.id==="landray"?"SHOCKED · THIS ROUND":"STUNNED","#96f3ff");
     recordBattleEvent(source.name+"'s "+card.name+(card.id==="landray"?" shocks ":" stuns ")+target.name+
       " for one action!");
@@ -3451,10 +3454,10 @@
       }
     }
   }
-  function applyColossalBoulder(t,roll,chance=.25){
+  function applyColossalBoulder(t,roll,chance=.25,school=BY_ID.boulderweight.school){
     if(!t?.hp||roll>=chance||!canReceiveDebuff(t,"boulder_weight"))return false;
     const boulder=BY_ID.boulderweight;
-    if(addStatus(t,"boulder_weight",null,boulder.penalty,boulder.school)===false)return false;
+    if(addStatus(t,"boulder_weight",null,boulder.penalty,school)===false)return false;
     const pending=state.sequence?.slice(state.queueAt).some(a=>a.casterId===t.id);
     t.statuses.find(st=>st.kind==="boulder_weight").expiresRound=state.round+boulder.turns+(pending?0:1);
     flash(t,"BOULDER WEIGHT","#e6c38a");
@@ -3801,7 +3804,7 @@
       if(u.hp<=0){consumeStatus(u,kind);continue;}
       if(effect.lastTickRound===state.round||effect.appliedRound>=state.round)continue;
       effect.lastTickRound=state.round;
-      const school=effect.school??statusSchool(effect,u);
+      const school=effect.damageSchool??effect.school??statusSchool(effect,u);
       const fieldMultiplier=kind==="frostbite"&&state.environment?.id==="permafrost"?1:environmentDamageMultiplier(school);
        const damage=Math.floor((effect.value||50)*fieldMultiplier*grovelandMultiplier(school)*wintersEmbraceMultiplier(u,kind));
       const amount=loseHp(getUnit(effect.sourceId),u,absorbBarrierDamage(u,damage));
@@ -4061,7 +4064,7 @@
       damage(c,t,card.damage,card,anim);
       if(t.hp>0)trySpellBurn(t,card,anim,anim.burnRoll);
     }else if(card.kind==="ringoffire"){
-      if(!t||t.hp<=0||t.team===c.team||addStatus(t,"ring_of_fire",null,100,"fire")===false)return;
+      if(!t||t.hp<=0||t.team===c.team||addStatus(t,"ring_of_fire",null,100,card.school)===false)return;
       Object.assign(t.statuses.find(st=>st.kind==="ring_of_fire"),{sourceId:c.id,expiresRound:state.round+3});
       flash(t,"RING OF FIRE · 3 ROUNDS","#ff9c60");
     }else if(card.kind==="backdraft"){
@@ -4072,7 +4075,7 @@
       damage(c,t,card.damage,card,anim);
       if(burn&&!preventsHitEffects(anim,t)&&neighbors.length){
         const next=neighbors[Math.floor(Math.random()*neighbors.length)];
-        if(applyPeriodicStatus(next,"burn",{school:"fire",burnDamage:burn.extreme?100:50,burnTurns:burn.extreme?5:3})){
+        if(applyPeriodicStatus(next,"burn",{school:card.school,burnDamage:burn.extreme?100:50,burnTurns:burn.extreme?5:3})){
           recordBattleEvent("Backdraft spreads Burn to "+next.name+".");
           (state.fireRingHits??=[]).push({id:next.id,time:performance.now()});
         }
@@ -4121,7 +4124,7 @@
       if(!t||t.hp<=0||t.team===c.team)return;
       damage(c,t,card.damage,card,anim);
       if(t.hp<=0||preventsHitEffects(anim,t))return;
-      if(addStatus(t,"pressure_drop",null,card.spellDamageReduction,"dark")===false)return;
+      if(addStatus(t,"pressure_drop",null,card.spellDamageReduction,card.school)===false)return;
       flash(t,"DECAY OF STRENGTH · NEXT SPELL −25%","#bfabeb");
     }else if(card.kind==="ripcurrent"){
       if(t?.hp>0&&t.team!==c.team){
@@ -4236,7 +4239,7 @@
       });
       flash(c,"AROMATHERAPY · 3 ROUNDS","#ffc6eb");
     }else if(card.kind==="drowzyflowers"){
-      if(t?.hp>0 && t.team!==c.team)applyFlowerSleep(t);
+      if(t?.hp>0 && t.team!==c.team)applyFlowerSleep(t,card.school);
     }else if(card.kind==="waterprison"){
       if(t?.hp>0&&t.team!==c.team&&applyPeriodicStatus(t,"water_prison",card)){
         t.statuses.find(st=>st.kind==="water_prison").sourceId=c.id;
@@ -4436,7 +4439,7 @@
         if(card.id==="skyserpent"&&t.team!==c.team&&dealt>0)applySkySerpentDecay(t,card,anim,anim.decayRoll);
         if(card.id==="shatterpoint"&&t.team!==c.team)applyShatterpointRune(t,card,anim,anim.frostRoll);
         if(card.id==="mammothiceshard"&&dealt>0&&t.hp>0&&t.team!==c.team&&!preventsHitEffects(anim,t)&&(anim.frostRoll??Math.random())<spellFrostChance(card.frostChance))applyPeriodicStatus(t,"frostbite",card);
-        if(card.id==="tectoniccrush"&&dealt>0&&t.hp>0&&t.team!==c.team&&!preventsHitEffects(anim,t))applyColossalBoulder(t,anim.boulderRoll??Math.random(),card.boulderChance);
+        if(card.id==="tectoniccrush"&&dealt>0&&t.hp>0&&t.team!==c.team&&!preventsHitEffects(anim,t))applyColossalBoulder(t,anim.boulderRoll??Math.random(),card.boulderChance,card.school);
         if(card.id==="landray"&&t.hp>0&&t.team!==c.team&&!preventsHitEffects(anim,t))
           attemptVoltStun(c,t,card,anim.stunRoll);
         if(card.id==="sunfire"&&t.hp>0)trySpellBurn(t,card,anim,anim.burnRoll);
@@ -5626,9 +5629,9 @@
           detail:u.name+" is stunned and will lose their next eligible action"+
             (u.stunRound===state.round?" this round.":" next round.")+
             " A stun does not alter spell accuracy or deal additional damage."};
-      case "frostbite":return {title:""+(st.extreme?"Extreme ":"")+"Frostbite · Ice damage over time",detail:u.name+" takes "+(st.value||50)+" damage at the start of each turn for "+(st.remaining||0)+" more turns ("+((st.value||50)*(st.remaining||0))+" damage remaining). Cannot be reapplied or combined with another debuff until it expires. Does not consume spell shields or Decaying Strength."};
+      case "frostbite":return {title:""+(st.extreme?"Extreme ":"")+"Frostbite · Damage over time",detail:u.name+" takes "+(st.value||50)+" damage at the start of each turn for "+(st.remaining||0)+" more turns ("+((st.value||50)*(st.remaining||0))+" damage remaining). Cannot be reapplied or combined with another debuff until it expires. Does not consume spell shields or Decaying Strength."};
       case "burn":
-        return {title:st.extreme?"Extreme Burn · Damage over time":"Burning · Fire damage over time",
+        return {title:st.extreme?"Extreme Burn · Damage over time":"Burning · Damage over time",
           detail:u.name+" takes "+(st.value||50)+" damage at the start of each round for "+
             (st.remaining||0)+" more ticks. Matching burns refresh without stacking."};
       case "tailwind":
@@ -5672,9 +5675,10 @@
   }
   function showStatusInfo(u,st){
     const info=describeStatus(u,st);
+    const school=statusSchool(st,u),element=school.charAt(0).toUpperCase()+school.slice(1);
     state.inspectedStatus={unitId:u.id,kind:st.kind};
     ui.statusName.textContent=info.title;
-    ui.statusText.textContent=info.detail;
+    ui.statusText.textContent=(school!=="arcane"?element+" rune · ":"")+info.detail;
     ui.statusPopup.hidden=false;
   }
   function closeStatusInfo(){
@@ -5800,7 +5804,7 @@
       if(!st)return;
       const r=statusRuneRect(u,i);
       const school=statusSchool(st,u);
-      drawStatusStone(g,r,school,st.kind==="blood_debt"?"#ff5476":runeColors[school]);
+      drawStatusStone(g,r,school,runeColors[school]);
     });
     g.restore();
   }

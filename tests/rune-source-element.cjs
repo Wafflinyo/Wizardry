@@ -1,0 +1,17 @@
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
+const a=fs.readFileSync('arena.js','utf8');
+const src=(start,end)=>{const i=a.indexOf(start),j=a.indexOf(end,i);assert.ok(i>=0&&j>i);return a.slice(i,j);};
+const ctx={state:{round:1,animation:null},canReceiveDebuff:()=>true,BARRIER_RUNES:new Set(),barrierConflict:()=>false,flash(){},frostbiteDuration:(b,t)=>t};
+vm.runInNewContext(src('  const statusSchools=','  function drawStatusStone(')+src('  function addStatus(','  function spellFrostChance(')+src('  function applyPeriodicStatus(','  function clearEnvironment('),ctx);
+const u={hp:1000,statuses:[]};
+ctx.addStatus(u,'pressure_drop',null,.25,'wind');assert.equal(ctx.statusSchool(u.statuses[0],u),'wind');
+ctx.addStatus(u,'pressure_drop',null,.25,'dark');assert.equal(u.statuses.length,1);assert.equal(ctx.statusSchool(u.statuses[0],u),'dark');
+ctx.state.animation={card:{school:'earth'},action:{casterId:'caster'}};
+ctx.addStatus(u,'stun',null,1);assert.equal(ctx.statusSchool(u.statuses[1],u),'earth');
+ctx.applyPeriodicStatus(u,'burn',{school:'wind',burnDamage:50,burnTurns:3});assert.equal(ctx.statusSchool(u.statuses[2],u),'wind');
+ctx.applyPeriodicStatus(u,'burn',{school:'fire',burnDamage:50,burnTurns:3});assert.equal(ctx.statusSchool(u.statuses[2],u),'fire');
+ctx.applyPeriodicStatus(u,'burn',{school:'dark',statusSchool:'fire',burnDamage:50,burnTurns:3});assert.equal(ctx.statusSchool(u.statuses[2],u),'dark');assert.equal(u.statuses[2].damageSchool,'fire');
+assert.ok(a.includes('addStatus(target,"pressure_drop",null,card.spellDamageReduction,card.school)'));
+assert.ok(a.includes('addStatus(t,"pressure_drop",null,card.spellDamageReduction,card.school)'));
+assert.ok(a.includes('addStatus(target,"stun",null,1,card.school)'));
+console.log('Rune element follows applying spell, including refreshes, secondary statuses and separate damage school.');

@@ -29,7 +29,12 @@ for(const n of ['body-v2','gust','impact'])assert.ok(fs.existsSync('assets/gale-
 for(const team of [0,1]){
  for(const p of [0,.1,.2,.35,.49,.58,.70,.78]){const s=art.scene({team},targets,p);assert.equal(s.x,500);assert.equal(s.y,510);assert.equal(s.dir,team?-1:1);}
  assert.equal(art.scene({team},targets,.49).frame,15);
- const origin=art.launchOrigin(art.scene({team},targets,.49));assert.equal(origin.x,500+(team?-12:12));assert.equal(origin.y,350);
+ const origin=art.launchOrigin(art.scene({team},targets,.49));assert.equal(origin.x,500+(team?8:-8));assert.equal(origin.y,420);
+ assert.equal(art.scene({team},targets,.544).frame,18);
+ assert.equal(art.scene({team},targets,.545).frame,19);
+ assert.equal(art.shake(targets[0].hitAt-.01,targets),null);
+ assert.ok(Math.abs(art.shake(targets[0].hitAt,targets).x)>=8);
+ assert.equal(art.shake(targets[0].hitAt+.08,targets),null);
  assert.ok(art.scene({team},targets,.58).frame>=18);
  assert.ok(art.scene({team},targets,.99).y<0);
 }console.log('Gale Griffin: separate atlas playback and individual enemy hits verified.');

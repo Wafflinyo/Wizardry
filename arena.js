@@ -3604,7 +3604,7 @@
   // Snapshot only the selected enemy; never redirect to another unit.
   function griffinTargets(caster,target){
     if(!caster?.hp||!target?.hp||target.team===caster.team)return [];
-    return [{id:target.id,x:target.x,y:target.y,hitAt:.62+Math.min(.10,Math.hypot(target.x-500,target.y-350)/480*.10),hit:false}];
+    return [{id:target.id,x:target.x,y:target.y,hitAt:.62+Math.min(.10,Math.hypot(target.x-500,target.y-420)/480*.10),hit:false}];
   }
   function applyGriffinHit(a,entry){
     if(!a||!entry||entry.hit||a.runeResult!=="success"||(a.card.testOnly&&state.mode!=="tester"))return false;
@@ -6509,7 +6509,9 @@
     const colossusShake=colossusCast?window.FrostboundColossus?.shake(colossusCast.elapsed/colossusCast.duration):null;
     const vacuumCast=state.animation?.card?.id==="vacuumburst"&&state.animation.stage==="summon"?state.animation:null;
     const vacuumShake=vacuumCast?window.VacuumBurst?.shake(vacuumCast.elapsed/vacuumCast.duration,vacuumCast.card.hit):null;
-    const impactShake=vacuumShake??colossusShake??tectonicShake??quicksilverShake??cavernShake??mineShake??octoShake??crabShake??stampedeShake??armadilloShake??bulwarkShake??(drumCast?window.ThunderGodDrums?.shake(drumCast.elapsed,drumCast.drumTargets||[]):earthquakeProgress!==null?window.Earthquake?.shake(earthquakeProgress):impactFx&&state.animation.stage==="summon"?impactFx.shake(state.animation.elapsed/state.animation.duration,getUnit(state.animation.target)?.x>=500?1:-1,state.animation.card.hit):null);
+    const griffinCast=state.animation?.card?.id==="galegriffin"&&state.animation.stage==="summon"?state.animation:null;
+    const griffinShake=griffinCast?window.GaleGriffin?.shake(griffinCast.elapsed/griffinCast.duration,griffinCast.griffinTargets):null;
+    const impactShake=griffinShake??vacuumShake??colossusShake??tectonicShake??quicksilverShake??cavernShake??mineShake??octoShake??crabShake??stampedeShake??armadilloShake??bulwarkShake??(drumCast?window.ThunderGodDrums?.shake(drumCast.elapsed,drumCast.drumTargets||[]):earthquakeProgress!==null?window.Earthquake?.shake(earthquakeProgress):impactFx&&state.animation.stage==="summon"?impactFx.shake(state.animation.elapsed/state.animation.duration,getUnit(state.animation.target)?.x>=500?1:-1,state.animation.card.hit):null);
     const formingField=state.animation?.card.fieldRounds&&state.animation.stage==="summon"?state.animation:null;
     const fieldLayers=fadingEnvironments(time);
     const activeFieldId=state.environment?.id;

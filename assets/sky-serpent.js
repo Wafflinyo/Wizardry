@@ -1,7 +1,7 @@
 /* Sky Serpent: 32 authored low-poly poses; independent wind impact atlas. */
 (()=>{
 "use strict";
-const CELL=192,COUNT=32,DIVE_START=.40,HIT=.59,EXIT=.76,body=new Image(),fx=new Image();
+const CELL=192,COUNT=32,DIVE_START=.40,HIT=.56,EXIT=.76,body=new Image(),fx=new Image();
 const C=t=>Math.max(0,Math.min(1,t)),E=t=>{t=C(t);return t*t*(3-2*t);},L=(a,b,t)=>a+(b-a)*t;
 const bodyOk=()=>body.complete&&body.naturalWidth===1536&&body.naturalHeight===768;
 const fxOk=()=>fx.complete&&fx.naturalWidth>=768&&fx.naturalHeight>=768;

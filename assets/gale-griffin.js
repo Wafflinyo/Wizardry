@@ -16,7 +16,14 @@ function tile(g,im,i,x,y,size){if(im.complete&&im.naturalWidth===1536)g.drawImag
 function pose(p,start,end,first,last){return first+Math.min(last-first,Math.floor(C((p-start)/(end-start))*(last-first+1)));}
 function bodyFrame(p){return p<.20?pose(p,0,.20,0,7):p<RELEASE?pose(p,.20,RELEASE,8,14):p<.59?pose(p,RELEASE,.59,15,18):p<.78?pose(p,.59,.78,19,31):pose(p,.78,1,32,39);}
 function scene(source,targets,p){p=C(p);return{x:500,y:510-720*E((p-.78)/.22),dir:source.team===0?1:-1,p,frame:bodyFrame(p),targets};}
-function actor(g,s){if(!ok(body,960)){ensure();return;}const alpha=E(s.p/.05)*(1-E((s.p-.94)/.06));if(!alpha)return;const size=440;g.save();g.translate(s.x,s.y);g.scale(s.dir,1);g.globalAlpha*=alpha;tile(g,body,s.frame,-size/2,-size*151/192,size);g.restore();}
+// Body registration measured against the authored source, not the moving
+// wing silhouette. Undo the per-cell packing scale and align actual paws.
+const BODY_REGISTRATION=[[98.5,151,1],[96.5,151,1],[93.5,151,1],[93.5,151,1],[97.5,150,1],[98.5,151,1],[97.5,151,1],[96.5,151,1],[96.5,150,1],[97.5,150,1],[97.5,150,1],[97.11,150,1.0046],[96.82,150,1.0586],[90.5,151,1],[62.45,147,1.3978],[73.57,145,1.1036],[56.75,143,1.3684],[56.4,140,1.3542],[57.33,145,1.2015],[57.78,139,1.0726],[58.24,137,1.1861],[92.5,141,1],[97.5,151,1],[96.5,151,1],[95.5,150,1],[96.5,150,1],[95.5,150,1],[96.5,150,1],[95.5,150,1],[96.5,150,1],[95.5,150,1],[95.5,150,1],[94.5,150,1],[95.5,151,1],[99.5,149,1],[100.5,149,1],[101.5,150,1],[102.5,150,1],[100.5,150,1],[94.5,149,1]];
+function bodyPlacement(frame,size=440){
+ const [ax,ay,correction]=BODY_REGISTRATION[frame],w=size*correction;
+ return {x:-ax*w/CELL,y:-ay*w/CELL,size:w,anchorX:ax,anchorY:ay,correction};
+}
+function actor(g,s){if(!ok(body,960)){ensure();return;}const alpha=E(s.p/.05)*(1-E((s.p-.94)/.06));if(!alpha)return;const b=bodyPlacement(s.frame);g.save();g.translate(s.x,s.y);g.scale(s.dir,1);g.globalAlpha*=alpha;tile(g,body,s.frame,b.x,b.y,b.size);g.restore();}
 function travel(g,s,t,k=1){const q=(s.p-RELEASE)/(t.hitAt-RELEASE);if(q<0||q>=1||!ok(gust,1152))return;
  const fromX=500+s.dir*88,fromY=510-440*.32,tx=t.x,ty=t.y-80*k,dx=tx-fromX,dy=ty-fromY;
  const size=210*Math.min(1.3,k),frame=8+Math.min(23,Math.floor(q*24));
@@ -25,5 +32,5 @@ function impact(g,s,t,k=1){const q=(s.p-t.hitAt)/.25;if(q<0||q>=1)return;const s
  g.save();g.translate(t.x,t.y-80*k);g.globalAlpha*=1-E((q-.82)/.18);tile(g,impactArt,Math.min(31,Math.floor(q*32)),-size/2,-size/2,size);
  if(q<.55){const n=32+Math.min(15,Math.floor(q/.55*16));g.save();g.scale(s.dir,1);tile(g,gust,n,-size/2,-size/2,size);g.restore();}g.restore();}
 function portrait(g,w,h){if(!ok(body,960)){ensure();return;}const size=Math.min(w*1.14,h*1.75);tile(g,body,10,(w-size)/2,(h-size)/2-size*.14,size);}
-window.GaleGriffin={frameCount:40,gustFrameCount:48,impactFrameCount:32,ensure,ready,onReady,scene,actor,travel,impact,portrait};
+window.GaleGriffin={frameCount:40,gustFrameCount:48,impactFrameCount:32,ensure,ready,onReady,scene,bodyPlacement,actor,travel,impact,portrait};
 })();

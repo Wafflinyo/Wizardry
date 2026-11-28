@@ -6478,7 +6478,9 @@
     const tectonicShake=tectonicCast?window.TectonicCrush?.shake(tectonicCast.elapsed/tectonicCast.duration):null;
     const colossusCast=state.animation?.card?.id==="frostboundcolossus"&&state.animation.stage==="summon"?state.animation:null;
     const colossusShake=colossusCast?window.FrostboundColossus?.shake(colossusCast.elapsed/colossusCast.duration):null;
-    const impactShake=colossusShake??tectonicShake??quicksilverShake??cavernShake??mineShake??octoShake??crabShake??stampedeShake??armadilloShake??bulwarkShake??(drumCast?window.ThunderGodDrums?.shake(drumCast.elapsed,drumCast.drumTargets||[]):earthquakeProgress!==null?window.Earthquake?.shake(earthquakeProgress):impactFx&&state.animation.stage==="summon"?impactFx.shake(state.animation.elapsed/state.animation.duration,getUnit(state.animation.target)?.x>=500?1:-1,state.animation.card.hit):null);
+    const vacuumCast=state.animation?.card?.id==="vacuumburst"&&state.animation.stage==="summon"?state.animation:null;
+    const vacuumShake=vacuumCast?window.VacuumBurst?.shake(vacuumCast.elapsed/vacuumCast.duration,vacuumCast.card.hit):null;
+    const impactShake=vacuumShake??colossusShake??tectonicShake??quicksilverShake??cavernShake??mineShake??octoShake??crabShake??stampedeShake??armadilloShake??bulwarkShake??(drumCast?window.ThunderGodDrums?.shake(drumCast.elapsed,drumCast.drumTargets||[]):earthquakeProgress!==null?window.Earthquake?.shake(earthquakeProgress):impactFx&&state.animation.stage==="summon"?impactFx.shake(state.animation.elapsed/state.animation.duration,getUnit(state.animation.target)?.x>=500?1:-1,state.animation.card.hit):null);
     const formingField=state.animation?.card.fieldRounds&&state.animation.stage==="summon"?state.animation:null;
     const fieldLayers=fadingEnvironments(time);
     const activeFieldId=state.environment?.id;

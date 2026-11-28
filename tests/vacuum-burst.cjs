@@ -12,5 +12,9 @@ assert.ok(!JSON.parse(fs.readFileSync('backend/cards.json','utf8')).some(c=>c.id
 vm.runInNewContext(fs.readFileSync('assets/vacuum-burst.js','utf8'),ctx);
 (async()=>{const art=ctx.window.VacuumBurst;assert.ok(await art.ensure());const seen=new Set(),g={globalAlpha:1,save(){},restore(){},translate(){},scale(){},drawImage(im,x,y,w,h,dx,dy,dw,dh){assert.ok(x+w<=1536&&y+h<=1152);assert.equal(dw,dh);seen.add(y/192*8+x/192);}};
 for(let i=1;i<3400;i++){const s=art.scene({x:200},{x:800,y:400},i/3400,.62,1);art.draw(g,s);}
-assert.equal(seen.size,48);assert.equal(art.scene({x:200},{x:800,y:400},.62).frame,24);assert.ok(fs.existsSync('assets/vacuum-burst-v4.webp'));assert.ok(fs.readFileSync('assets/vacuum-burst.js','utf8').includes('vacuum-burst-v4.webp?v=4'));console.log('Vacuum Burst: 48 frames, hit timing, +60 per beneficial rune capped at 600.');
+const source={x:200},target={x:800,y:400};
+assert.ok(art.scene(source,target,.61).size<art.scene(source,target,.35).size);
+assert.ok(art.scene(source,target,.70).size>art.scene(source,target,.62).size*2.5);
+assert.equal(art.shake(.5),null);assert.ok(art.shake(.64));assert.equal(art.shake(.9),null);
+assert.equal(seen.size,48);assert.equal(art.scene({x:200},{x:800,y:400},.62).frame,24);assert.ok(fs.existsSync('assets/vacuum-burst-v5.webp'));assert.ok(fs.readFileSync('assets/vacuum-burst.js','utf8').includes('vacuum-burst-v5.webp?v=5'));console.log('Vacuum Burst: 48 frames, hit timing, +60 per beneficial rune capped at 600.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

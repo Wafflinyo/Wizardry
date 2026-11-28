@@ -6,21 +6,24 @@ const CELL=192,COLS=8,RELEASE=.49,C=x=>Math.max(0,Math.min(1,x)),E=x=>{x=C(x);re
 const body=new Image(),gust=new Image(),impactArt=new Image(),sheets=[[body,960,"body"],[gust,1152,"gust"],[impactArt,768,"impact"]];
 const ok=(im,h)=>im.complete&&im.naturalWidth===1536&&im.naturalHeight===h;
 let pending=null,listeners=[];
-function load(im,h,name){if(ok(im,h))return Promise.resolve(true);return new Promise(resolve=>{let timer;const done=v=>{clearTimeout(timer);im.onload=im.onerror=null;resolve(v);};timer=setTimeout(()=>done(false),12000);im.onload=()=>done(ok(im,h));im.onerror=()=>done(false);im.src="./assets/gale-griffin-"+name+".webp?v=1";});}
+function load(im,h,name){if(ok(im,h))return Promise.resolve(true);return new Promise(resolve=>{let timer;const done=v=>{clearTimeout(timer);im.onload=im.onerror=null;resolve(v);};timer=setTimeout(()=>done(false),12000);im.onload=()=>done(ok(im,h));im.onerror=()=>done(false);im.src="./assets/gale-griffin-"+(name==="body"?"body-v2.webp?v=2":name+".webp?v=1");});}
 function ready(){return sheets.every(([im,h])=>ok(im,h));}
 function ensure(){if(ready())return Promise.resolve(true);if(!pending)pending=Promise.all(sheets.map(args=>load(...args))).then(results=>{if(results.every(Boolean)){listeners.splice(0).forEach(fn=>fn());return true;}return false;}).finally(()=>pending=null);return pending;}
 function onReady(fn){if(typeof fn!=="function")return;if(ready())fn();else{listeners.push(fn);ensure();}}
 function tile(g,im,i,x,y,size){if(im.complete&&im.naturalWidth===1536)g.drawImage(im,i%COLS*CELL,Math.floor(i/COLS)*CELL,CELL,CELL,x,y,size,size);}
-function bodyFrame(p){return p<.25?Math.min(7,Math.floor(p/.25*8)):p<RELEASE?8+Math.min(15,Math.floor((p-.25)/(RELEASE-.25)*16)):p<.78?24+Math.min(7,Math.floor((p-RELEASE)/(.78-RELEASE)*8)):32+Math.min(7,Math.floor((p-.78)/.22*8));}
-function scene(source,targets,p){p=C(p);return{x:500,y:295-260*(1-E(p/.25))-330*E((p-.78)/.22)+Math.sin(p*26)*4,dir:source.team===0?1:-1,p,frame:bodyFrame(p),targets};}
-function actor(g,s){if(!ok(body,960)){ensure();return;}const alpha=E(s.p/.05)*(1-E((s.p-.94)/.06));if(!alpha)return;const size=440;g.save();g.translate(s.x,s.y);g.scale(s.dir,1);g.globalAlpha*=alpha;tile(g,body,s.frame,-size/2,-size/2,size);g.restore();}
+// Authored poses: crouch/open 0–7, wings up 8–14, powerful downstroke
+// 15–18, recovery 19–31, upward departure 32–39. Release on downstroke.
+function pose(p,start,end,first,last){return first+Math.min(last-first,Math.floor(C((p-start)/(end-start))*(last-first+1)));}
+function bodyFrame(p){return p<.20?pose(p,0,.20,0,7):p<RELEASE?pose(p,.20,RELEASE,8,14):p<.59?pose(p,RELEASE,.59,15,18):p<.78?pose(p,.59,.78,19,31):pose(p,.78,1,32,39);}
+function scene(source,targets,p){p=C(p);return{x:500,y:510-720*E((p-.78)/.22),dir:source.team===0?1:-1,p,frame:bodyFrame(p),targets};}
+function actor(g,s){if(!ok(body,960)){ensure();return;}const alpha=E(s.p/.05)*(1-E((s.p-.94)/.06));if(!alpha)return;const size=440;g.save();g.translate(s.x,s.y);g.scale(s.dir,1);g.globalAlpha*=alpha;tile(g,body,s.frame,-size/2,-size*151/192,size);g.restore();}
 function travel(g,s,t,k=1){const q=(s.p-RELEASE)/(t.hitAt-RELEASE);if(q<0||q>=1||!ok(gust,1152))return;
- const fromX=500+s.dir*88,fromY=295,tx=t.x,ty=t.y-80*k,dx=tx-fromX,dy=ty-fromY;
+ const fromX=500+s.dir*88,fromY=510-440*.32,tx=t.x,ty=t.y-80*k,dx=tx-fromX,dy=ty-fromY;
  const size=210*Math.min(1.3,k),frame=8+Math.min(23,Math.floor(q*24));
  g.save();g.translate(fromX+dx*q,fromY+dy*q);g.scale(s.dir,1);g.rotate(Math.atan2(dy,Math.abs(dx)));g.globalAlpha*=E(q/.08);tile(g,gust,frame,-size/2,-size/2,size);g.restore();}
 function impact(g,s,t,k=1){const q=(s.p-t.hitAt)/.25;if(q<0||q>=1)return;const size=(235+45*E(q/.20))*k;
  g.save();g.translate(t.x,t.y-80*k);g.globalAlpha*=1-E((q-.82)/.18);tile(g,impactArt,Math.min(31,Math.floor(q*32)),-size/2,-size/2,size);
  if(q<.55){const n=32+Math.min(15,Math.floor(q/.55*16));g.save();g.scale(s.dir,1);tile(g,gust,n,-size/2,-size/2,size);g.restore();}g.restore();}
-function portrait(g,w,h){if(!ok(body,960)){ensure();return;}const size=Math.min(w*1.14,h*1.75);tile(g,body,12,(w-size)/2,(h-size)/2,size);}
+function portrait(g,w,h){if(!ok(body,960)){ensure();return;}const size=Math.min(w*1.14,h*1.75);tile(g,body,10,(w-size)/2,(h-size)/2-size*.14,size);}
 window.GaleGriffin={frameCount:40,gustFrameCount:48,impactFrameCount:32,ensure,ready,onReady,scene,actor,travel,impact,portrait};
 })();

@@ -13,5 +13,12 @@ assert.equal(hits,2);assert.equal(enemies[0].hp,1600);assert.equal(enemies[1].hp
 vm.runInNewContext(fs.readFileSync('assets/gale-griffin.js','utf8'),ctx);
 (async()=>{const art=ctx.window.GaleGriffin;assert.ok(await art.ensure());const seen=new Set(),fx=new Set();const g={globalAlpha:1,save(){},restore(){},translate(){},scale(){},rotate(){},drawImage(im,x,y,w,h,dx,dy,dw,dh){assert.ok(x+w<=im.naturalWidth&&y+h<=im.naturalHeight);assert.equal(dw,dh);if(im.path.includes('body'))seen.add(y/192*8+x/192);else fx.add(im.path);}};
 for(let i=1;i<4600;i++){const s=art.scene(caster,targets,i/4600);art.actor(g,s);for(const t of targets){art.travel(g,s,t);art.impact(g,s,t);}}
-assert.equal(seen.size,40);assert.equal(fx.size,2);for(const n of ['body','gust','impact'])assert.ok(fs.existsSync('assets/gale-griffin-'+n+'.webp'));console.log('Gale Griffin: separate atlas playback and individual enemy hits verified.');
+assert.equal(seen.size,40);assert.equal(fx.size,2);
+for(const n of ['body-v2','gust','impact'])assert.ok(fs.existsSync('assets/gale-griffin-'+n+'.webp'));
+for(const team of [0,1]){
+ for(const p of [0,.1,.2,.35,.49,.58,.70,.78]){const s=art.scene({team},targets,p);assert.equal(s.x,500);assert.equal(s.y,510);assert.equal(s.dir,team?-1:1);}
+ assert.equal(art.scene({team},targets,.49).frame,15);
+ assert.ok(art.scene({team},targets,.58).frame>=18);
+ assert.ok(art.scene({team},targets,.99).y<0);
+}console.log('Gale Griffin: separate atlas playback and individual enemy hits verified.');
 })().catch(e=>{console.error(e);process.exitCode=1;});

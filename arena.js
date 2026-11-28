@@ -301,7 +301,7 @@
   const TEST_SKY_SERPENT={id:"skyserpent",name:"Sky Serpent",school:"wind",cost:8,target:"enemy",kind:"damage",damage:800,decayChance:.30,spellDamageReduction:.25,accuracy:.80,icon:"≋",rarity:"TEST",testOnly:true,duration:4000,hit:.56,description:"A feathered sky serpent spirals down from above, coils, then dives headfirst through one enemy for 800 base Wind damage. On an unblocked damaging hit, has a 30% chance to apply Decay of Strength, reducing all hits of the target’s next damaging spell by 25%."};
   const ICE_TEST_CARDS=[];
   const TEST_TAILWIND={id:"tailwind",name:"Tailwind",school:"wind",cost:2,target:"ally",kind:"tailwind",accuracy:1,accuracyBoost:.20,icon:"≋",rarity:"TEST",testOnly:true,duration:2700,hit:.76,description:"Places a positive Wind rune on yourself or one living ally. Their next spell of any element gains 20 percentage points of accuracy, capped at 100%. Consumed on the next cast attempt, even on a fizzle. Refreshes without stacking and shares the Tailwind rune with Tornado Barrage."};
-  const TEST_EYE_STORM={id:"eyeofthestorm",name:"Eye of the Storm",school:"wind",cost:5,target:"team",kind:"eyeofthestorm",accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.75,fieldRounds:5,fieldBoost:.10,fieldAccuracyBoost:.10,description:"Environmental rune lasting 5 rounds. Wind spells gain 10% damage and 10 percentage points of accuracy for both teams. Replaces the previous environmental rune."};
+  const TEST_EYE_STORM={id:"eyeofthestorm",name:"Eye of the Storm",school:"wind",cost:5,target:"team",kind:"eyeofthestorm",accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.75,accuracyBoost:.10,description:"Clears any active environmental rune, then gives yourself and every living ally a positive Wind rune granting 10 percentage points of accuracy on their next spell of any element. Works even without an active field. Does not stack or replace a stronger Tailwind rune. Normal rune limit applies."};
   const TEST_ONLY_CARDS=[...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM];
   function testSpellArt(card){return card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
   const HELLHOUND_WINDOWS=[[.42,.70],[.42,.70],[.42,.70]];
@@ -312,7 +312,7 @@
     skyserpent:"30% chance: Decay of Strength. Target’s next damaging spell deals 25% less damage.",
     frostboundcolossus:"480 base damage to each enemy. Independent 15% Freeze chance per damaged enemy.",
     shatterpoint:"35% chance to replace a target\x27s positive debuff rune with a Frostbite rune (50 × 3 rounds). No positive runes: 0% Frostbite chance.",
-    eyeofthestorm:"5 rounds. Both teams: Wind damage +10%; Wind spell accuracy +10 percentage points.",
+    eyeofthestorm:"Clears the environmental rune. Self and all living allies: +10 accuracy points on their next spell of any element.",
     permafrost:"5 rounds. Ice damage +10%; Frostbite chance +15 points; normal Frostbite lasts 5 rounds.",
     poseidon:"Rest 1 round. Next Water hit +30%.",volt:"15% Stun chance on hit.",wind:"Next cast gains 10 accuracy points.",
     vampire:"On damage, heals for half the mastery-adjusted base hit.",
@@ -1669,6 +1669,8 @@
           if(!target||planned(target)||barrierConflict(target,BARRIER_SPELLS[card.kind])||target.statuses.some(s=>s.kind===(BARRIER_SPELLS[card.kind]??("solidity"))))continue;
           score=(role==="Guardian"?300:180)+220*(1-target.hp/target.maxHp);
           if(target!==u&&target.towerRole==="Support")score+=65;
+        }else if(card.kind==="eyeofthestorm"){
+          score=(state.environment?260:0)+allies.filter(ally=>canReceiveDebuff(ally,"tailwind")&&!ally.statuses.some(st=>st.kind==="tailwind"&&st.value>=card.accuracyBoost)).length*85;
         }else if(card.kind==="hightide"){
           if(getUnit(state.environment?.ownerId)?.team!==1-u.team)continue;
           score=300;
@@ -3737,6 +3739,20 @@
     recordBattleEvent(t.name+" gains Tailwind: +"+Math.round(card.accuracyBoost*100)+" accuracy points on their next spell (any element).");
     return true;
   }
+  function applyEyeOfTheStorm(c,card){
+    if(!c?.hp)return false;
+    const field=BY_ID[state.environment?.id];
+    if(field)recordBattleEvent("Eye of the Storm sweeps away "+field.name+".");
+    // Clear first so the old field owner's freed rune slot can receive Tailwind.
+    clearEnvironment();
+    let granted=0;
+    for(const ally of alive(c.team)){
+      const previous=ally.statuses.find(st=>st.kind==="tailwind");
+      if(previous&&previous.value>=card.accuracyBoost)continue;
+      if(applyTailwind(c,ally,card))granted++;
+    }
+    return !!field||granted>0;
+  }
   function applyWintersEmbrace(c,t,card){
     if(!c?.hp||!t?.hp||t.team!==c.team||addStatus(t,"winters_embrace",null,card.reduction,card.school)===false)return false;
     Object.assign(t.statuses.find(st=>st.kind==="winters_embrace"),{sourceId:c.id,appliedRound:state.round,expiresRound:state.round+card.rounds+1});
@@ -4029,6 +4045,8 @@
       flash(t,"GUARDIAN ROOTS · 3 ROUNDS","#c3da80");
     }else if(card.kind==="fountainofyouth"){
       applyFountainYouth(c,t,card);
+    }else if(card.kind==="eyeofthestorm"){
+      applyEyeOfTheStorm(c,card);
     }else if(card.kind==="tailwind"){
       applyTailwind(c,t,card);
     }else if(card.kind==="wintersembrace"){
@@ -4716,7 +4734,7 @@
     }
     ui.chosenSpell.textContent=card?card.name.toUpperCase():"CHOOSE YOUR SPELL";
     const allEnemies=card?.target==="all_enemies",allAllies=card?.target==="team";
-    ui.chosenTarget.textContent=card?.kind==="hightide"?(state.environment?"Entire arena · Clears the environmental rune":"Fails without an active environmental rune"):card?.fieldRounds?"Both teams · Environmental rune":choosesRune(card)?(target?"Choose a negative rune on "+target.name:"Select an ally with a negative rune"):card?.kind==="claritystrike"?(target?target.name+" · Random negative rune · +1 mana":"Select yourself or an ally"):allAllies?(card.id==="aromatherapy"?"All living allies · 100 base HP over 3 rounds":"All living allies · 200 HP × 3 turns each"):allEnemies?
+    ui.chosenTarget.textContent=card?.kind==="eyeofthestorm"?"Clear environmental rune · All living allies +10 accuracy points":card?.kind==="hightide"?(state.environment?"Entire arena · Clears the environmental rune":"Fails without an active environmental rune"):card?.fieldRounds?"Both teams · Environmental rune":choosesRune(card)?(target?"Choose a negative rune on "+target.name:"Select an ally with a negative rune"):card?.kind==="claritystrike"?(target?target.name+" · Random negative rune · +1 mana":"Select yourself or an ally"):allAllies?(card.id==="aromatherapy"?"All living allies · 100 base HP over 3 rounds":"All living allies · 200 HP × 3 turns each"):allEnemies?
       (card.kind==="volcaniceruption"?"Random enemy order · 100 / 80 / 60 / 40% to hit":card.kind==="darksorcerer"?"All living enemies · 570 each · 20% Curse":card.kind==="sticksandstones"?"All living enemies · "+card.damage+" each · 15% Decay of Strength":card.id==="whale"?"All living enemies · 320 each":card.id==="earthquake"?"All living enemies · 300 each · clears the environmental rune":card.id==="flamingflamingo"?"All living enemies · 280 each · 20% Burn chance each":card.id==="arrows"?"All living enemies · 150 each · 20% burn chance":"All living enemies · next spell +10 accuracy points"):
       target?"Target: "+target.name:
       !card?"Tap a card to select":
@@ -6455,9 +6473,10 @@
     if(!background&&fieldId==="permafrost")window.Permafrost?.landscape(g,{x:0,y:0,width:W,height:H,time,strength});
     if(!background&&fieldId==="crystalcavern")window.CrystalCavern?.landscape(g,{x:0,y:0,width:W,height:H,time,strength});
     if(floorIntro){drawFloorIntro(time);return;}
-    if(fieldId==="eyeofthestorm")window.EyeOfTheStorm?.ground(g,{width:W,height:H,time,strength});
+    const galeCast=state.animation?.card?.id==="eyeofthestorm"&&state.animation.stage==="summon"?state.animation:null;
+    if(galeCast){const source=getUnit(galeCast.source);g.save();g.setTransform(ratio,0,0,ratio,0,0);window.EyeOfTheStorm?.draw(g,{width:vw,height:vh,progress:clamp(galeCast.elapsed/galeCast.duration,0,1),dir:source?.team===1?-1:1,layer:"back"});g.restore();}
     if(fieldId&&fieldId!=="groveland"){
-      const effect={darkgrounds:window.DarkGrounds,lightningfield:window.LightningField,permafrost:window.Permafrost,eyeofthestorm:window.EyeOfTheStorm}[fieldId];
+      const effect={darkgrounds:window.DarkGrounds,lightningfield:window.LightningField,permafrost:window.Permafrost}[fieldId];
       g.save();
       g.setTransform(ratio,0,0,ratio,0,0);
       effect?.draw(g,{width:vw,height:vh,time,strength});
@@ -6491,7 +6510,7 @@
         ["dragon-drop","dragon-land","dragon-charge","dragon-shot",
          "dragon-splash","dragon-impact","dragon-exit"].includes(a.stage)){
         // Dragon and its projectile use the shared world depth sorter.
-      }else if(a.stage==="summon"&&(a.card.starterBlast||a.card.fieldRounds||["tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","quicksilver","petrify","giantarmadillo","stampede","guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound","livewire","faultlinebulwark","razorang","chainedjavelin","pressuredrop","ripcurrent","glacierlance","coldstorage","blooddebt","lifevine","briarremedy","flashover","soulghoul","sandwarrior","flamewheel","whale","hightide","thornyhug","reflectiveice","cursedhold","claritystrike","earthquake","flamingflamingo","aromatherapy","doublepick","landray","sunfire","windrazor","wynzor","frozentouch","volcaniceruption","sentinelfissure","rogginbowler","stormlizard","drowzyflowers","darksorcerer","sticksandstones","electriceel","crystalicemirrors","reikel","manascourge","soulharvest","meteorshower","ragingwaters","crabgiant","kamikaze","wickedwitch","lightningball","totallyrad","yeti","bulletseed","tree","scaldingair","zen","electrodisc","burningpheonix","decaystrength","acidair","cyclops","boulderweight","heizmann","venustrap","grillmaster","croc","jack","windfist","gunpowderkiss","zeus","kineticsand","thornwrap","blizzard","penguins","scorpion","octo","devil","bloom","rod","undead","centaur","winddome"].includes(a.card.id)||["lightningfield","waterprison","bubbleshield","growth","electricalcharge","ragingwaters","flowstate","shield","regen","teamregen","rage","static","turbulence","souldrain","freezing"].includes(a.card.kind))){
+      }else if(a.stage==="summon"&&(a.card.starterBlast||a.card.fieldRounds||["eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","quicksilver","petrify","giantarmadillo","stampede","guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound","livewire","faultlinebulwark","razorang","chainedjavelin","pressuredrop","ripcurrent","glacierlance","coldstorage","blooddebt","lifevine","briarremedy","flashover","soulghoul","sandwarrior","flamewheel","whale","hightide","thornyhug","reflectiveice","cursedhold","claritystrike","earthquake","flamingflamingo","aromatherapy","doublepick","landray","sunfire","windrazor","wynzor","frozentouch","volcaniceruption","sentinelfissure","rogginbowler","stormlizard","drowzyflowers","darksorcerer","sticksandstones","electriceel","crystalicemirrors","reikel","manascourge","soulharvest","meteorshower","ragingwaters","crabgiant","kamikaze","wickedwitch","lightningball","totallyrad","yeti","bulletseed","tree","scaldingair","zen","electrodisc","burningpheonix","decaystrength","acidair","cyclops","boulderweight","heizmann","venustrap","grillmaster","croc","jack","windfist","gunpowderkiss","zeus","kineticsand","thornwrap","blizzard","penguins","scorpion","octo","devil","bloom","rod","undead","centaur","winddome"].includes(a.card.id)||["lightningfield","waterprison","bubbleshield","growth","electricalcharge","ragingwaters","flowstate","shield","regen","teamregen","rage","static","turbulence","souldrain","freezing"].includes(a.card.kind))){
         // Attached effects and the scorpion share the fighter depth sorter below.
       }else if(a.stage==="summon"||
           a.card.id==="estel"&&
@@ -6551,6 +6570,12 @@
         const u=getUnit(e.targetId);
         if(u)renderables.push({type:"guardian-roots-strike",depthY:u.y+.15,priority:2,draw:()=>art.strike(g,u,clamp((now-e.time)/1450,0,1),unitSlotFactor(u))});
       }
+    }
+    if(galeCast&&window.EyeOfTheStorm){
+      const source=getUnit(galeCast.source);
+      renderables.push({type:"eye-of-the-storm-front",depthY:H+1,priority:2,draw:()=>{
+        g.save();g.setTransform(ratio,0,0,ratio,0,0);window.EyeOfTheStorm.draw(g,{width:vw,height:vh,progress:clamp(galeCast.elapsed/galeCast.duration,0,1),dir:source?.team===1?-1:1,layer:"front"});g.restore();
+      }});
     }
     if(action?.stage==="summon"&&action.card.id==="tailwind"&&window.Tailwind){
       const target=getUnit(action.target),art=window.Tailwind;

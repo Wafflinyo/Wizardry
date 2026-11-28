@@ -53,27 +53,45 @@ function actor(g,s){
  g.save();g.translate(s.x,s.y);g.scale(s.dir,1);g.globalAlpha*=alpha;
  tile(g,body,s.frame,8,-s.w/2,-s.w/2,s.w,s.w);g.restore();
 }
-// The original wind impact frames also form a traveling corkscrew around
-// the body. Alternate front and back passes keep the serpent inside the gust.
+// Stretch the actual contact-wind art into one continuous tapered sleeve.
+// Both depth passes sample the SAME long sprite, never a cluster of miniature
+// gusts. Only the nearer ribbons overlap the serpent.
 function drill(g,s,layer){
  if(!fxOk()||s.p<DIVE_START||s.p>=EXIT)return;
  const q=C((s.p-DIVE_START)/(s.hit-DIVE_START));
- const strength=E((s.p-DIVE_START)/.025)*(1-E((s.p-s.hit)/.11));
+ const strength=E((s.p-DIVE_START)/.022)*(1-E((s.p-s.hit)/.11));
  if(strength<=0)return;
- g.save();g.translate(s.x,s.y);g.scale(s.dir,1);g.rotate(s.angle);
- for(let j=0;j<6;j++){
-  const phase=(s.p-DIVE_START)*Math.PI*24+j*Math.PI*.68;
-  const front=Math.sin(phase)>=0;
-  if((layer==="front")!==front)continue;
-  const axial=(j-2.5)*s.w*.125;
-  const radius=(.24-j*.016)*s.w;
-  const side=Math.cos(phase)*radius;
-  const size=s.w*(.34-j*.026);
-  g.save();g.translate(axial,side);g.rotate(phase+.5);
-  g.globalAlpha*=strength*(front?.76:.52)*(.82+.18*q);
-  tile(g,fx,12+Math.floor((s.p*48+j)%4),4,-size*.70,-size*.33,size*1.40,size*.66);
-  g.restore();
+ const near=layer==="front",phase=(s.p-DIVE_START)*Math.PI*2*10;
+ const blend=(1-Math.cos(phase))*.5;
+ // The pointed front of frame 12/13 is near the serpent's head;
+ // the broader open end reaches behind the tail.
+ const length=s.w*(1.40+.26*E(q)),height=s.w*(.80-.14*E(q));
+ const nose=s.w*.48,left=nose-length*.94,top=-height*.5;
+ g.save();g.translate(s.x,s.y);g.scale(s.dir,1);
+ g.rotate(s.angle*(.72-.20*q)+Math.sin(phase)*.018);
+ if(near){
+   // Reveal just the forward-facing ribbon and upper/lower edges.
+   // This is a clipping mask, not drawn geometry; all visible wind comes
+   // directly from the original low-poly impact sprite.
+   g.beginPath();
+   g.rect(left,top,length,height*.19);
+   g.rect(left,top+height*.76,length,height*.24);
+   g.moveTo(left+length*.04,top+height*.76);
+   g.lineTo(left+length*.28,top+height*.52);
+   g.lineTo(left+length*.53,top+height*.38);
+   g.lineTo(left+length*.83,top+height*.27);
+   g.lineTo(left+length*.88,top+height*.37);
+   g.lineTo(left+length*.55,top+height*.52);
+   g.lineTo(left+length*.28,top+height*.69);
+   g.lineTo(left+length*.08,top+height*.90);
+   g.closePath();
+   g.clip();
  }
+ const opacity=strength*(near?.84:.68);
+ // Continuous crossfade between the two long, sweeping impact poses.
+ // Sparse dispersal frames are reserved for the actual contact burst.
+ if(blend<1){g.save();g.globalAlpha*=opacity*(1-blend);tile(g,fx,12,4,left,top,length,height);g.restore();}
+ if(blend>0){g.save();g.globalAlpha*=opacity*blend;tile(g,fx,13,4,left,top,length,height);g.restore();}
  g.restore();
 }
 function impact(g,s){

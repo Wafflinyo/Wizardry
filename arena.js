@@ -301,7 +301,7 @@
   const TEST_SKY_SERPENT={id:"skyserpent",name:"Sky Serpent",school:"wind",cost:8,target:"enemy",kind:"damage",damage:800,decayChance:.30,spellDamageReduction:.25,accuracy:.80,icon:"≋",rarity:"TEST",testOnly:true,duration:4000,hit:.56,description:"A feathered sky serpent spirals down from above, coils, then dives headfirst through one enemy for 800 base Wind damage. On an unblocked damaging hit, has a 30% chance to apply Decay of Strength, reducing all hits of the target’s next damaging spell by 25%."};
   const ICE_TEST_CARDS=[];
   const TEST_TAILWIND={id:"tailwind",name:"Tailwind",school:"wind",cost:2,target:"ally",kind:"tailwind",accuracy:1,accuracyBoost:.20,icon:"≋",rarity:"TEST",testOnly:true,duration:2700,hit:.76,description:"Places a positive Wind rune on yourself or one living ally. Their next spell of any element gains 20 percentage points of accuracy, capped at 100%. Consumed on the next cast attempt, even on a fizzle. Refreshes without stacking and shares the Tailwind rune with Tornado Barrage."};
-  const TEST_EYE_STORM={id:"eyeofthestorm",name:"Eye of the Storm",school:"wind",cost:5,target:"team",kind:"eyeofthestorm",accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.75,accuracyBoost:.10,description:"Clears any active environmental rune, then gives yourself and every living ally a positive Wind rune granting 10 percentage points of accuracy on their next spell of any element. Works even without an active field. Does not stack or replace a stronger Tailwind rune. Normal rune limit applies."};
+  const TEST_EYE_STORM={id:"eyeofthestorm",name:"Eye of the Storm",school:"wind",cost:5,target:"team",kind:"eyeofthestorm",accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.75,accuracyBoost:.10,turbulenceChance:.35,description:"Clears any active environmental rune. Self and all living allies gain +10 accuracy points on their next spell of any element, with an independent 35% chance each to receive Turbulence (−50 accuracy points on the next spell). Works without an active field. Does not stack or replace stronger Tailwind. Normal rune limit applies."};
   const TEST_ONLY_CARDS=[...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM];
   function testSpellArt(card){return card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
   const HELLHOUND_WINDOWS=[[.42,.70],[.42,.70],[.42,.70]];
@@ -312,7 +312,7 @@
     skyserpent:"30% chance: Decay of Strength. Target’s next damaging spell deals 25% less damage.",
     frostboundcolossus:"480 base damage to each enemy. Independent 15% Freeze chance per damaged enemy.",
     shatterpoint:"35% chance to replace a target\x27s positive debuff rune with a Frostbite rune (50 × 3 rounds). No positive runes: 0% Frostbite chance.",
-    eyeofthestorm:"Clears the environmental rune. Self and all living allies: +10 accuracy points on their next spell of any element.",
+    eyeofthestorm:"Clears the environmental rune. Self and all living allies: +10 accuracy points on the next spell, plus a 35% chance each of Turbulence (−50 accuracy points).",
     permafrost:"5 rounds. Ice damage +10%; Frostbite chance +15 points; normal Frostbite lasts 5 rounds.",
     poseidon:"Rest 1 round. Next Water hit +30%.",volt:"15% Stun chance on hit.",wind:"Next cast gains 10 accuracy points.",
     vampire:"On damage, heals for half the mastery-adjusted base hit.",
@@ -3748,8 +3748,12 @@
     let granted=0;
     for(const ally of alive(c.team)){
       const previous=ally.statuses.find(st=>st.kind==="tailwind");
-      if(previous&&previous.value>=card.accuracyBoost)continue;
-      if(applyTailwind(c,ally,card))granted++;
+      if((!previous||previous.value<card.accuracyBoost)&&applyTailwind(c,ally,card))granted++;
+      if(Math.random()<card.turbulenceChance&&addStatus(ally,"turbulence",null,.50,card.school)!==false){
+        flash(ally,"TURBULENCE · −50% ACC","#b8efdc");
+        recordBattleEvent(ally.name+" gains Turbulence: −50 accuracy points on their next spell.");
+        granted++;
+      }
     }
     return !!field||granted>0;
   }
@@ -4734,7 +4738,7 @@
     }
     ui.chosenSpell.textContent=card?card.name.toUpperCase():"CHOOSE YOUR SPELL";
     const allEnemies=card?.target==="all_enemies",allAllies=card?.target==="team";
-    ui.chosenTarget.textContent=card?.kind==="eyeofthestorm"?"Clear environmental rune · All living allies +10 accuracy points":card?.kind==="hightide"?(state.environment?"Entire arena · Clears the environmental rune":"Fails without an active environmental rune"):card?.fieldRounds?"Both teams · Environmental rune":choosesRune(card)?(target?"Choose a negative rune on "+target.name:"Select an ally with a negative rune"):card?.kind==="claritystrike"?(target?target.name+" · Random negative rune · +1 mana":"Select yourself or an ally"):allAllies?(card.id==="aromatherapy"?"All living allies · 100 base HP over 3 rounds":"All living allies · 200 HP × 3 turns each"):allEnemies?
+    ui.chosenTarget.textContent=card?.kind==="eyeofthestorm"?"Clear field · Team +10 accuracy points · 35% Turbulence each":card?.kind==="hightide"?(state.environment?"Entire arena · Clears the environmental rune":"Fails without an active environmental rune"):card?.fieldRounds?"Both teams · Environmental rune":choosesRune(card)?(target?"Choose a negative rune on "+target.name:"Select an ally with a negative rune"):card?.kind==="claritystrike"?(target?target.name+" · Random negative rune · +1 mana":"Select yourself or an ally"):allAllies?(card.id==="aromatherapy"?"All living allies · 100 base HP over 3 rounds":"All living allies · 200 HP × 3 turns each"):allEnemies?
       (card.kind==="volcaniceruption"?"Random enemy order · 100 / 80 / 60 / 40% to hit":card.kind==="darksorcerer"?"All living enemies · 570 each · 20% Curse":card.kind==="sticksandstones"?"All living enemies · "+card.damage+" each · 15% Decay of Strength":card.id==="whale"?"All living enemies · 320 each":card.id==="earthquake"?"All living enemies · 300 each · clears the environmental rune":card.id==="flamingflamingo"?"All living enemies · 280 each · 20% Burn chance each":card.id==="arrows"?"All living enemies · 150 each · 20% burn chance":"All living enemies · next spell +10 accuracy points"):
       target?"Target: "+target.name:
       !card?"Tap a card to select":

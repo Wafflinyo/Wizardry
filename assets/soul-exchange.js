@@ -10,7 +10,7 @@ function ensure(){if(ready())return Promise.resolve(true);if(!pending)pending=Pr
 function onReady(fn){if(ready())fn();else{listeners.push(fn);ensure();}}
 function tile(g,n,i,x,y,size){const im=sheets[n];if(ok(im))g.drawImage(im,i%COLS*CELL,Math.floor(i/COLS)*CELL,CELL,CELL,x,y,size,size);}
 function pose(p,a,b,first,last){return Math.round(first+(last-first)*C((p-a)/(b-a)));}
-function scene(source,p,k=1){p=C(p);const dir=source.x>=500?1:-1;return {p,k,dir,x:500,y:475,cx:source.x,cy:source.y-80*k,frame:p<.25?pose(p,.06,.25,0,7):p<.40?pose(p,.25,.40,8,15):p<.74?pose(p,.40,.74,16,23):pose(p,.74,.96,24,31)};}
+function scene(source,p,k=1){p=C(p);const dir=source.x>=500?1:-1;return {p,k,dir,x:500,y:510,cx:source.x,cy:source.y-80*k,frame:p<.25?pose(p,.06,.25,0,7):p<.40?pose(p,.25,.40,8,15):p<.74?pose(p,.40,.74,16,23):pose(p,.74,.96,24,31)};}
 function mist(g,s){const p=s.p,size=300,i=p<.25?pose(p,0,.25,0,15):p<.75?14+Math.floor((p-.25)*12)%4:pose(p,.75,1,18,29);g.save();g.translate(s.x,s.y);g.globalAlpha*=E(p/.04)*(1-E((p-.94)/.06));tile(g,"mist",i,-size/2,-size*164/CELL,size);g.restore();}
 function actor(g,s){if(s.p<.06||s.p>=.97)return;const size=325;g.save();g.translate(s.x,s.y);g.scale(s.dir,1);g.globalAlpha*=E((s.p-.06)/.09)*(1-E((s.p-.89)/.08));tile(g,"body",s.frame,-size/2,-size*176/CELL,size);g.restore();}
 // Staff socket coordinates measured on the packed, authored poses.

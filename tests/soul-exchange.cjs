@@ -18,6 +18,7 @@ vm.runInContext(fs.readFileSync("assets/soul-exchange.js","utf8"),ctx);
 const g={globalAlpha:1,save(){},restore(){},translate(){},scale(){},rotate(){},drawImage(im,x,y,w,h){assert.ok(x+w<=im.naturalWidth&&y+h<=im.naturalHeight);seen.add(im.path);if(im.path.includes("body"))body.add(y/192*8+x/192);}};
 for(const x of [200,800])for(let i=0;i<4800;i++){const s=art.scene({x,y:480},i/4800);for(const fn of ["mist","actor","drain","mana"])art[fn](g,s);}
 assert.equal(seen.size,4);assert.equal(body.size,32);
+for(const x of [200,800])for(const p of [0,.25,.5,.75,1])assert.equal(art.scene({x,y:480},p).y,510,"Soul Exchange uses the center diamond floor");
 const l=art.staff(art.scene({x:200,y:480},.5)),r=art.staff(art.scene({x:800,y:480},.5));assert.equal(l.x+r.x,1000);assert.equal(l.y,r.y);
 for(const n of ["body","mist","drain","mana"])assert.ok(fs.existsSync("assets/soul-exchange-"+n+".webp"));
 console.log("Soul Exchange: four separate atlases and both directions verified.");

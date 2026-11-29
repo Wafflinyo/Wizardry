@@ -180,8 +180,8 @@ async function onSocialAction(button){
  }catch(e){socialError(e.message);}finally{socialBusy=false;button.disabled=false;}
 }
 
-let newWizardFlow=false,masteryMode='',masteryCount=0,manualPick=[],quizAnswers=[],quizTies=[];
-function resetMasteryFlow(){masteryMode='';masteryCount=0;manualPick=[];quizAnswers=[];quizTies=[];}
+let newWizardFlow=false,storyStage='',storyTest=false,quizSession=[],masteryMode='',masteryCount=0,manualPick=[],quizAnswers=[],quizTies=[];
+function resetMasteryFlow(){masteryMode='';masteryCount=0;manualPick=[];quizAnswers=[];quizTies=[];quizSession=window.WizardryMasteryQuiz.createQuiz();}
 let onlineDraft=false,onlineProfile=null,towerLobby=false,towerMessage='';
 let libraryTestProfile=null;
 let binderElement='',deckDraft=null,deckReturn='progression',draftReturn='tower',offerChoices={};
@@ -202,7 +202,7 @@ function runSanctuaryTravel(){
 function screen(next){deleteId=null;view=next;document.body.dataset.portalView=next;document.body.dataset.screen='home';cancelAnimationFrame(previewFrame);render();}
 function summary(p){const s=B.stats(p);return `<div class="stats-strip"><span><b>${s.hp.toLocaleString()}</b>HP</span><span><b>${s.mana}</b>Mana</span><span><b>${p.level}</b>Level</span></div>`;}
 function render(){
- clearTimeout(sanctuaryRestockTimer);cancelAnimationFrame(sanctuaryTravelFrame);if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);if(sanctuaryPreview.page==='map'&&sanctuaryPreview.travel)runSanctuaryTravel();if(sanctuaryPreview.page==='library'){requestAnimationFrame(()=>api.drawCardArts());const {next}=window.WizardrySanctuary.libraryRotation(cards);sanctuaryRestockTimer=setTimeout(()=>{if(view==='sanctuaryPreview'&&sanctuaryPreview?.page==='library')render();},Math.max(1,next-Date.now()+50));}return;}
+ clearTimeout(sanctuaryRestockTimer);cancelAnimationFrame(sanctuaryTravelFrame);if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.fadeIn){portal.querySelector('.san-hub-page')?.classList.add('san-story-fade');sanctuaryPreview.fadeIn=false;}if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);if(sanctuaryPreview.page==='map'&&sanctuaryPreview.travel)runSanctuaryTravel();if(sanctuaryPreview.page==='library'){requestAnimationFrame(()=>api.drawCardArts());const {next}=window.WizardrySanctuary.libraryRotation(cards);sanctuaryRestockTimer=setTimeout(()=>{if(view==='sanctuaryPreview'&&sanctuaryPreview?.page==='library')render();},Math.max(1,next-Date.now()+50));}return;}
  if(view==='home')shell(`<section class="portal-hero game-menu"><h1>Wizardry : <span>The Fall of Lupen’s Kingdom</span></h1><nav class="menu-stack" aria-label="Main menu">${account?btn('Account · '+escape(account.username),'cloudAccount'):btn('Log In','cloudLogin','primary')+btn('Create Account','cloudSignup')}${btn('New Wizard','create',account?'primary':'')}${btn('Load Wizard','load')}${saved.some(p=>p.towerCleared)?btn('Weilei’s Library of Spells','librarySelect'):''}${btn('Test Mode','tests')}</nav>${!account?'<p class="portal-note">Guest mode · progress stays in this browser until imported into an account.</p>':''}${joinCode?'<p class="network-notice">Load or create a wizard to use your lobby invite.</p>':''}</section>`);
  if(view==='accountLoading')shell('<section class="portal-hero"><h1>Loading account…</h1></section>');
  if(view==='account'&&account)renderAccount();
@@ -256,7 +256,7 @@ function randomizeNamePart(i){
 function requireName(){
  if(!draft.name||(nameParts.some(Boolean)&&!nameParts.every(Boolean)))throw Error('Choose all three name parts.');
 }
-function create(test=false,quizOnly=false){newWizardFlow=!test||quizOnly;resetMasteryFlow();onlineDraft=false;binderElement='';nameParts=['','',''];originalDraftName=test?'Test Wizard':'';draft={id:crypto.randomUUID(),name:'',level:test?20:1,masteries:['water','wind'],skills:{hp:0,mana:0,...Object.fromEntries(B.elements.map(e=>[e,0]))},...(!test?B.rogueStarter(cards,['water','wind']):{deck:B.progressionDeck(cards,['water','wind'],20)}),robeColor:B.colors[0],hatColor:B.colors[0],skinColor:B.skins[0]};step=0;if(test){draft.name='Test Wizard';const params=new URLSearchParams(location.search),hair=params.get('hair');if(['hood','top'].includes(params.get('hat')))draft.hat=params.get('hat');if(B.skins.includes(params.get('skin')))draft.skinColor=params.get('skin');if(Object.hasOwn(B.gear.bootColor.options,params.get('boots')))draft.bootColor=params.get('boots');if(['curlyMedium','curlyLong'].includes(hair))draft.headHair=hair;}if(quizOnly)step=1;screen(test?'wizardTester':'create');}
+function create(test=false,quizOnly=false,fullStoryTest=false){storyStage=test?'':'wake';storyTest=fullStoryTest;newWizardFlow=!test||quizOnly;resetMasteryFlow();onlineDraft=false;binderElement='';nameParts=['','',''];originalDraftName=test?'Test Wizard':'';draft={id:crypto.randomUUID(),name:'',level:test?20:1,masteries:['water','wind'],skills:{hp:0,mana:0,...Object.fromEntries(B.elements.map(e=>[e,0]))},...(!test?B.rogueStarter(cards,['water','wind']):{deck:B.progressionDeck(cards,['water','wind'],20)}),robeColor:B.colors[0],hatColor:B.colors[0],skinColor:B.skins[0]};step=0;if(test){draft.name='Test Wizard';const params=new URLSearchParams(location.search),hair=params.get('hair');if(['hood','top'].includes(params.get('hat')))draft.hat=params.get('hat');if(B.skins.includes(params.get('skin')))draft.skinColor=params.get('skin');if(Object.hasOwn(B.gear.bootColor.options,params.get('boots')))draft.bootColor=params.get('boots');if(['curlyMedium','curlyLong'].includes(hair))draft.headHair=hair;}if(quizOnly)step=1;screen(test?'wizardTester':'create');}
 function selectOptions(values,value){return values.map(v=>`<option value="${v}" ${value===v?'selected':''}>${escape((window.WizardryPalettes?.robeColors?.[v]||window.WizardryPalettes?.skinColors?.[v]||v))}</option>`).join('');}
 function gearField(key){const field=B.gear[key];return `<div class="field"><label for="gear-${key}">${field.label.toUpperCase()}</label><select id="gear-${key}" data-gear="${key}">${Object.entries(field.options).map(([value,label])=>`<option value="${value}" ${(draft[key]||"original")===value?"selected":""}>${label}</option>`).join("")}</select></div>`;}
 function masteryChoiceUI(){
@@ -265,31 +265,66 @@ function masteryChoiceUI(){
  const modeButtons='<div class="mastery-quiz-options">'+action('Take the Wizard Quiz','mode','quiz','primary')+action('Choose my own masteries','mode','manual')+'</div>';
  if(!masteryMode)return '<h2>Discover your elemental masteries</h2><p>Will you discover your affinity through the Wizard Quiz, or choose your elements yourself?</p>'+modeButtons;
  if(!masteryCount)return '<h2>Are you a Solo Elemental Mastery Wizard or Dual Elemental Mastery Wizard?</h2><p>Solo specializes in one element. Dual combines two elements in a single grimoire.</p><div class="mastery-quiz-options">'+action('Solo Elemental Mastery Wizard','count','1','primary')+action('Dual Elemental Mastery Wizard','count','2','primary')+'</div>'+action('Back','restart');
- if(masteryMode==='manual')return '<h2>Choose '+(masteryCount===1?'one element':'two elements')+'</h2><p>'+manualPick.length+' / '+masteryCount+' selected.</p>'+grid(manualPick)+'<div class="mastery-quiz-options">'+(manualPick.length===masteryCount?action(view==='wizardTester'?'Finish test':'Create wizard','finish','','primary'):'')+action('Change mastery type','restart')+'</div>';
- if(quizAnswers.length<Q.questions.length){const i=quizAnswers.length,[question,options]=Q.questions[i];return '<p class="portal-eyebrow">WIZARD QUIZ · QUESTION '+(i+1)+' / '+Q.questions.length+'</p><div class="mastery-quiz-progress"><span style="width:'+i/Q.questions.length*100+'%"></span></div><h2>'+question+'</h2><p>Choose the answer that feels most natural to you.</p><div class="mastery-quiz-options">'+options.map(([e,label],j)=>action(label,'answer',String(j))).join('')+'</div>'+action(i?'Previous question':'Change mastery type',i?'backQuestion':'restart');}
- const result=Q.resolve(quizAnswers,masteryCount,quizTies);
+ if(masteryMode==='manual')return '<h2>Choose '+(masteryCount===1?'one element':'two elements')+'</h2><p>'+manualPick.length+' / '+masteryCount+' selected.</p>'+grid(manualPick)+'<div class="mastery-quiz-options">'+(manualPick.length===masteryCount?action(view==='wizardTester'?'Finish test':storyStage?'Confirm affinity':'Create wizard','finish','','primary'):'')+action('Change mastery type','restart')+'</div>';
+ if(quizAnswers.length<quizSession.length){const i=quizAnswers.length,[question,options]=quizSession[i];return '<p class="portal-eyebrow">WIZARD QUIZ · QUESTION '+(i+1)+' / '+quizSession.length+'</p><div class="mastery-quiz-progress"><span style="width:'+i/quizSession.length*100+'%"></span></div><h2>'+question+'</h2><p>Choose the answer that feels most natural to you.</p><div class="mastery-quiz-options">'+options.map(([e,label],j)=>action(label,'answer',String(j))).join('')+'</div>'+action(i?'Previous question':'Change mastery type',i?'backQuestion':'restart');}
+ const result=Q.resolve(quizAnswers,masteryCount,quizTies,quizSession);
  if(result.tied.length)return '<p class="portal-eyebrow">WIZARD QUIZ · TIEBREAKER</p><h2>Which approach feels more natural?</h2><p>Your affinities are tied. Choose the statement that best describes you.</p><div class="mastery-quiz-options">'+result.tied.map(e=>action(Q.descriptions[e],'tie',e)).join('')+'</div>'+action('Previous question','backQuestion');
- return '<p class="portal-eyebrow">YOUR ELEMENTAL AFFINITY</p><h2>'+result.selected.map(title).join(' + ')+'</h2><div class="mastery-quiz-result">'+result.selected.map(e=>'<article class="mastery-tile selected"><i>'+window.WIZARDRY_ELEMENT_TRACE_V45.svgFor(e)+'</i><strong>'+title(e)+'</strong><small>'+Q.descriptions[e]+'</small></article>').join('')+'</div><p>Your starter grimoire will be built around '+(masteryCount===1?'this mastery.':'these masteries.')+'</p><div class="mastery-quiz-options">'+action(view==='wizardTester'?'Finish test':'Accept masteries & create wizard','finish','','primary')+action('Retake quiz','restart')+action('Choose manually instead','mode','manual')+'</div>';
+ return '<p class="portal-eyebrow">YOUR ELEMENTAL AFFINITY</p><h2>'+result.selected.map(title).join(' + ')+'</h2><div class="mastery-quiz-result">'+result.selected.map(e=>'<article class="mastery-tile selected"><i>'+window.WIZARDRY_ELEMENT_TRACE_V45.svgFor(e)+'</i><strong>'+title(e)+'</strong><small>'+Q.descriptions[e]+'</small></article>').join('')+'</div><p>Your starter grimoire will be built around '+(masteryCount===1?'this mastery.':'these masteries.')+'</p><div class="mastery-quiz-options">'+action(view==='wizardTester'?'Finish test':storyStage?'Accept affinity':'Accept masteries & create wizard','finish','','primary')+action('Retake quiz','restart')+action('Choose manually instead','mode','manual')+'</div>';
 }
 function handleMasteryChoice(key,value){
  const Q=window.WizardryMasteryQuiz;
- if(key==='restart'){resetMasteryFlow();render();return;}
+ if(key==='restart'){resetMasteryFlow();if(storyStage){storyStage='affinity';step=1;}render();return;}
  if(key==='mode'&&['manual','quiz'].includes(value)){resetMasteryFlow();masteryMode=value;render();return;}
  if(key==='count'&&masteryMode&&['1','2'].includes(value)){masteryCount=Number(value);manualPick=[];quizAnswers=[];quizTies=[];render();return;}
  if(key==='pick'&&masteryMode==='manual'&&B.elements.includes(value)){if(manualPick.includes(value))manualPick=manualPick.filter(e=>e!==value);else if(manualPick.length<masteryCount)manualPick.push(value);render();return;}
- if(key==='answer'&&masteryMode==='quiz'&&masteryCount&&quizAnswers.length<Q.questions.length){const a=Number(value);if(Number.isInteger(a)&&Q.questions[quizAnswers.length][1][a]){quizAnswers.push(a);quizTies=[];render();}return;}
+ if(key==='answer'&&masteryMode==='quiz'&&masteryCount&&quizAnswers.length<quizSession.length){const a=Number(value);if(Number.isInteger(a)&&quizSession[quizAnswers.length][1][a]){quizAnswers.push(a);quizTies=[];render();}return;}
  if(key==='backQuestion'&&masteryMode==='quiz'){quizAnswers.pop();quizTies=[];render();return;}
- if(key==='tie'&&masteryMode==='quiz'&&quizAnswers.length===Q.questions.length&&Q.resolve(quizAnswers,masteryCount,quizTies).tied.includes(value)){quizTies.push(value);render();return;}
+ if(key==='tie'&&masteryMode==='quiz'&&quizAnswers.length===quizSession.length&&Q.resolve(quizAnswers,masteryCount,quizTies,quizSession).tied.includes(value)){quizTies.push(value);render();return;}
  if(key==='finish'){
   let selected=manualPick;
-  if(masteryMode==='quiz'){if(quizAnswers.length!==Q.questions.length)return;const result=Q.resolve(quizAnswers,masteryCount,quizTies);if(result.tied.length)return;selected=result.selected;}
+  if(masteryMode==='quiz'){if(quizAnswers.length!==quizSession.length)return;const result=Q.resolve(quizAnswers,masteryCount,quizTies,quizSession);if(result.tied.length)return;selected=result.selected;}
   if(![1,2].includes(masteryCount)||selected.length!==masteryCount)return;
   requireName();draft.masteries=[...selected];for(const e of B.elements)if(!selected.includes(e))draft.skills[e]=0;
   if(draft.rogue)Object.assign(draft,B.rogueStarter(cards,selected));else draft.deck=B.progressionDeck(cards,selected,draft.level);
-  if(view==='wizardTester'){B.normalize(draft,cards,true);screen('tests');}else save();return;
+  if(storyStage){B.normalize(draft,cards,true);storyStage='help';render();return;}if(view==='wizardTester'){B.normalize(draft,cards,true);screen('tests');}else save();return;
  }
 }
+
+function storyAppearance(){return `<div class="field-grid"><div class="field"><label for="createRobe">ROBE COLOR</label><select id="createRobe">${Object.entries(B.clothingOptions).map(([value,name])=>`<option value="${value}" ${value===draft.robeColor?'selected':''}>${escape(name)}</option>`).join('')}</select></div>${gearField("robeTrim")}<div class="field"><label for="createHat">HAT COLOR</label><select id="createHat">${Object.entries(B.clothingOptions).map(([value,name])=>`<option value="${value}" ${value===draft.hatColor?'selected':''}>${escape(name)}</option>`).join('')}</select></div>${gearField("hatTrim")}<div class="field"><label for="createHeadHair">HEAD HAIR STYLE</label><select id="createHeadHair">${Object.entries({none:'No hair',medium:'Medium hair',long:'Long hair',curlyMedium:'Curly medium',curlyLong:'Curly long'}).map(([value,label])=>`<option value="${value}" ${value===(draft.headHair||'none')?'selected':''}>${label}</option>`).join('')}</select></div>${gearField("hairColor")}<div class="field"><label for="createFacialHair">FACIAL HAIR</label><select id="createFacialHair"><option value="original">Original</option><option value="none" ${draft.facialHair==='none'?'selected':''}>Clean-shaven</option></select></div>${gearField("beardColor")}<div class="field"><label for="createSkin">SKIN COLOR</label><select id="createSkin">${selectOptions(B.skins,draft.skinColor)}</select></div>${gearField("bootColor")}${gearField("staffSculpt")}${gearField("staffWood")}${gearField("crystalColor")}</div>`;}
+function storyCreator(){
+ const action=(label,key,cls='')=>'<button type="button" class="portal-btn '+cls+'" data-story="'+key+'">'+label+'</button>';
+ const stage=storyStage,aff=draft.masteries.map(title),name=escape(draft.name||'Your wizard');
+ let words='',content='',header='SANCTUARY LIBRARY';
+ if(stage==='wake'){words='Take it easy, you’ve been injured most likely from the corrupted ones…';content='<p class="portal-note">Dai-diara found you unconscious just beyond the sanctuary gates and carried you into the library.</p>'+action('Continue','wakeNext','primary');}
+ if(stage==='name'){words='I’m surprised that there are still wizards outside of this sanctuary… What’s your name?';content='<div class="portal-panel story-name-popup" role="group" aria-label="Choose your wizard name"><h2>Choose your name</h2>'+nameFields()+'<details class="story-appearance"><summary>Customize your wizard’s appearance</summary><div class="preview-choices"><fieldset class="hair-choices"><legend>Hat style</legend>'+Object.entries({hood:'Hood',top:'Top hat',pointed:'Pointed'}).map(([v,label])=>'<button type="button" class="portal-btn small" data-hat-style="'+v+'" aria-pressed="'+(v===(draft.hat||'pointed'))+'">'+label+'</button>').join('')+'</fieldset></div><canvas id="wizardPreview" width="360" height="340"></canvas><p id="previewName">'+name+'</p>'+storyAppearance()+'</details>'+action('Confirm name','nameNext','primary')+'</div>';}
+ if(stage==='affinity'){words=draft.name+'… ah, a strong name. Do you know your Elemental Affinity?';content='<div class="mastery-quiz-options">'+action('Yes, I know it','manual','primary')+action('No','offer')+'</div>';}
+ if(stage==='offer'){words='That’s okay, you can take our Wizards Affinity Test to find out.';content='<div class="mastery-quiz-options">'+action('Take the Wizards Affinity Test','quiz','primary')+action('No, I know it actually','manual')+'</div>';}
+ if(stage==='mastery'){words=masteryMode==='quiz'?'Answer the questions as truthfully as you can. Your elemental affinity will reveal itself.':'Tell me which element or elements you have an affinity for.';content='<section class="portal-panel">'+masteryChoiceUI()+'</section>';}
+ if(stage==='help'){words=(aff.length===1?'A Pure '+aff[0]+' Wizard':'A '+aff.join(' and ')+' Wizard')+', we could use your help if you’re up for it.';content=action('Yes','helpNext','primary');}
+ if(stage==='quest'){header='CHAPTER I · LOST CONTACT';words='We’ve lost contact with the Lokin Sanctuary, I’m worried something may have happened. Once we get your Grimoire Situated and you patched up, do you think you could travel over and scout the area?';content=action('Yes','questNext','primary');}
+ if(stage==='grimoire'){words='Let’s get your Grimoire situated. These are the spells you can use with your affinity.';const owned=[...new Set(draft.deck)].map(id=>cards.find(c=>c.id===id)).filter(Boolean);content='<section class="portal-panel"><h2>Your starter grimoire</h2><p>'+draft.deck.length+' / 24 spells · '+owned.length+' unique spells · '+(aff.length===1?'4':'3')+' copies each</p><div class="binder-grid">'+owned.map(card=>'<article class="binder-slot"><div class="binder-card school-'+card.school+'">'+binderFace(card,draft)+'</div><strong>×'+draft.deck.filter(id=>id===card.id).length+'</strong></article>').join('')+'</div><p class="portal-note">Your starter grimoire is read-only during this introduction.</p>'+action('Confirm grimoire','grimoireNext','primary')+'</section>';}
+ if(stage==='gift'){words='Here, take these to start off. They should help you on your journey. Be careful out there.';content='<section class="portal-panel story-supplies"><h2>Starter supplies</h2><div class="story-supply-row"><span class="san-potion-art san-potion-health"></span><strong>2 × Minor Health Potion</strong></div><div class="story-supply-row"><span class="san-potion-art san-potion-mana"></span><strong>2 × Minor Mana Potion</strong></div><div class="story-supply-row"><span class="story-gold">◈</span><strong>150 gold coins</strong></div>'+action('Accept supplies & enter Sanctuary','finish','primary')+'</section>';}
+ shell('<main class="san-preview san-dai-scene story-creation"><p class="san-kicker">'+header+'</p><div class="san-dai-dialogue"><img src="./assets/dai-diara-portrait.webp" alt="Dai-diara"><div class="san-dai-text"><h2>Dai-diara</h2><p class="san-dai-role">Leader of Lupen Sanctuary</p><p>“'+escape(words)+'”</p></div></div>'+content+'<div class="portal-actions">'+action('Cancel creation','cancel','subtle')+'</div></main>');
+ if(stage==='name')animatePreview(draft);if(stage==='grimoire')requestAnimationFrame(()=>api.drawCardArts());
+}
+function storyAction(key){
+ if(key==='cancel'){storyStage='';newWizardFlow=false;screen(storyTest?'tests':'home');return;}
+ if(storyStage==='wake'&&key==='wakeNext')storyStage='name';
+ else if(storyStage==='name'&&key==='nameNext'){readDraft();requireName();step=1;storyStage='affinity';}
+ else if(storyStage==='affinity'&&key==='offer')storyStage='offer';
+ else if(['affinity','offer'].includes(storyStage)&&['manual','quiz'].includes(key)){resetMasteryFlow();masteryMode=key;storyStage='mastery';}
+ else if(storyStage==='help'&&key==='helpNext')storyStage='quest';
+ else if(storyStage==='quest'&&key==='questNext')storyStage='grimoire';
+ else if(storyStage==='grimoire'&&key==='grimoireNext')storyStage='gift';
+ else if(storyStage==='gift'&&key==='finish'){
+   const profile=B.normalize(draft,cards,true);if(profile.deck.length!==24)throw Error('Starter grimoire must contain 24 spells.');
+   if(!storyTest){persistProfile(profile);onlineProfile=null;api.configureProfile(profile);}
+   sanctuaryReturn=storyTest?'tests':'hub';sanctuaryPreview=window.WizardrySanctuary.open(localStorage,storyTest?'dai-diara-story-test':(account?.username||'guest'),profile,{cards,price:B.libraryPrice,face:card=>binderFace(card,sanctuaryPreview?.profile||profile)});
+   window.WizardrySanctuary.grantStarter(sanctuaryPreview);sanctuaryPreview.fadeIn=true;if(storyTest)sanctuaryPreview.profile=null;storyStage='';newWizardFlow=false;screen('sanctuaryPreview');return;
+ }else return;render();
+}
 function renderCreator(){
+ if(storyStage){storyCreator();return;}
  const testing=view==='wizardTester';
  const stats=B.stats(draft),steps=newWizardFlow?['Appearance','Masteries']:['Appearance','Masteries','Skill points','Grimoire'];
  let content='';
@@ -388,7 +423,7 @@ function save(){
  persistProfile(profile);onlineProfile=null;api.configureProfile(profile);if(newWizardFlow){newWizardFlow=false;openSanctuaryIntro(profile);return;}screen('hub');
 }
 function editProfile(profile){
- newWizardFlow=false;onlineDraft=false;binderElement='';draft=structuredClone(profile);originalDraftName=draft.name;nameParts=loadNameParts(draft.name);
+ storyStage='';newWizardFlow=false;onlineDraft=false;binderElement='';draft=structuredClone(profile);originalDraftName=draft.name;nameParts=loadNameParts(draft.name);
  step=0;screen('create');
 }
 function ownBuildReady(){return active?.level===20&&B.stats(active).remaining===0;}
@@ -399,7 +434,7 @@ function openOnline(){
  screen('online');
 }
 function buildOnline(){
- newWizardFlow=false;onlineDraft=true;binderElement='';draft=structuredClone(active);draft.level=20;delete draft.rogue;draft.deck=B.progressionDeck(cards,draft.masteries,20,draft.deck);
+ storyStage='';newWizardFlow=false;onlineDraft=true;binderElement='';draft=structuredClone(active);draft.level=20;delete draft.rogue;draft.deck=B.progressionDeck(cards,draft.masteries,20,draft.deck);
  for(const key in draft.skills)draft.skills[key]=0;
  originalDraftName=draft.name;nameParts=loadNameParts(draft.name);step=1;screen('create');
 }
@@ -632,6 +667,7 @@ portal.addEventListener('click',async e=>{if(busyAccount)return;const button=e.t
  if(button.dataset.progressSkill){changeProgressPoints(button.dataset.progressSkill,Number(button.dataset.delta));return;}
  if(button.dataset.action==='resetProgressPoints'){changeProgressPoints(null);return;}
  if(button.dataset.hatStyle){draft.hat=button.dataset.hatStyle;for(const choice of portal.querySelectorAll('[data-hat-style]'))choice.setAttribute('aria-pressed',String(choice===button));return;}
+ if(button.dataset.story&&storyStage&&view==='create'){storyAction(button.dataset.story);return;}
  if(button.dataset.wizardMastery&&newWizardFlow&&step===1&&['create','wizardTester'].includes(view)){handleMasteryChoice(button.dataset.wizardMastery,button.dataset.value||'');return;}
  if(button.dataset.step!==undefined){readDraft();const next=Number(button.dataset.step);if(onlineDraft&&next===0)return;if(newWizardFlow){if(![0,1].includes(next))return;if(next===1)requireName();}step=next;render();return;}
  if(button.dataset.mastery){if(draft.rogue&&(draft.level>1||draft.towerCleared)){error('Masteries cannot change after a Tower run begins.');return;}const key=button.dataset.mastery;if(draft.masteries.includes(key)){draft.masteries=draft.masteries.filter(x=>x!==key);draft.skills[key]=0;draft.deck=draft.deck.filter(id=>cards.find(c=>c.id===id)?.school!==key);}else if(draft.masteries.length<2){draft.masteries.push(key);}else{error('Up to two mastery elements are allowed. Remove one before choosing another.');return;}if(draft.rogue)Object.assign(draft,B.rogueStarter(cards,draft.masteries));else draft.deck=B.progressionDeck(cards,draft.masteries,draft.level);render();return;}
@@ -660,7 +696,7 @@ portal.addEventListener('click',async e=>{if(busyAccount)return;const button=e.t
  if(button.dataset.addCpu||button.dataset.removeCpu){const add=!!button.dataset.addCpu,[team,slot]=(button.dataset.addCpu||button.dataset.removeCpu).split(',').map(Number);await command(add?'cpuAdd':'cpuRemove',{team,slot,...(add?{profile:B.cpu(cards,team*4+slot)}:{})});return;}
  if(button.dataset.seat){const [team,slot]=button.dataset.seat.split(',').map(Number);hostSeat(session.peerId,team,slot);return;}
  const action=button.dataset.action;
- if(action==='sanctuaryIntroTester'){openSanctuaryIntro();return;}
+ if(action==='sanctuaryIntroTester'){create(false,false,true);return;}
  if(action==='sanctuaryPreview'){
  sanctuaryReturn=view==='hub'&&active?'hub':'tests';
  sanctuaryPreview=window.WizardrySanctuary.open(localStorage,account?.username||'guest',sanctuaryReturn==='hub'?active:null,{cards,price:B.libraryPrice,face:card=>binderFace(card,sanctuaryPreview?.profile||{masteries:[],skills:{},level:1})});screen('sanctuaryPreview');return;

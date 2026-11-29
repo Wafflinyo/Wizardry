@@ -582,7 +582,7 @@
   const DEFEAT_FRAME_STARTS=[0,95,185,285,385,510,625,745];
   const DEFEAT_HOLD_MS=DEFEAT_FRAME_STARTS.at(-1);
   const CORRUPTED_DEFEAT_MS=1680;
-  const defeatHoldFor=u=>u?.minionId==='corruptedWizard'?CORRUPTED_DEFEAT_MS:DEFEAT_HOLD_MS;
+  const defeatHoldFor=u=>['corruptedWizard','corruptedBeast'].includes(u?.minionId)?CORRUPTED_DEFEAT_MS:DEFEAT_HOLD_MS;
   function defeatFrame(ms){
     const t=Math.max(0,ms||0);
     for(let i=DEFEAT_FRAME_STARTS.length-1;i>=0;i--)
@@ -838,6 +838,8 @@
   // Approved Corrupted Wizard: three independently authored 24-pose atlases.
   const corruptedWizardArt=Object.fromEntries(['idle','cast','defeat'].map(kind=>{const art=new Image();art.src='./assets/corrupted-wizard-'+kind+'.webp?v=0.355.102';return [kind,art];}));
   minionModels.corruptedWizard={name:'Corrupted Wizard',art:corruptedWizardArt.idle,cycles:corruptedWizardArt,cell:192,size:228};
+  const corruptedBeastArt=Object.fromEntries(['idle','cast','defeat'].map(kind=>{const art=new Image();art.src='./assets/corrupted-beast-'+kind+'.webp?v=0.355.103';return [kind,art];}));
+  minionModels.corruptedBeast={name:'Corrupted Beast',art:corruptedBeastArt.idle,cycles:corruptedBeastArt,cell:192,size:240};
   function corruptedCastPose(stage,elapsed,duration,recovery){const p=clamp(elapsed/Math.max(1,duration),0,1);if(stage==='raising')return Math.round(3*p);if(stage==='tracing-auto')return 3+Math.round(15*p);return 18+Math.round(5*clamp((recovery||0)/WIZARD_RECOVERY_MS,0,1));}
   // Preserve the original 288px guardian artwork and every authored pose.
   // Some of the original white matte is fully opaque INSIDE weapon/armor
@@ -1046,7 +1048,7 @@
     delete u.minionPreview;
     delete u.defeatPreview;
     delete u.bossId;
-    if(u.minionId){u.name=minionModels[type].name;u.masteries=enemyMasteries(type==='corruptedWizard'?'dark':eliteSchools[type]);return;}
+    if(u.minionId){u.name=minionModels[type].name;u.masteries=enemyMasteries(['corruptedWizard','corruptedBeast'].includes(type)?'dark':eliteSchools[type]);return;}
     const boss=testerBoss(type);
     if(boss){
       u.wizardDummy=true;u.bossId=boss.id;u.name=boss.name;
@@ -1318,7 +1320,7 @@
         u.mana=u.maxMana;
         u.towerDamageScale=balance.damage;
       }
-      if(!testing){if(sanctuaryBattle&&travelEnemy==='corruptedWizard'&&u.team===1){u.minionId=travelEnemy;u.name=minionModels[travelEnemy].name;u.masteries=enemyMasteries('dark');u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana',...u.masteries].includes(key)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);}startHand(u,u.isHuman||(!activeRoster&&u.id==="a0"));continue;}
+      if(!testing){if(sanctuaryBattle&&['corruptedWizard','corruptedBeast'].includes(travelEnemy)&&u.team===1){u.minionId=travelEnemy;u.name=minionModels[travelEnemy].name;u.masteries=enemyMasteries('dark');u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana',...u.masteries].includes(key)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);}startHand(u,u.isHuman||(!activeRoster&&u.id==="a0"));continue;}
       if(u.team===1){
         fitTesterTarget(u,testerTargetType);
         if(testerBattle){
@@ -4839,7 +4841,7 @@
     if(!state)return;
     const testing=state.mode==="tester",ready=state.phase==="planning"&&!floorIntro;
     const target=alive(1).find(u=>unitSprite(u));
-    const boss=target&&(Object.hasOwn(guardianModels,target.bossId)||target.minionId==='corruptedWizard');
+    const boss=target&&(Object.hasOwn(guardianModels,target.bossId)||['corruptedWizard','corruptedBeast'].includes(target.minionId));
     const config=[
       ["testerMinionPreview",!!target,"Select a living minion or boss to preview its cast."],
       ["testerDefeatPreview",!!boss,"Select a living guardian, Grelus or Corrupted Wizard to preview defeat."],

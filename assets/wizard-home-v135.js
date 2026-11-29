@@ -184,7 +184,7 @@ let onlineDraft=false,onlineProfile=null,towerLobby=false,towerMessage='';
 let libraryTestProfile=null;
 let binderElement='',deckDraft=null,deckReturn='progression',draftReturn='tower',offerChoices={};
 let lastResult=null,startingFloor=false,submittingReady=false;
-let sanctuaryPreview=null,sanctuaryReturn='tests';
+let sanctuaryPreview=null,sanctuaryReturn='tests',sanctuaryRestockTimer=0;
 const incomingTower=new URLSearchParams(location.search).get('tower')==='1';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id),title=e=>B.names[e],btn=(text,action,cls='')=>`<button class="portal-btn ${cls}" data-action="${action}">${text}</button>`;
@@ -193,7 +193,7 @@ function shell(content){portal.innerHTML=`<div class="portal-shell${view==='sanc
 function screen(next){deleteId=null;view=next;document.body.dataset.portalView=next;document.body.dataset.screen='home';cancelAnimationFrame(previewFrame);render();}
 function summary(p){const s=B.stats(p);return `<div class="stats-strip"><span><b>${s.hp.toLocaleString()}</b>HP</span><span><b>${s.mana}</b>Mana</span><span><b>${p.level}</b>Level</span></div>`;}
 function render(){
- if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);return;}
+ clearTimeout(sanctuaryRestockTimer);if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);if(sanctuaryPreview.page==='library'){requestAnimationFrame(()=>api.drawCardArts());const {next}=window.WizardrySanctuary.libraryRotation(cards);sanctuaryRestockTimer=setTimeout(()=>{if(view==='sanctuaryPreview'&&sanctuaryPreview?.page==='library')render();},Math.max(1,next-Date.now()+50));}return;}
  if(view==='home')shell(`<section class="portal-hero game-menu"><h1>Wizardry : <span>The Fall of Lupen’s Kingdom</span></h1><nav class="menu-stack" aria-label="Main menu">${account?btn('Account · '+escape(account.username),'cloudAccount'):btn('Log In','cloudLogin','primary')+btn('Create Account','cloudSignup')}${btn('New Wizard','create',account?'primary':'')}${btn('Load Wizard','load')}${saved.some(p=>p.towerCleared)?btn('Weilei’s Library of Spells','librarySelect'):''}${btn('Test Mode','tests')}</nav>${!account?'<p class="portal-note">Guest mode · progress stays in this browser until imported into an account.</p>':''}${joinCode?'<p class="network-notice">Load or create a wizard to use your lobby invite.</p>':''}</section>`);
  if(view==='accountLoading')shell('<section class="portal-hero"><h1>Loading account…</h1></section>');
  if(view==='account'&&account)renderAccount();
@@ -620,10 +620,11 @@ portal.addEventListener('click',async e=>{if(busyAccount)return;const button=e.t
  const action=button.dataset.action;
  if(action==='sanctuaryPreview'){
  sanctuaryReturn=view==='hub'&&active?'hub':'tests';
- sanctuaryPreview=window.WizardrySanctuary.open(localStorage,account?.username||'guest',sanctuaryReturn==='hub'?active:null);screen('sanctuaryPreview');return;
+ sanctuaryPreview=window.WizardrySanctuary.open(localStorage,account?.username||'guest',sanctuaryReturn==='hub'?active:null,{cards,price:B.libraryPrice,face:card=>binderFace(card,sanctuaryPreview?.profile||{masteries:[],skills:{},level:1})});screen('sanctuaryPreview');return;
  }
  if(view==='sanctuaryPreview'&&sanctuaryPreview&&button.dataset.sanctuary){
  if(button.dataset.sanctuary==='exit'){sanctuaryPreview=null;screen(sanctuaryReturn);return;}
+ if(button.dataset.sanctuary==='existingTower'){if(active&&sanctuaryPreview.profile)screen('tower');return;}
  if(button.dataset.sanctuary==='sanctuaryFight'){if(!active||!sanctuaryPreview.profile)return;const size=Number(button.dataset.value);if(![1,2,3,4].includes(size))return;towerLobby=false;api.configureProfile(active);api.startSanctuaryBattle(size);showBattle();return;}
  if(['existingOnline','existingCustom'].includes(button.dataset.sanctuary)){if(!active||!sanctuaryPreview.profile)return;const custom=button.dataset.sanctuary==='existingCustom';openOnline();if(custom)screen('custom');return;}
  window.WizardrySanctuary.act(sanctuaryPreview,button.dataset.sanctuary,button.dataset.value);render();return;

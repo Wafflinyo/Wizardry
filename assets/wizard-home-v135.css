@@ -153,3 +153,6 @@ body[data-screen=battle] #game.game{grid-template-columns:minmax(0,1fr);grid-tem
 
 /* Independent name randomizers: preserve room for the native dropdown. */
 .name-part-row{display:flex;align-items:stretch;gap:6px;min-width:0}.name-part-row select{flex:1 1 0;min-width:0;width:0}.name-part-row .name-refresh{display:inline-flex;align-items:center;justify-content:center;flex:0 0 44px;min-width:44px;padding:0;color:var(--ink);border-radius:6px}.name-refresh svg{pointer-events:none}
+
+/* Final mastery-selection and Wizard Quiz. */
+.mastery-quiz-options{display:grid;gap:10px;margin:15px 0}.mastery-quiz-options .portal-btn{white-space:normal;min-height:48px;text-align:left;line-height:1.35;padding:12px 15px}.mastery-quiz-progress{height:6px;background:#10232d;border:1px solid #67828a55;border-radius:6px;overflow:hidden;margin:10px 0 17px}.mastery-quiz-progress span{display:block;height:100%;background:#e9c887}.mastery-quiz-result{display:grid;grid-template-columns:repeat(auto-fit,minmax(125px,1fr));gap:12px;margin:15px 0}.mastery-quiz-result .mastery-tile{cursor:default;white-space:normal;min-height:130px}.mastery-quiz-result small{line-height:1.4}

@@ -22,7 +22,7 @@
     "cost": 3,
     "target": "enemy",
     "kind": "summon",
-    "damage": 280,
+    "damage": 300,
     "icon": "⚡",
     "description": "15% Stun chance on hit · target skips one action",
     "short": "80% ACCURACY",
@@ -140,20 +140,20 @@
     "cost": 5,
     "target": "enemy",
     "kind": "summon",
-    "damage": 550,
+    "damage": 650,
     "icon": "⚡",
     "accuracy": 0.75,
     "duration": 3060,
     "hit": 0.65,
     "rarity": "EPIC",
     "short": "75% ACCURACY",
-    "description": "A dark thundercloud being with electric-blue eyes forms at the arena center, spreads its arms and claps, firing an arcing bolt at one enemy for 550 damage"
+    "description": "A dark thundercloud being with electric-blue eyes forms at the arena center, spreads its arms and claps, firing an arcing bolt at one enemy for 650 damage"
   },
   {
     "id": "arrows",
     "name": "Flaming Arrows",
     "school": "fire",
-    "cost": 3,
+    "cost": 2,
     "target": "all_enemies",
     "kind": "rain",
     "damage": 150,
@@ -204,13 +204,13 @@
     "cost": 4,
     "target": "enemy",
     "kind": "stonebender",
-    "damage": 480,
+    "damage": 420,
     "accuracy": 0.85,
     "icon": "◆",
     "rarity": "EPIC",
     "duration": 3950,
     "short": "85% ACCURACY",
-    "description": "An earthbender appears with arms crossed, takes a palm-and-fist stance, then lifts her forward foot and stomps hard in front of her to raise a huge rectangular stone wall. She punches it into a barrage of broken stones, dealing 480 total damage to one enemy"
+    "description": "An earthbender appears with arms crossed, takes a palm-and-fist stance, then lifts her forward foot and stomps hard in front of her to raise a huge rectangular stone wall. She punches it into a barrage of broken stones, dealing 420 total damage to one enemy"
   },
   {
     "id": "frosty",
@@ -558,14 +558,14 @@
     "cost": 6,
     "target": "enemy",
     "kind": "damage",
-    "damage": 620,
+    "damage": 560,
     "accuracy": 0.85,
     "icon": "◆",
     "rarity": "EPIC",
     "duration": 4800,
     "hit": 0.79,
     "short": "85% ACCURACY",
-    "description": "Sand whirls at the arena center, rises into a towering wave and dives onto one enemy. It encases the target, then clenches in a crushing grip for 620 Earth damage before crumbling away."
+    "description": "Sand whirls at the arena center, rises into a towering wave and dives onto one enemy. It encases the target, then clenches in a crushing grip for 560 Earth damage before crumbling away."
   },
   {
     "id": "zeus",
@@ -574,7 +574,7 @@
     "cost": 9,
     "target": "enemy",
     "kind": "zeus",
-    "damage": 950,
+    "damage": 1200,
     "chainDamage": 200,
     "stunChance": 0.2,
     "accuracy": 0.7,
@@ -583,7 +583,7 @@
     "duration": 4000,
     "hit": 0.565,
     "short": "70% ACCURACY",
-    "description": "Zeus descends waist-up in a cloud, winds up and hurls his golden thunderbolt for 950 damage. Lightning then chains to each immediate adjacent enemy for 200 damage. Every target hit has an independent 20% chance to lose one action to stun. On a successful cast, skip your next round to recharge."
+    "description": "Zeus descends waist-up in a cloud, winds up and hurls his golden thunderbolt for 1200 damage. Lightning then chains to each immediate adjacent enemy for 200 damage. Every target hit has an independent 20% chance to lose one action to stun. On a successful cast, skip your next round to recharge."
   },
   {
     "id": "gunpowderkiss",
@@ -693,7 +693,7 @@
     "cost": 4,
     "target": "enemy",
     "kind": "grillmaster",
-    "damage": 440,
+    "damage": 460,
     "burnChance": 0.2,
     "burnDamage": 50,
     "burnTurns": 3,
@@ -703,7 +703,7 @@
     "duration": 4200,
     "hit": 0.6,
     "short": "85% ACCURACY",
-    "description": "A living cast-iron grill heats up under a closed lid, then snaps its jaws open and blasts one enemy for 440 base Fire damage. A successful hit has a 20% chance to Burn for 50 damage per round for 3 rounds. Each wizard can carry four debuff runes."
+    "description": "A living cast-iron grill heats up under a closed lid, then snaps its jaws open and blasts one enemy for 460 base Fire damage. A successful hit has a 20% chance to Burn for 50 damage per round for 3 rounds. Each wizard can carry four debuff runes."
   },
   {
     "id": "venustrap",
@@ -761,17 +761,17 @@
     "id": "cyclops",
     "name": "Cyclops",
     "school": "earth",
-    "cost": 7,
+    "cost": 6,
     "target": "enemy",
     "kind": "damage",
-    "damage": 760,
+    "damage": 640,
     "accuracy": 0.8,
     "icon": "⛰",
     "rarity": "EPIC",
     "duration": 3950,
     "hit": 0.8,
     "short": "80% ACCURACY",
-    "description": "A one-eyed giant roars and flings his heavy club in a flat spin at one enemy for 760 base Earth damage."
+    "description": "A one-eyed giant roars and flings his heavy club in a flat spin at one enemy for 640 base Earth damage."
   },
   {
     "id": "acidair",
@@ -814,13 +814,13 @@
     "cost": 9,
     "target": "enemy",
     "kind": "damage",
-    "damage": 890,
+    "damage": 1100,
     "accuracy": 0.7,
     "rarity": "LEGENDARY",
     "duration": 5100,
     "hit": 0.88,
     "short": "70% ACCURACY",
-    "description": "A blazing ground flame rises into a phoenix. It beats its wings high above the arena and dives into one enemy for 890 base Fire damage."
+    "description": "A blazing ground flame rises into a phoenix. It beats its wings high above the arena and dives into one enemy for 1100 base Fire damage."
   },
   {
     "id": "electrodisc",
@@ -996,14 +996,14 @@
     "cost": 5,
     "target": "enemy",
     "kind": "damage",
-    "damage": 470,
+    "damage": 540,
     "accuracy": 0.9,
     "icon": "♨",
     "rarity": "RARE",
     "duration": 7850,
     "hit": 0.8960509554140127,
     "short": "90% ACCURACY",
-    "description": "A gremlin plants a bomb, then picks it back up after the fuse goes dark. The explosion hits one enemy for 470 Fire damage."
+    "description": "A gremlin plants a bomb, then picks it back up after the fuse goes dark. The explosion hits one enemy for 540 Fire damage."
   },
   {
     "id": "ragingwaters",
@@ -1163,7 +1163,7 @@
     "cost": 5,
     "target": "enemy",
     "kind": "electriceel",
-    "damage": 430,
+    "damage": 500,
     "stunChance": 0.25,
     "accuracy": 0.9,
     "icon": "ϟ",
@@ -1171,7 +1171,7 @@
     "duration": 4400,
     "hit": 0.64,
     "short": "90% ACCURACY",
-    "description": "Coils around one enemy and shocks them for 430 base damage. 25% chance to Stun, skipping their pending action this round."
+    "description": "Coils around one enemy and shocks them for 500 base damage. 25% chance to Stun, skipping their pending action this round."
   },
   {
     "id": "growth",
@@ -1264,14 +1264,14 @@
     "cost": 7,
     "target": "enemy",
     "kind": "damage",
-    "damage": 730,
+    "damage": 850,
     "accuracy": 0.8,
     "icon": "ϟ",
     "rarity": "EPIC",
     "duration": 5100,
     "hit": 0.78,
     "short": "80% ACCURACY",
-    "description": "A skybolt summons a storm lizard. It roars, pivots, and electrocutes one enemy with a tail swipe for 730 base Lightning damage."
+    "description": "A skybolt summons a storm lizard. It roars, pivots, and electrocutes one enemy with a tail swipe for 850 base Lightning damage."
   },
   {
     "id": "volcaniceruption",
@@ -1331,7 +1331,7 @@
     "cost": 7,
     "target": "all_enemies",
     "kind": "damage",
-    "damage": 550,
+    "damage": 500,
     "disableChance": 0.25,
     "accuracy": 0.8,
     "icon": "◆",
@@ -1339,7 +1339,7 @@
     "duration": 6340,
     "hit": 0.6864353312302839,
     "short": "80% ACCURACY",
-    "description": "A towering stone sentinel rises and stomps once, cracking the arena. Debris falls across the field, and a massive stone spire hits each living enemy for 550 base Earth damage. Each enemy independently has a 25% chance to lose its pending action this round."
+    "description": "A towering stone sentinel rises and stomps once, cracking the arena. Debris falls across the field, and a massive stone spire hits each living enemy for 500 base Earth damage. Each enemy independently has a 25% chance to lose its pending action this round."
   },
   {
     "id": "rogginbowler",
@@ -1348,14 +1348,14 @@
     "cost": 5,
     "target": "enemy",
     "kind": "damage",
-    "damage": 560,
+    "damage": 500,
     "accuracy": 0.85,
     "icon": "◆",
     "rarity": "RARE",
     "duration": 4490,
     "hit": 0.7817371937639198,
     "short": "85% ACCURACY",
-    "description": "An ogre hefts a bowling boulder onto its shoulder, points at the enemy, then winds up and rolls it into them for 560 base Earth damage."
+    "description": "An ogre hefts a bowling boulder onto its shoulder, points at the enemy, then winds up and rolls it into them for 500 base Earth damage."
   },
   {
     "id": "iceblast",
@@ -1523,7 +1523,7 @@
     "target": "enemy",
     "kind": "damage",
     "accuracy": 0.85,
-    "damage": 650,
+    "damage": 720,
     "burnChance": 0.45,
     "burnDamage": 100,
     "burnTurns": 5,
@@ -1531,7 +1531,7 @@
     "rarity": "EPIC",
     "duration": 4200,
     "hit": 0.7976190476190477,
-    "description": "A hovering solar warrior hurls a blazing sun at one enemy for 650 base Fire damage. 45% chance of Extreme Burn: 100 damage per turn for 5 turns."
+    "description": "A hovering solar warrior hurls a blazing sun at one enemy for 720 base Fire damage. 45% chance of Extreme Burn: 100 damage per turn for 5 turns."
   },
   {
     "id": "landray",
@@ -1540,14 +1540,14 @@
     "cost": 3,
     "target": "enemy",
     "kind": "damage",
-    "damage": 385,
+    "damage": 320,
     "accuracy": 0.9,
     "stunChance": 0.2,
     "icon": "◆",
     "rarity": "RARE",
     "duration": 6305,
     "hit": 0.6256938937351308,
-    "description": "A buried land ray strikes one enemy with its barbed tail for 385 base Earth damage. 20% chance to Shock and skip their pending action this round."
+    "description": "A buried land ray strikes one enemy with its barbed tail for 320 base Earth damage. 20% chance to Shock and skip their pending action this round."
   },
   {
     "id": "doublepick",
@@ -1622,7 +1622,7 @@
     "target": "all_enemies",
     "kind": "flamingflamingo",
     "accuracy": 0.85,
-    "damage": 280,
+    "damage": 300,
     "burnChance": 0.2,
     "burnDamage": 50,
     "burnTurns": 3,
@@ -1630,7 +1630,7 @@
     "rarity": "RARE",
     "duration": 3600,
     "hit": 0.64,
-    "description": "A one-legged flamingo sweeps the enemy team with fire for 280 base damage each. Each enemy hit has a 20% chance to Burn for 50 damage per round for 3 rounds."
+    "description": "A one-legged flamingo sweeps the enemy team with fire for 300 base damage each. Each enemy hit has a 20% chance to Burn for 50 damage per round for 3 rounds."
   },
   {
     "id": "earthquake",
@@ -1651,7 +1651,7 @@
     "id": "claritystrike",
     "name": "Clarity Strike",
     "school": "lightning",
-    "cost": 5,
+    "cost": 3,
     "target": "ally",
     "kind": "claritystrike",
     "accuracy": 0.8,
@@ -1743,13 +1743,13 @@
     "cost": 2,
     "target": "enemy",
     "kind": "summon",
-    "damage": 200,
+    "damage": 225,
     "accuracy": 0.9,
     "icon": "♨",
     "rarity": "RARE",
     "duration": 2050,
     "hit": 0.79,
-    "description": "A flaming monster-truck tire bounces across the arena and slams into one enemy for 200 base damage."
+    "description": "A flaming monster-truck tire bounces across the arena and slams into one enemy for 225 base damage."
   },
   {
     "id": "sandwarrior",
@@ -1791,14 +1791,14 @@
     "cost": 4,
     "target": "enemy",
     "kind": "flashover",
-    "damage": 340,
+    "damage": 380,
     "burnBonus": 140,
     "accuracy": 0.85,
     "icon": "♨",
     "rarity": "RARE",
     "duration": 2650,
     "hit": 0.72,
-    "description": "A ring of fire collapses onto one enemy for 340 base damage. If they are already burning, it deals 140 more base damage. Burn remains active."
+    "description": "A ring of fire collapses onto one enemy for 380 base damage. If they are already burning, it deals 140 more base damage. Burn remains active."
   },
   {
     "id": "briarremedy",
@@ -2081,7 +2081,7 @@
     "cost": 8,
     "target": "enemy",
     "kind": "infernotitan",
-    "damage": 700,
+    "damage": 850,
     "burnChance": 0.3,
     "burnDamage": 100,
     "burnTurns": 5,
@@ -2090,7 +2090,7 @@
     "rarity": "LEGENDARY",
     "duration": 5400,
     "hit": 0.61,
-    "description": "A molten knight rises, grips his straight lava blade with both hands and drives it point-first into the ground. A traveling fissure erupts beneath the selected enemy for 700 base damage, with a 30% chance of Extreme Burn (100 damage each round for 5 rounds)."
+    "description": "A molten knight rises, grips his straight lava blade with both hands and drives it point-first into the ground. A traveling fissure erupts beneath the selected enemy for 850 base damage, with a 30% chance of Extreme Burn (100 damage each round for 5 rounds)."
   },
   {
     "id": "ringoffire",
@@ -2119,8 +2119,8 @@
     "rarity": "RARE",
     "duration": 3200,
     "hit": 0.45,
-    "damage": 180,
-    "description": "Deals 180 base damage. If the enemy was burning, spreads that Burn to one random adjacent living enemy, preserving its normal or extreme tier."
+    "damage": 220,
+    "description": "Deals 220 base damage. If the enemy was burning, spreads that Burn to one random adjacent living enemy, preserving its normal or extreme tier."
   },
   {
     "id": "furnace",
@@ -2145,14 +2145,14 @@
     "cost": 5,
     "target": "enemy",
     "kind": "thunderbirds",
-    "damage": 530,
+    "damage": 600,
     "stunChance": 0.3,
     "accuracy": 0.75,
     "icon": "ϟ",
     "rarity": "EPIC",
     "duration": 6400,
     "hit": 0.73,
-    "description": "Two falcons soar through a thunderous sky, hover and fire converging electrical beams at one enemy for 530 base damage, with a 30% chance to Stun."
+    "description": "Two falcons soar through a thunderous sky, hover and fire converging electrical beams at one enemy for 600 base damage, with a 30% chance to Stun."
   },
   {
     "id": "thundergoddrums",
@@ -2222,17 +2222,17 @@
     "id": "tectoniccrush",
     "name": "Tectonic Crush",
     "school": "earth",
-    "cost": 6,
+    "cost": 7,
     "target": "enemy",
     "kind": "damage",
-    "damage": 780,
+    "damage": 760,
     "accuracy": 0.85,
     "boulderChance": 0.25,
     "icon": "◆",
     "rarity": "EPIC",
     "duration": 4320,
     "hit": 0.5833333333333334,
-    "description": "Two massive jagged rock formations erupt on either side of one enemy and crush them between their stone faces for 780 base Earth damage. A damaging hit has a 25% chance to inflict Boulder Weight (−30 accuracy points for 3 turns)."
+    "description": "Two massive jagged rock formations erupt on either side of one enemy and crush them between their stone faces for 760 base Earth damage. A damaging hit has a 25% chance to inflict Boulder Weight (−30 accuracy points for 3 turns)."
   },
   {
     "id": "quicksilver",
@@ -2290,13 +2290,13 @@
     "cost": 3,
     "target": "enemy",
     "kind": "damage",
-    "damage": 350,
+    "damage": 280,
     "accuracy": 0.9,
     "icon": "◆",
     "rarity": "RARE",
     "duration": 4000,
     "hit": 0.68,
-    "description": "A giant stone-armored armadillo emerges, curls up and spins rapidly in place before rocketing into one enemy for 350 base Earth damage."
+    "description": "A giant stone-armored armadillo emerges, curls up and spins rapidly in place before rocketing into one enemy for 280 base Earth damage."
   },
   {
     "id": "stampede",

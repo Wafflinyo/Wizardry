@@ -15,7 +15,7 @@ vm.runInNewContext(fs.readFileSync('arena.js', 'utf8').replace(
 const api = ctx.window.WIZARDRY_ARENA_TEST, fx = ctx.window.WIZARDRY_GRILL_MASTER;
 const card = api.cards.find(c => c.id === 'grillmaster');
 const builds = ctx.window.WizardryBuilds;
-assert.equal(card.damage, 440);
+assert.equal(card.damage, 460);
 assert.equal(card.burnChance, .20);
 assert.equal(card.hit, fx.HIT);
 const masteries = ['fire', 'lightning'];
@@ -35,14 +35,14 @@ for (const [roll, expected] of [[.199, true], [.20, false]]){
   const cast = { card, action: { casterId: caster.id, targetId: target.id }, runeResult: 'success', damageVariant: 1, burnRoll: roll };
   api.applySpell(cast);
   api.applySpell(cast);
-  assert.equal(target.hp, target.maxHp - 440, 'one damage event per flamethrower');
+  assert.equal(target.hp, target.maxHp - 460, 'one damage event per flamethrower');
   assert.equal(neighbor.hp, neighbor.maxHp, 'single target');
   assert.equal(target.statuses.some(st => st.kind === 'burn'), expected);
   for(let round=2;round<=5;round++){
     state.round=round;
     api.tickBurnsForRound();
   }
-  assert.equal(target.hp, target.maxHp - 440 - (expected ? 150 : 0));
+  assert.equal(target.hp, target.maxHp - 460 - (expected ? 150 : 0));
   assert.equal(target.statuses.some(st => st.kind === 'burn'), false);
 }
 
@@ -89,7 +89,7 @@ for (const defense of ['wind_dome','poison','miss','ally','lethal']){
   const victim = defense==='ally' ? ally : target;
   api.applySpell({card,action:{casterId:caster.id,targetId:victim.id},runeResult:defense==='miss'?'failed':'success',damageVariant:1,burnRoll:0});
   assert.equal(victim.statuses.some(st=>st.kind==='burn'),defense==='poison');
-  assert.equal(victim.hp,defense==='lethal'?0:defense==='poison'?victim.maxHp-440:victim.maxHp);
+  assert.equal(victim.hp,defense==='lethal'?0:defense==='poison'?victim.maxHp-460:victim.maxHp);
 }
 
 {
@@ -102,7 +102,7 @@ for (const defense of ['wind_dome','poison','miss','ally','lethal']){
   for(let elapsed=0;elapsed<impact-1;elapsed+=20)ctx.window.stepCast(Math.min(20,impact-1-elapsed));
   assert.equal(target.hp,target.maxHp,'heating and initial fire travel do not damage');
   ctx.window.stepCast(2);
-  assert.equal(target.hp,target.maxHp-440,'the regular resolver hits when the fire reaches the target');
+  assert.equal(target.hp,target.maxHp-460,'the regular resolver hits when the fire reaches the target');
 }
 
 const frames=[];
@@ -144,7 +144,7 @@ assert.equal(frames.length,3,'two side tongues fan out from the core flame');
 assert.ok(frames.every(([, , , , ,x])=>x===0),'all three tongues start from the mouth origin');
 assert.ok(frames.at(-1)[8]>=130,'the core reaches full visual width at impact');
 
-console.log('Grill Master: flame contact timing, single 440 base hit, exact Burn roll and ticks, blocked or invalid targets, and mirrored summon animation passed.');
+console.log('Grill Master: flame contact timing, single 460 base hit, exact Burn roll and ticks, blocked or invalid targets, and mirrored summon animation passed.');
 
 const flashover=api.cards.find(c=>c.id==='flashover');
 assert.equal(flashover.cost,4);
@@ -155,10 +155,10 @@ api.startCardTester();
 assert.ok([...api.getState().units[0].hand,...api.getState().units[0].drawPile].includes(flashover.id));
 
 for(const scenario of [
-  {expected:340},
-  {burn:3,expected:480},
-  {burn:3,extreme:true,expected:480},
-  {burn:0,expected:340},
+  {expected:380},
+  {burn:3,expected:520},
+  {burn:3,extreme:true,expected:520},
+  {burn:0,expected:380},
   {burn:3,blocked:true,expected:0},
   {burn:3,missed:true,expected:0}
 ]){

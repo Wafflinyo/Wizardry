@@ -16,7 +16,7 @@ for(const team of [0,1]){
  calls.length=0;fx.impact(g,hit,target);assert.ok(calls.filter(a=>a[0]==='fill').length>=60);
  assert.ok(fx.shake(.68,dir).x*dir>0);assert.equal(fx.shake(.67).x,0);
 }
-const a=fs.readFileSync('arena.js','utf8');assert.ok(a.includes('id:"giantarmadillo",name:"Giant Armadillo",school:"earth",cost:3,target:"enemy",kind:"damage",damage:350,accuracy:.90'));
+const a=fs.readFileSync('arena.js','utf8');assert.ok(a.includes('id:"giantarmadillo",name:"Giant Armadillo",school:"earth",cost:3,target:"enemy",kind:"damage",damage:280,accuracy:.90'));
 assert.ok(/RECENTLY_UPDATED_CARDS=\[[^\]]*"giantarmadillo"/.test(a));
 console.log('Giant Armadillo: all 32 frames, mirrored collision, impact timing and opening hand.');
 

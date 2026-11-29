@@ -306,11 +306,13 @@
   const TEST_GALE_GRIFFIN={id:"galegriffin",name:"Gale Griffin",school:"wind",cost:6,target:"enemy",kind:"galegriffin",damage:620,turbulenceChance:.25,accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:4600,hit:.604,description:"A griffin materializes at the center of the arena and unleashes a powerful gust from between its wings at one enemy for 620 base damage. The surviving damaged target has a 25% chance to receive Turbulence (−50 accuracy points on their next spell)."};
   const TEST_ABYSSAL_DEVOURER={id:"abyssaldevourer",name:"Abyssal Devourer",school:"dark",cost:6,target:"enemy",kind:"damage",damage:580,runeBonus:80,accuracy:.80,icon:"☠",rarity:"TEST",testOnly:true,duration:4800,hit:.66,description:"Summon an abyssal beast to strike one enemy for 580 base Dark damage plus 80 per negative rune on that enemy at impact, up to 900 base damage. Does not remove runes."};
   const TEST_SOUL_EXCHANGE={id:"soulexchange",name:"Soul Exchange",school:"dark",cost:0,target:"ally",selfOnly:true,kind:"soulexchange",hpCost:350,manaRestore:5,accuracy:1,icon:"☠",rarity:"TEST",testOnly:true,duration:4800,hit:.73,description:"Sacrifice exactly 350 HP to restore up to 5 mana to yourself. Requires more than 350 current HP; cannot defeat the caster. HP cost bypasses shields and mastery."};
-  const TEST_ONLY_CARDS=[TEST_ABYSSAL_DEVOURER,TEST_SOUL_EXCHANGE,...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM,TEST_VACUUM_BURST,TEST_GALE_GRIFFIN];
-  function testSpellArt(card){return card.id==="soulexchange"?window.SoulExchange:card.id==="abyssaldevourer"?window.AbyssalDevourer:card.id==="galegriffin"?window.GaleGriffin:card.id==="vacuumburst"?window.VacuumBurst:card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
+  const TEST_PHANTOM_CAVALRY={id:"phantomcavalry",name:"Phantom Cavalry",school:"dark",cost:6,target:"enemy",kind:"phantomcavalry",damage:380,scourgeChance:.25,accuracy:.85,icon:"☠",rarity:"TEST",testOnly:true,duration:4500,hit:.64,description:"Summon one phantom rider for the selected enemy and each immediate living neighbor (up to three enemies). Each rider deals 380 base Dark damage with an independent 25% chance to apply Mana Scourge, blocking the next round-end mana gain."};
+  const TEST_ONLY_CARDS=[TEST_PHANTOM_CAVALRY,TEST_ABYSSAL_DEVOURER,TEST_SOUL_EXCHANGE,...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM,TEST_VACUUM_BURST,TEST_GALE_GRIFFIN];
+  function testSpellArt(card){return card.id==="phantomcavalry"?window.PhantomCavalry:card.id==="soulexchange"?window.SoulExchange:card.id==="abyssaldevourer"?window.AbyssalDevourer:card.id==="galegriffin"?window.GaleGriffin:card.id==="vacuumburst"?window.VacuumBurst:card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
   const HELLHOUND_WINDOWS=[[.42,.70],[.42,.70],[.42,.70]];
   const BY_ID=Object.fromEntries([...CARDS,...TEST_ONLY_CARDS].map(x=>[x.id,x]));
   const CARD_EFFECTS={
+    phantomcavalry:"380 damage each to the selected enemy and immediate living neighbors (max 3); 25% Mana Scourge per damaging hit.",
     soulexchange:"Sacrifice 350 HP to restore 5 mana (up to max mana). Requires more than 350 HP.",
     abyssaldevourer:"580 base damage +80 per negative rune on the target (max 900 base). Does not destroy runes.",
     galegriffin:"620 base damage to one enemy. 25% chance to apply Turbulence on a damaging hit.",
@@ -427,7 +429,7 @@
   const MAX_HAND_SIZE=5;
   // Feature the current release in human opening hands when the grimoire includes it.
   // Move the most recently updated spells here first for immediate testing.
-  const RECENTLY_UPDATED_CARDS=["soulexchange","abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","permafrost","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","sentinelfissure","quicksilver","crystalcavern","petrify","faultlinebulwark","giantarmadillo","stampede","thundergoddrums","crabgiant","octo","guardianroots"];
+  const RECENTLY_UPDATED_CARDS=["phantomcavalry","soulexchange","abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","permafrost","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","sentinelfissure","quicksilver","crystalcavern","petrify","faultlinebulwark","giantarmadillo","stampede","thundergoddrums","crabgiant","octo","guardianroots"];
   const TEST_CARD_ORDER=[...new Set([...RECENTLY_UPDATED_CARDS,"guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound",...CARDS.map(card=>card.id).reverse()])];
   const FEATURED_TEST_CARDS=TEST_CARD_ORDER.filter(id=>RECENTLY_UPDATED_CARDS.includes(id)||id==="livewire"||id==="faultlinebulwark"||id==="razorang"||id==="chainedjavelin"||id==="pressuredrop"||id==="ripcurrent"||id==="glacierlance"||id==="coldstorage"||id==="blooddebt"||id==="lifevine"||id==="briarremedy"||id==="flashover"||id==="soulghoul"||id==="sandwarrior"||BY_ID[id].starterBlast);
   function shuffleDeck(cards){
@@ -2055,6 +2057,10 @@
       for(const entry of a.drumTargets||[])if(a.elapsed>=entry.hitAt)applyDrumHit(a,entry);
       if((a.drumTargets||[]).every(entry=>entry.hit))a.applied=true;
     }
+    if(a.stage==="summon"&&a.card.kind==="phantomcavalry"&&a.runeResult==="success"){
+      for(const entry of a.cavalryTargets||[])if(p>=entry.hitAt)applyCavalryHit(a,entry);
+      if((a.cavalryTargets||[]).every(entry=>entry.hit))a.applied=true;
+    }
     if(a.stage==="summon"&&a.card.kind==="hellhound"&&a.runeResult==="success"){
       for(const entry of a.houndTargets||[])if(p>=entry.hitAt)applyHellhoundHit(a,entry);
       if(p>=HELLHOUND_WINDOWS[2][1])a.applied=true;
@@ -2077,7 +2083,7 @@
       for(const entry of a.meteorTargets||[])
         if(a.elapsed>=entry.hitAt)applyFallingHit(a,entry);
     if(a.stage==="summon"&&a.card.kind==="shortcircuit")advanceShortCircuit(a);
-    if(a.stage==="summon"&&a.card.kind!=="shortcircuit"&&a.card.kind!=="galegriffin"&&a.card.kind!=="frostboundcolossus"&&a.card.kind!=="stampede"&&a.card.kind!=="thundergoddrums"&&a.card.kind!=="hellhound"&&a.card.kind!=="sticksandstones"&&a.card.id!=="volcaniceruption"&&a.card.id!=="meteorshower"&&a.card.id!=="lightningball"&&a.card.id!=="penguins"&&!a.applied&&a.elapsed>=a.card.duration*a.card.hit)
+    if(a.stage==="summon"&&a.card.kind!=="shortcircuit"&&a.card.kind!=="galegriffin"&&a.card.kind!=="frostboundcolossus"&&a.card.kind!=="stampede"&&a.card.kind!=="thundergoddrums"&&a.card.kind!=="hellhound"&&a.card.kind!=="phantomcavalry"&&a.card.kind!=="sticksandstones"&&a.card.id!=="volcaniceruption"&&a.card.id!=="meteorshower"&&a.card.id!=="lightningball"&&a.card.id!=="penguins"&&!a.applied&&a.elapsed>=a.card.duration*a.card.hit)
       applySpell(a);
     if(a.stage==="summon"&&a.card.id==="quicksilver")advanceQuicksilver(a);
     if(a.stage==="summon"&&a.card.kind==="magneticpulse")advanceMagneticRune(a);
@@ -2148,6 +2154,9 @@
       }else if(a.card.kind==="thundergoddrums"){
         a.drumTargets=drumTargets(caster);
         startStage(a,"summon",(a.drumTargets.at(-1)?.hitAt??1530)+1400);
+      }else if(a.card.kind==="phantomcavalry"){
+        a.cavalryTargets=cavalryTargets(getUnit(a.target),caster);
+        startStage(a,"summon",a.card.duration);
       }else if(a.card.kind==="hellhound"){
         a.houndTargets=hellhoundTargets(getUnit(a.target),caster);
         startStage(a,"summon",a.card.duration);
@@ -3679,6 +3688,25 @@
     damage(source,victim,a.card.damage,a.card,a);
     paintUI();return true;
   }
+  function cavalryTargets(target,caster){
+    if(!target?.hp||!caster?.hp||target.team===caster.team)return [];
+    const formation=sideUnits(target.team).filter(u=>u.hp>0).sort((a,b)=>a.y-b.y||a.x-b.x);
+    const i=formation.indexOf(target);
+    if(i<0)return [];
+    return [formation[i-1],target,formation[i+1]].filter(Boolean).map(u=>({id:u.id,x:u.x,y:u.y,hitAt:TEST_PHANTOM_CAVALRY.hit,hit:false}));
+  }
+  function applyCavalryHit(a,entry,roll){
+    if(!a||!entry||entry.hit||a.runeResult!=="success"||(a.card.testOnly&&state.mode!=="tester"))return false;
+    entry.hit=true;
+    const caster=getUnit(a.source??a.action?.casterId),victim=getUnit(entry.id);
+    if(!caster?.hp||!victim?.hp||caster.team===victim.team)return false;
+    const dealt=damage(caster,victim,a.card.damage,a.card,a);
+    if(dealt>0&&victim.hp>0&&!preventsHitEffects(a,victim)&&(roll??Math.random())<a.card.scourgeChance&&canReceiveDebuff(victim,"mana_scourge")&&addStatus(victim,"mana_scourge",null,1,a.card.school)!==false){
+      flash(victim,"MANA SCOURGE","#c5a2ff");
+      recordBattleEvent(victim.name+" gains Mana Scourge.");
+    }
+    paintUI();return true;
+  }
   function hellhoundTargets(target,caster){
     if(!target||!caster||target.team===caster.team||target.hp<=0)return [];
     const formation=sideUnits(target.team).filter(unit=>unit.hp>0).sort((a,b)=>a.y-b.y||a.x-b.x);
@@ -4121,6 +4149,8 @@
       for(const entry of anim.stampedeTargets??stampedeTargets(c))applyStampedeHit(anim,entry);
     }else if(card.kind==="thundergoddrums"){
       for(const entry of anim.drumTargets??drumTargets(c))applyDrumHit(anim,entry);
+    }else if(card.kind==="phantomcavalry"){
+      for(const entry of anim.cavalryTargets??cavalryTargets(t,c))applyCavalryHit(anim,entry);
     }else if(card.kind==="hellhound"){
       for(const entry of anim.houndTargets??hellhoundTargets(t,c))applyHellhoundHit(anim,entry);
     }else if(card.kind==="petrify"){
@@ -6088,6 +6118,7 @@
       else if(card.id==="quicksilver")window.Quicksilver?.portrait(c,width,height);
       else if(card.id==="tailwind")window.Tailwind?.portrait(c,width,height);
       else if(card.id==="wintersembrace")window.WintersEmbrace?.portrait(c,width,height);
+      else if(card.id==="phantomcavalry")window.PhantomCavalry?.portrait(c,width,height);
       else if(card.id==="soulexchange")window.SoulExchange?.portrait(c,width,height);
       else if(card.id==="abyssaldevourer")window.AbyssalDevourer?.portrait(c,width,height);
       else if(card.id==="galegriffin")window.GaleGriffin?.portrait(c,width,height);
@@ -6217,6 +6248,7 @@
     window.EyeOfTheStorm?.onReady(drawCardArts);
     window.Tailwind?.onReady(drawCardArts);
     window.WintersEmbrace?.onReady(drawCardArts);
+    window.PhantomCavalry?.onReady(drawCardArts);
     window.SoulExchange?.onReady(drawCardArts);
     window.AbyssalDevourer?.onReady(drawCardArts);
     window.GaleGriffin?.onReady(drawCardArts);
@@ -6625,7 +6657,7 @@
         ["dragon-drop","dragon-land","dragon-charge","dragon-shot",
          "dragon-splash","dragon-impact","dragon-exit"].includes(a.stage)){
         // Dragon and its projectile use the shared world depth sorter.
-      }else if(a.stage==="summon"&&(a.card.starterBlast||a.card.fieldRounds||["soulexchange","abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","quicksilver","petrify","giantarmadillo","stampede","guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound","livewire","faultlinebulwark","razorang","chainedjavelin","pressuredrop","ripcurrent","glacierlance","coldstorage","blooddebt","lifevine","briarremedy","flashover","soulghoul","sandwarrior","flamewheel","whale","hightide","thornyhug","reflectiveice","cursedhold","claritystrike","earthquake","flamingflamingo","aromatherapy","doublepick","landray","sunfire","windrazor","wynzor","frozentouch","volcaniceruption","sentinelfissure","rogginbowler","stormlizard","drowzyflowers","darksorcerer","sticksandstones","electriceel","crystalicemirrors","reikel","manascourge","soulharvest","meteorshower","ragingwaters","crabgiant","kamikaze","wickedwitch","lightningball","totallyrad","yeti","bulletseed","tree","scaldingair","zen","electrodisc","burningpheonix","decaystrength","acidair","cyclops","boulderweight","heizmann","venustrap","grillmaster","croc","jack","windfist","gunpowderkiss","zeus","kineticsand","thornwrap","blizzard","penguins","scorpion","octo","devil","bloom","rod","undead","centaur","winddome"].includes(a.card.id)||["lightningfield","waterprison","bubbleshield","growth","electricalcharge","ragingwaters","flowstate","shield","regen","teamregen","rage","static","turbulence","souldrain","freezing"].includes(a.card.kind))){
+      }else if(a.stage==="summon"&&(a.card.starterBlast||a.card.fieldRounds||["phantomcavalry","soulexchange","abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","quicksilver","petrify","giantarmadillo","stampede","guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound","livewire","faultlinebulwark","razorang","chainedjavelin","pressuredrop","ripcurrent","glacierlance","coldstorage","blooddebt","lifevine","briarremedy","flashover","soulghoul","sandwarrior","flamewheel","whale","hightide","thornyhug","reflectiveice","cursedhold","claritystrike","earthquake","flamingflamingo","aromatherapy","doublepick","landray","sunfire","windrazor","wynzor","frozentouch","volcaniceruption","sentinelfissure","rogginbowler","stormlizard","drowzyflowers","darksorcerer","sticksandstones","electriceel","crystalicemirrors","reikel","manascourge","soulharvest","meteorshower","ragingwaters","crabgiant","kamikaze","wickedwitch","lightningball","totallyrad","yeti","bulletseed","tree","scaldingair","zen","electrodisc","burningpheonix","decaystrength","acidair","cyclops","boulderweight","heizmann","venustrap","grillmaster","croc","jack","windfist","gunpowderkiss","zeus","kineticsand","thornwrap","blizzard","penguins","scorpion","octo","devil","bloom","rod","undead","centaur","winddome"].includes(a.card.id)||["lightningfield","waterprison","bubbleshield","growth","electricalcharge","ragingwaters","flowstate","shield","regen","teamregen","rage","static","turbulence","souldrain","freezing"].includes(a.card.kind))){
         // Attached effects and the scorpion share the fighter depth sorter below.
       }else if(a.stage==="summon"||
           a.card.id==="estel"&&
@@ -6807,6 +6839,19 @@
         renderables.push({type:"hydro-turtle",depthY:scene.y,priority:2,draw:()=>art.actor(g,scene)});
         renderables.push({type:"hydro-stream",depthY:Math.max(scene.y,target.y)+.17,priority:2,draw:()=>art.beam(g,scene)});
         renderables.push({type:"hydro-splash",depthY:target.y+.21,priority:2,draw:()=>art.impact(g,scene)});
+      }
+    }
+    if(action?.stage==="summon"&&action.card.id==="phantomcavalry"&&window.PhantomCavalry?.ready()){
+      const source=getUnit(action.source),art=window.PhantomCavalry;
+      if(source)for(const entry of action.cavalryTargets||[]){
+        const victim=getUnit(entry.id);
+        const s=art.scene(source,entry,clamp(action.elapsed/action.duration,0,1),victim?unitEffectFactor(victim):1);
+        renderables.push({type:"cavalry-mist",depthY:s.y-.2,priority:0,draw:()=>art.mist(g,s)});
+        renderables.push({type:"cavalry-rider",depthY:s.y,priority:2,draw:()=>art.actor(g,s)});
+        if(victim&&!preventsHitEffects(action,victim)){
+          renderables.push({type:"cavalry-slash",depthY:entry.y+.12,priority:2,draw:()=>art.slash(g,s)});
+          renderables.push({type:"cavalry-impact",depthY:entry.y+.22,priority:2,draw:()=>art.impact(g,s)});
+        }
       }
     }
     if(action?.stage==="summon"&&action.card.id==="soulexchange"&&window.SoulExchange?.ready()){
@@ -8175,7 +8220,7 @@
     getHand:id=>[...(getUnit(id)?.hand||[])],
     getDeck:id=>[...(getUnit(id)?.drawPile||[])],
     featuredCard:FEATURED_TEST_CARDS[0],drawCard,startHand,playHandCard,
-    cards:CARDS,testCards:TEST_ONLY_CARDS,testCardOrder:[...TEST_CARD_ORDER],colossusTargets,applyColossusHit,stampedeTargets,applyStampedeHit,drumTargets,applyDrumHit,hellhoundTargets,applyHellhoundHit,desiredYaw,updateFacing,runePath,spellHitCheck,
+    cards:CARDS,testCards:TEST_ONLY_CARDS,testCardOrder:[...TEST_CARD_ORDER],colossusTargets,applyColossusHit,stampedeTargets,applyStampedeHit,drumTargets,applyDrumHit,hellhoundTargets,applyHellhoundHit,cavalryTargets,applyCavalryHit,desiredYaw,updateFacing,runePath,spellHitCheck,
     getDragonInfo:()=>state?.animation?.card?.id==="dragon"?{
       stage:state.animation.stage,
       burned:!!state.animation.dragonBurned,

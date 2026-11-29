@@ -207,7 +207,7 @@ function render(){
  if(view==='accountLoading')shell('<section class="portal-hero"><h1>Loading account…</h1></section>');
  if(view==='account'&&account)renderAccount();
  if(view==='login'||view==='signup')renderAccountLogin(view==='signup');
- if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
+ if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
  if(view==='load'){shell(`<div class="portal-heading"><div><p class="portal-eyebrow">YOUR WIZARDS</p><h1>Load a wizard</h1></div>${btn('Back','home','subtle')}</div><div class="saved-list">${saved.length?saved.map(p=>`<article class="portal-panel saved-card"><p class="portal-eyebrow">${p.masteries.map(title).join(' + ')} MASTER</p><h2>${escape(p.name)}</h2>${summary(p)}<p class="portal-note">${p.deck.length} cards · ${p.level-B.stats(p).remaining} skill points allocated</p><div class="portal-actions"><button class="portal-btn primary" data-load="${escape(p.id)}">Load</button><button class="portal-btn subtle" data-edit="${escape(p.id)}">Edit build</button><button class="portal-btn subtle" data-delete-wizard="${escape(p.id)}">Delete</button></div>${deleteId===p.id?`<div class="network-notice"><p>Delete ${escape(p.name)} ${account?'from your account on all devices':'from this browser'}?</p><div class="portal-actions"><button class="portal-btn" data-confirm-wizard="${escape(p.id)}">Delete wizard</button><button class="portal-btn subtle" data-cancel-delete>Cancel</button></div></div>`:''}</article>`).join(''):'<p>No saved wizards yet. Create your first wizard to begin.</p>'}</div>`);}
  if(view==='create'||view==='wizardTester')renderCreator();
  if(view==='hub'&&active){
@@ -379,12 +379,13 @@ function persistProfile(profile){
  const next=saved.some(p=>p.id===profile.id)?saved.map(p=>p.id===profile.id?profile:p):[...saved,profile];
  saveCollection(next);active=profile;
 }
+function openSanctuaryIntro(profile=null){sanctuaryReturn=profile?'hub':'tests';sanctuaryPreview=window.WizardrySanctuary.open(localStorage,profile?(account?.username||'guest'):'dai-diara-intro-test',profile,{cards,price:B.libraryPrice,face:card=>binderFace(card,sanctuaryPreview?.profile||{masteries:[],skills:{},level:1})});sanctuaryPreview.page='welcome';screen('sanctuaryPreview');}
 function save(){
  readDraft();requireName();
  if(onlineDraft&&B.stats(draft).remaining)throw Error('Allocate all 20 skill points for your online build.');
  const profile=B.normalize(draft,cards,true);
  if(onlineDraft){onlineProfile=profile;onlineDraft=false;screen('online');if(pendingSocialInvite){const invite=pendingSocialInvite;pendingSocialInvite=null;void finishSocialJoin(invite);}return;}
- persistProfile(profile);onlineProfile=null;api.configureProfile(profile);screen('hub');
+ persistProfile(profile);onlineProfile=null;api.configureProfile(profile);if(newWizardFlow){newWizardFlow=false;openSanctuaryIntro(profile);return;}screen('hub');
 }
 function editProfile(profile){
  newWizardFlow=false;onlineDraft=false;binderElement='';draft=structuredClone(profile);originalDraftName=draft.name;nameParts=loadNameParts(draft.name);
@@ -659,6 +660,7 @@ portal.addEventListener('click',async e=>{if(busyAccount)return;const button=e.t
  if(button.dataset.addCpu||button.dataset.removeCpu){const add=!!button.dataset.addCpu,[team,slot]=(button.dataset.addCpu||button.dataset.removeCpu).split(',').map(Number);await command(add?'cpuAdd':'cpuRemove',{team,slot,...(add?{profile:B.cpu(cards,team*4+slot)}:{})});return;}
  if(button.dataset.seat){const [team,slot]=button.dataset.seat.split(',').map(Number);hostSeat(session.peerId,team,slot);return;}
  const action=button.dataset.action;
+ if(action==='sanctuaryIntroTester'){openSanctuaryIntro();return;}
  if(action==='sanctuaryPreview'){
  sanctuaryReturn=view==='hub'&&active?'hub':'tests';
  sanctuaryPreview=window.WizardrySanctuary.open(localStorage,account?.username||'guest',sanctuaryReturn==='hub'?active:null,{cards,price:B.libraryPrice,face:card=>binderFace(card,sanctuaryPreview?.profile||{masteries:[],skills:{},level:1})});screen('sanctuaryPreview');return;

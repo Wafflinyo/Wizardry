@@ -400,6 +400,7 @@ function leaveMatch(){
  resultsDialog.close();
  if(returnPartyId&&session.lobby?.kind==='match'&&lastResult?.phase==='finished'){void returnToParty();return;}
  if(session.roomId)closeSession();
+ if(lastResult?.sanctuaryBattle&&sanctuaryPreview){sanctuaryPreview.page='battles';screen('sanctuaryPreview');return;}
  screen(lastResult?.tower?'tower':lastResult?.mode==='tester'?'tests':active?'hub':'home');
 }
 resultsDialog.addEventListener('cancel',e=>e.preventDefault());
@@ -460,7 +461,7 @@ function startSoloTower(){
 function showBattle(){
  lastResult=null;view='battle';resultsDialog.close();
  document.body.dataset.screen='battle';
- el('battleHome').textContent=api.getState().tower?'Return to Tower':'Home';
+ el('battleHome').textContent=api.getState().tower?'Return to Tower':api.getState().sanctuaryBattle?'Return to Sanctuary':'Home';
  cancelAnimationFrame(previewFrame);requestAnimationFrame(()=>api.drawCardArts());
 }
 function startBattle(size){towerLobby=false;api.configureProfile(active);api.startPractice(size);showBattle();}
@@ -623,6 +624,8 @@ portal.addEventListener('click',async e=>{if(busyAccount)return;const button=e.t
  }
  if(view==='sanctuaryPreview'&&sanctuaryPreview&&button.dataset.sanctuary){
  if(button.dataset.sanctuary==='exit'){sanctuaryPreview=null;screen(sanctuaryReturn);return;}
+ if(button.dataset.sanctuary==='sanctuaryFight'){if(!active||!sanctuaryPreview.profile)return;const size=Number(button.dataset.value);if(![1,2,3,4].includes(size))return;towerLobby=false;api.configureProfile(active);api.startSanctuaryBattle(size);showBattle();return;}
+ if(['existingOnline','existingCustom'].includes(button.dataset.sanctuary)){if(!active||!sanctuaryPreview.profile)return;const custom=button.dataset.sanctuary==='existingCustom';openOnline();if(custom)screen('custom');return;}
  window.WizardrySanctuary.act(sanctuaryPreview,button.dataset.sanctuary,button.dataset.value);render();return;
  }
  if(action==='cloudAccount'){screen('account');return;}
@@ -684,7 +687,7 @@ document.getElementById('testerDefeatPreview').onclick=()=>{if(api.previewTester
 document.getElementById('testerOpponentMode').onchange=e=>api.switchTesterOpponentMode(e.target.value);
 document.getElementById('testerTarget').onchange=e=>api.switchTesterTarget(e.target.value);
 document.getElementById('resetTester').onclick=()=>startCardTester(api.getState().size);
-document.getElementById('resetButton').onclick=()=>{if(!session.active){if(api.getState().mode==='tester')startCardTester(api.getState().size);else if(api.getState().tower)screen('tower');else startBattle(api.getState().size);}};
+document.getElementById('resetButton').onclick=()=>{if(!session.active){if(api.getState().mode==='tester')startCardTester(api.getState().size);else if(api.getState().tower)screen('tower');else if(api.getState().sanctuaryBattle){api.startSanctuaryBattle(api.getState().size);showBattle();}else startBattle(api.getState().size);}};
 if(typeof window.addEventListener==='function'){
  document.addEventListener('click',e=>{
   const opener=e.target.closest('[data-friends-open]');if(opener){void openFriends();return;}

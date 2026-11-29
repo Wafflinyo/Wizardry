@@ -789,7 +789,7 @@
     try{localStorage.setItem(LOOK_STORAGE_KEY,JSON.stringify(savedLooks));}catch{}
   }
   // Rune drawings play automatically in the arena for all combatants.
-  function createUnit(d,team,index,randomize=false){
+  function createUnit(d,team,index,randomize=false,sanctuary=false){
     const id=(team?"e":"a")+index;
     const preset=LOOK_PRESETS[team][index];
     const custom=savedLooks[id]||{};
@@ -797,7 +797,14 @@
     const pick=(value,allowed,defaultValue)=>allowed&&Object.hasOwn(allowed,value)?value:defaultValue;
     const entry=activeRoster?.find(p=>p.team===team&&p.slot===index);
     const savedProfile=!randomize&&!activeRoster&&team===0&&index===0?configuredProfile:null;
-    const profile=entry?.profile||savedProfile||Builds?.cpu(CARDS,randomize?Math.floor(Math.random()*8):index+team*4);
+    let profile=entry?.profile||savedProfile||Builds?.cpu(CARDS,(randomize||sanctuary)?Math.floor(Math.random()*8):index+team*4,Math.random,sanctuary?configuredProfile?.level||20:20);
+    if(sanctuary&&!entry&&!savedProfile&&configuredProfile&&profile){
+      // Same level and total spent skill points; random distribution and masteries.
+      const budget=Object.values(configuredProfile.skills||{}).reduce((n,v)=>n+v,0);
+      const skills=Object.fromEntries(Object.keys(profile.skills).map(k=>[k,0])),keys=['hp','mana',...profile.masteries];
+      for(let i=0;i<budget;i++)skills[keys[Math.floor(Math.random()*keys.length)]]++;
+      profile={...profile,skills};
+    }
     const build=profile?Builds.stats(profile):{hp:2000,mana:16};
     return {id,team,index,name:profile?.name||d.name,style:'tide',color:d.color,
       hp:build.hp,maxHp:build.hp,mana:build.mana,maxMana:build.mana,level:profile?.level||20,skills:profile?.skills||{},masteries:profile?.masteries,grimoire:profile?.deck,peerId:entry?.isCpu?null:entry?.peerId||null,isHuman:!!entry?.peerId&&!entry?.isCpu,
@@ -1276,7 +1283,7 @@
     delete state.plans[u.id];planUndo.delete(u.id);return true;
   }
   function cancelChoice(){const u=caster(),s=window.WizardrySession;if(state.phase!=="planning"||!u||!s?.active||!state.plans[u.id]||s.pendingPlan)return false;return s.plan({cancel:true,round:state.round});}
-  function setBattle(mode="story",size=4,tower=null){
+  function setBattle(mode="story",size=4,tower=null,sanctuaryBattle=false){
     planUndo.clear();
     floorIntro=null;floorIntroOverlay(false);shownIntroKey=null;
     hostPlayback={id:Date.now()+"-"+(++battleSerial),time:0,clips:[]};
@@ -1284,8 +1291,8 @@
     const testing=mode==="tester";
     const testerBattle=testing&&testerOpponentMode==="battle";
     if(![1,2,3,4].includes(size))size=4;
-    const units=[...ALLIES.slice(0,size).map((d,i)=>createUnit(d,0,i,testing)),
-                 ...(mode==="pvp"?PVP_WIZARDS:ENEMIES).slice(0,size).map((d,i)=>createUnit(d,1,i))].filter(u=>!(tower||mode==="online")||activeRoster?.some(p=>p.team===u.team&&p.slot===u.index));
+    const units=[...ALLIES.slice(0,size).map((d,i)=>createUnit(d,0,i,testing,sanctuaryBattle)),
+                 ...(mode==="pvp"?PVP_WIZARDS:ENEMIES).slice(0,size).map((d,i)=>createUnit(d,1,i,false,sanctuaryBattle))].filter(u=>!(tower||mode==="online")||activeRoster?.some(p=>p.team===u.team&&p.slot===u.index));
     // Online clients share the host's world coordinates for spell effects.
     const desktopArena=mode!=="online"&&window.matchMedia?.("(min-width: 1024px) and (any-pointer: fine)").matches;
     const teamOffset=mode==="online"?ONLINE_TEAM_OFFSET:desktopArena?120:0;
@@ -1324,7 +1331,7 @@
       }
     }
     if(testing){window.HellhoundArt?.ensure();window.InfernoTitan?.ensure();}
-    state={mode,size,units,desktopArena,tower,testerBattle,round:1,phase:"planning",planningSide:0,
+    state={mode,size,units,desktopArena,tower,testerBattle,sanctuaryBattle,round:1,phase:"planning",planningSide:0,
       // Only seat 0 on each human-controlled team belongs to a real player.
       // Everyone else is a CPU stand-in until live co-op / PvP exists.
       humanByTeam:{0:"a0",1:mode==="pvp"?"e0":null},
@@ -8258,6 +8265,7 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
+    startSanctuaryBattle:size=>{activeRoster=null;setBattle('story',size,null,true);},
     switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
     startCardTester:(size=1)=>{activeRoster=null;setBattle('tester',size);},
     startLobby:(roster,size)=>{activeRoster=roster.map(p=>({...p,profile:Builds.normalize(p.profile,CARDS,true)}));setBattle('online',size);for(const team of [0,1])state.humanByTeam[team]=state.units.find(u=>u.team===team&&u.peerId===window.WizardrySession?.peerId)?.id||null;state.planningSide=state.units.find(u=>u.peerId===window.WizardrySession?.peerId)?.team||0;paintUI();},

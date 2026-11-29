@@ -581,6 +581,8 @@
   }
   const DEFEAT_FRAME_STARTS=[0,95,185,285,385,510,625,745];
   const DEFEAT_HOLD_MS=DEFEAT_FRAME_STARTS.at(-1);
+  const CORRUPTED_DEFEAT_MS=1680;
+  const defeatHoldFor=u=>u?.minionId==='corruptedWizard'?CORRUPTED_DEFEAT_MS:DEFEAT_HOLD_MS;
   function defeatFrame(ms){
     const t=Math.max(0,ms||0);
     for(let i=DEFEAT_FRAME_STARTS.length-1;i>=0;i--)
@@ -833,6 +835,10 @@
     const art=new Image();art.src="./assets/tester-"+id+".webp?v=0.318.0";
     return [id,{name,art,size}];
   }));
+  // Approved Corrupted Wizard: three independently authored 24-pose atlases.
+  const corruptedWizardArt=Object.fromEntries(['idle','cast','defeat'].map(kind=>{const art=new Image();art.src='./assets/corrupted-wizard-'+kind+'.webp?v=0.355.102';return [kind,art];}));
+  minionModels.corruptedWizard={name:'Corrupted Wizard',art:corruptedWizardArt.idle,cycles:corruptedWizardArt,cell:192,size:228};
+  function corruptedCastPose(stage,elapsed,duration,recovery){const p=clamp(elapsed/Math.max(1,duration),0,1);if(stage==='raising')return Math.round(3*p);if(stage==='tracing-auto')return 3+Math.round(15*p);return 18+Math.round(5*clamp((recovery||0)/WIZARD_RECOVERY_MS,0,1));}
   // Preserve the original 288px guardian artwork and every authored pose.
   // Some of the original white matte is fully opaque INSIDE weapon/armor
   // gaps, so merely eroding the outside alpha boundary cannot remove it.
@@ -1040,7 +1046,7 @@
     delete u.minionPreview;
     delete u.defeatPreview;
     delete u.bossId;
-    if(u.minionId){u.name=minionModels[type].name;u.masteries=enemyMasteries(eliteSchools[type]);return;}
+    if(u.minionId){u.name=minionModels[type].name;u.masteries=enemyMasteries(type==='corruptedWizard'?'dark':eliteSchools[type]);return;}
     const boss=testerBoss(type);
     if(boss){
       u.wizardDummy=true;u.bossId=boss.id;u.name=boss.name;
@@ -1283,7 +1289,7 @@
     delete state.plans[u.id];planUndo.delete(u.id);return true;
   }
   function cancelChoice(){const u=caster(),s=window.WizardrySession;if(state.phase!=="planning"||!u||!s?.active||!state.plans[u.id]||s.pendingPlan)return false;return s.plan({cancel:true,round:state.round});}
-  function setBattle(mode="story",size=4,tower=null,sanctuaryBattle=false){
+  function setBattle(mode="story",size=4,tower=null,sanctuaryBattle=false,travelEnemy=null){
     planUndo.clear();
     floorIntro=null;floorIntroOverlay(false);shownIntroKey=null;
     hostPlayback={id:Date.now()+"-"+(++battleSerial),time:0,clips:[]};
@@ -1312,7 +1318,7 @@
         u.mana=u.maxMana;
         u.towerDamageScale=balance.damage;
       }
-      if(!testing){startHand(u,u.isHuman||(!activeRoster&&u.id==="a0"));continue;}
+      if(!testing){if(sanctuaryBattle&&travelEnemy==='corruptedWizard'&&u.team===1){u.minionId=travelEnemy;u.name=minionModels[travelEnemy].name;u.masteries=enemyMasteries('dark');u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana',...u.masteries].includes(key)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);}startHand(u,u.isHuman||(!activeRoster&&u.id==="a0"));continue;}
       if(u.team===1){
         fitTesterTarget(u,testerTargetType);
         if(testerBattle){
@@ -1331,7 +1337,7 @@
       }
     }
     if(testing){window.HellhoundArt?.ensure();window.InfernoTitan?.ensure();}
-    state={mode,size,units,desktopArena,tower,testerBattle,sanctuaryBattle,round:1,phase:"planning",planningSide:0,
+    state={mode,size,units,desktopArena,tower,testerBattle,sanctuaryBattle,travelEnemy,round:1,phase:"planning",planningSide:0,
       // Only seat 0 on each human-controlled team belongs to a real player.
       // Everyone else is a CPU stand-in until live co-op / PvP exists.
       humanByTeam:{0:"a0",1:mode==="pvp"?"e0":null},
@@ -1878,7 +1884,7 @@
   function updateBattleEnding(dt){
     if(state.phase!=="ending")return;
     // Finish every active defeat pose before starting the half-second pause.
-    if(state.units.some(u=>u.hp<=0&&(!Number.isFinite(u.defeatElapsedMs)||u.defeatElapsedMs<DEFEAT_HOLD_MS)))return;
+    if(state.units.some(u=>u.hp<=0&&(!Number.isFinite(u.defeatElapsedMs)||u.defeatElapsedMs<defeatHoldFor(u))))return;
     state.endingHoldMs+=Math.max(0,dt);
     if(state.endingHoldMs<500)return;
     state.phase="finished";
@@ -4833,10 +4839,10 @@
     if(!state)return;
     const testing=state.mode==="tester",ready=state.phase==="planning"&&!floorIntro;
     const target=alive(1).find(u=>unitSprite(u));
-    const boss=target&&Object.hasOwn(guardianModels,target.bossId);
+    const boss=target&&(Object.hasOwn(guardianModels,target.bossId)||target.minionId==='corruptedWizard');
     const config=[
       ["testerMinionPreview",!!target,"Select a living minion or boss to preview its cast."],
-      ["testerDefeatPreview",!!boss,"Select a living guardian or Grelus to preview defeat."],
+      ["testerDefeatPreview",!!boss,"Select a living guardian, Grelus or Corrupted Wizard to preview defeat."],
       ["testerFloor21Preview",true,"Preview the floor 21 introduction."],
       ["testerDebtFixture",!!bloodDebtTesterTarget(),"Requires a target marked by Blood Debt."],
       ["testerBriarFixture",currentCard()?.kind==="briarremedy","Select Briar Remedy to apply test effects."]
@@ -5649,6 +5655,19 @@
     }
     g.scale(scale,scale);
     const minion=unitSprite(u);
+    if(minion?.cycles){
+      const elapsed=time-(u.minionPreview??-Infinity),defeatElapsed=time-(u.defeatPreview??-Infinity),current=!frozen&&!stasis&&state.animation?.source===u.id?state.animation:null;
+      const preview=!frozen&&!stasis&&u.hp>0&&state.phase==='planning'&&elapsed>=0&&elapsed<ARM_RAISE_MS+AUTO_TRACE_MS+WIZARD_RECOVERY_MS;
+      const previewDefeat=!frozen&&!stasis&&u.hp>0&&state.phase==='planning'&&defeatElapsed>=0&&defeatElapsed<CORRUPTED_DEFEAT_MS+850;
+      let kind='idle',frame=frozen||stasis?0:Math.floor((time+u.index*160)/120)%24;
+      if(u.hp<=0||previewDefeat){kind='defeat';frame=Math.min(23,Math.floor(24*(previewDefeat?defeatElapsed:(u.defeatElapsedMs||0))/CORRUPTED_DEFEAT_MS));}
+      else if(preview){kind='cast';frame=elapsed<ARM_RAISE_MS?corruptedCastPose('raising',elapsed,ARM_RAISE_MS):elapsed<ARM_RAISE_MS+AUTO_TRACE_MS?corruptedCastPose('tracing-auto',elapsed-ARM_RAISE_MS,AUTO_TRACE_MS):corruptedCastPose('recovery',0,1,elapsed-ARM_RAISE_MS-AUTO_TRACE_MS);}
+      else if(current&&(current.stage==='raising'||current.stage==='tracing-auto'||(Number.isFinite(current.visualRecoveryMs)&&current.visualRecoveryMs<WIZARD_RECOVERY_MS))){kind='cast';frame=corruptedCastPose(current.stage,current.elapsed,current.duration,current.visualRecoveryMs);}
+      const art=minion.cycles[kind],source=art.naturalWidth?art:minion.art,pose=art.naturalWidth?frame:0,cell=minion.cell,size=minion.size,rect={x:-size/2,y:-size*184/192,w:size,h:size};
+      if(source.naturalWidth){g.imageSmoothingEnabled=true;g.imageSmoothingQuality='high';if(kind!=='defeat')window.ThunderMine?.registerPose(u,source,pose%6,Math.floor(pose/6),cell,rect);paintBody(g,ctx=>ctx.drawImage(source,(pose%6)*cell,Math.floor(pose/6)*cell,cell,cell,rect.x,rect.y,rect.w,rect.h),rect,kind!=='defeat');}
+      if(preview&&elapsed>=ARM_RAISE_MS&&elapsed<ARM_RAISE_MS+AUTO_TRACE_MS)window.WIZARDRY_ELEMENT_TRACE_V45?.draw(g,{school:u.masteries?.[0]||'dark',elapsed:elapsed-ARM_RAISE_MS,duration:AUTO_TRACE_MS,centerX:-115,centerY:-100,scale:3.3});
+      g.restore();return;
+    }
     if(minion?.art.naturalWidth){
       const guardian=!!minion.feet;
       const elapsed=time-(u.minionPreview??-Infinity);
@@ -8210,7 +8229,7 @@
       }else{
         if(!guestPlayback&&a)a.elapsed=Math.min(a.duration,a.elapsed+dt);
         state.animation=guestAnimationAt(now,dt);
-        for(const u of state.units)if(u.hp<=0)u.defeatElapsedMs=Math.min(DEFEAT_HOLD_MS,(u.defeatElapsedMs||0)+dt);
+        for(const u of state.units)if(u.hp<=0)u.defeatElapsedMs=Math.min(defeatHoldFor(u),(u.defeatElapsedMs||0)+dt);
         advanceAromatherapyGusts(dt);
         for(const f of state.flashes)f.age+=dt/1000;
         for(const key of ["gunpowderBursts","windDomeBursts","rodBursts","bubbleShieldRipples","waterPrisonBursts"])
@@ -8229,7 +8248,7 @@
     for(const u of state.units){
       if(u.hp<=0){
         if(!Number.isFinite(u.defeatElapsedMs))u.defeatElapsedMs=0;
-        else u.defeatElapsedMs=Math.min(DEFEAT_HOLD_MS,u.defeatElapsedMs+dt);
+        else u.defeatElapsedMs=Math.min(defeatHoldFor(u),u.defeatElapsedMs+dt);
       }
     }
     for(const burst of state.gunpowderBursts||[])burst.age+=dt/1000;
@@ -8265,7 +8284,7 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startSanctuaryBattle:size=>{activeRoster=null;setBattle('story',size,null,true);},
+    startSanctuaryBattle:(size,travelEnemy=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy);},
     switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
     startCardTester:(size=1)=>{activeRoster=null;setBattle('tester',size);},
     startLobby:(roster,size)=>{activeRoster=roster.map(p=>({...p,profile:Builds.normalize(p.profile,CARDS,true)}));setBattle('online',size);for(const team of [0,1])state.humanByTeam[team]=state.units.find(u=>u.team===team&&u.peerId===window.WizardrySession?.peerId)?.id||null;state.planningSide=state.units.find(u=>u.peerId===window.WizardrySession?.peerId)?.team||0;paintUI();},
@@ -8317,7 +8336,7 @@
        if(needsDiscard)discardFromHand(u,p.discardId);
        rememberPlan(u);if(!playHandCard(u,card.id))return false;state.plans[u.id]={casterId:u.id,cardId:card.id,targetId:area?null:t.id,runeKind:choosesRune(card)?p.runeKind??null:null,team:u.team};}
       if(u.id===caster()?.id)clearSelection();if(!defer){autoFill(0);autoFill(1);runResolution();paintUI();}return true;},
-    advanceBackground:ms=>{let left=Math.min(30000,Math.max(0,ms));while(left>0&&state&&state.phase!=='finished'){const dt=Math.min(40,left);advanceAromatherapyGusts(dt);sampleHostStage();if(hostPlayback&&(state.phase==="resolving"||state.phase==="ending"))hostPlayback.time+=dt;advanceRoundAction(dt);for(const u of state.units)if(u.hp<=0)u.defeatElapsedMs=Math.min(DEFEAT_HOLD_MS,(u.defeatElapsedMs||0)+dt);updateBattleEnding(dt);for(const f of state.flashes)f.age+=dt/1000;state.flashes=state.flashes.filter(f=>f.age<.96);for(const key of ['gunpowderBursts','windDomeBursts','rodBursts','bubbleShieldRipples','waterPrisonBursts'])if(state[key]){for(const b of state[key])b.age+=dt/1000;state[key]=state[key].filter(b=>b.age<.85);}left-=dt;}},
+    advanceBackground:ms=>{let left=Math.min(30000,Math.max(0,ms));while(left>0&&state&&state.phase!=='finished'){const dt=Math.min(40,left);advanceAromatherapyGusts(dt);sampleHostStage();if(hostPlayback&&(state.phase==="resolving"||state.phase==="ending"))hostPlayback.time+=dt;advanceRoundAction(dt);for(const u of state.units)if(u.hp<=0)u.defeatElapsedMs=Math.min(defeatHoldFor(u),(u.defeatElapsedMs||0)+dt);updateBattleEnding(dt);for(const f of state.flashes)f.age+=dt/1000;state.flashes=state.flashes.filter(f=>f.age<.96);for(const key of ['gunpowderBursts','windDomeBursts','rodBursts','bubbleShieldRipples','waterPrisonBursts'])if(state[key]){for(const b of state[key])b.age+=dt/1000;state[key]=state[key].filter(b=>b.age<.85);}left-=dt;}},
     drawWizardPreview:(target,look,pose="idle")=>{const c=target.getContext('2d'),w=target.width,h=target.height;c.clearRect(0,0,w,h);c.save();c.translate(w/2,h*.94);c.scale(1.4,1.4);const now=performance.now(),t=now%2400;if(pose==='defeat')drawDefeatSprite(c,t,look);else if(pose==='cast'){const stage=t<450?'raising':t<1450?'tracing-auto':'lowering';drawWizardSprite(c,stage,t<450?t/450:(t-1450)/700,t,now,23,look);}else drawWizardSprite(c,'idle',0,0,now,null,look);c.restore();},
 
     drawCardArts,cardInfo,effectiveSpellCost,applyFountainYouth,tickFountainYouth,attachThunderMine,thunderMineTriggerable,beginThunderMineDetonation,applyThunderMineDetonation,shortCircuitBase,shortCircuitCount,shortCircuitTally,advanceShortCircuit,

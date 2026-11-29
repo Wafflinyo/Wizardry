@@ -10,3 +10,6 @@
 
 /* Keep the village first; no duplicated landmark navigation above it. */
 .san-bottom-nav{justify-content:center;flex-wrap:wrap;padding:4px 0}.san-bottom-nav .exit{margin-left:0}.san-bottom-nav .san-btn{min-height:44px}.san-village-heading{margin-bottom:0}.san-village-heading p:last-child{margin-bottom:0}.san-preview:has(.san-village){gap:12px}.san-preview:has(.san-village) .san-banner{padding-bottom:8px}@media(max-width:700px){.san-bottom-nav .san-btn{flex:1 1 120px}.san-preview:has(.san-village){gap:10px}}
+
+/* Scene first, followed immediately by inventory and exit. */
+.san-scene-first{display:flex;flex-direction:column}.san-scene-first>.san-preview{order:-2;width:100%}.san-scene-first>.portal-top{order:0;margin:18px 0 8px}.san-scene-first>#cloudStatus{order:1}.san-hub-page{gap:12px}.san-hub-page .san-village-heading h1{font-size:clamp(24px,3vw,36px)}.san-hub-page .san-village-heading p{margin:5px 0;font-size:13px}.san-hub-page .san-village-heading .san-kicker{display:none}.san-hub-page .san-banner{border-top:1px solid var(--b);border-bottom:0;padding-top:12px;padding-bottom:0}.san-hub-page .san-village{margin-top:0}.san-hub-page .san-bottom-nav{display:grid;grid-template-columns:1fr 1fr;width:100%;max-width:740px;margin:0 auto}.san-hub-page .san-bottom-nav .san-btn{width:100%}

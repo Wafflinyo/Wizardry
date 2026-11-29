@@ -304,11 +304,13 @@
   const TEST_EYE_STORM={id:"eyeofthestorm",name:"Eye of the Storm",school:"wind",cost:5,target:"team",kind:"eyeofthestorm",accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.75,accuracyBoost:.10,turbulenceChance:.35,description:"Clears any active environmental rune. Self and all living allies gain +10 accuracy points on their next spell of any element. Each living enemy independently has a 35% chance to receive Turbulence (−50 accuracy points on their next spell). Works without an active field. Does not stack or replace stronger Tailwind. Normal rune limit applies."};
   const TEST_VACUUM_BURST={id:"vacuumburst",name:"Vacuum Burst",school:"wind",cost:4,target:"enemy",kind:"damage",damage:360,runeBonus:60,accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:3400,hit:.62,description:"Deals 360 base Wind damage plus 60 for each positive debuff rune on the target at impact (up to 600 base damage). Does not remove runes."};
   const TEST_GALE_GRIFFIN={id:"galegriffin",name:"Gale Griffin",school:"wind",cost:6,target:"enemy",kind:"galegriffin",damage:620,turbulenceChance:.25,accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:4600,hit:.604,description:"A griffin materializes at the center of the arena and unleashes a powerful gust from between its wings at one enemy for 620 base damage. The surviving damaged target has a 25% chance to receive Turbulence (−50 accuracy points on their next spell)."};
-  const TEST_ONLY_CARDS=[...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM,TEST_VACUUM_BURST,TEST_GALE_GRIFFIN];
-  function testSpellArt(card){return card.id==="galegriffin"?window.GaleGriffin:card.id==="vacuumburst"?window.VacuumBurst:card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
+  const TEST_ABYSSAL_DEVOURER={id:"abyssaldevourer",name:"Abyssal Devourer",school:"dark",cost:6,target:"enemy",kind:"damage",damage:580,runeBonus:80,accuracy:.80,icon:"☠",rarity:"TEST",testOnly:true,duration:4800,hit:.66,description:"Summon an abyssal beast to strike one enemy for 580 base Dark damage plus 80 per negative rune on that enemy at impact, up to 900 base damage. Does not remove runes."};
+  const TEST_ONLY_CARDS=[TEST_ABYSSAL_DEVOURER,...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM,TEST_VACUUM_BURST,TEST_GALE_GRIFFIN];
+  function testSpellArt(card){return card.id==="abyssaldevourer"?window.AbyssalDevourer:card.id==="galegriffin"?window.GaleGriffin:card.id==="vacuumburst"?window.VacuumBurst:card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
   const HELLHOUND_WINDOWS=[[.42,.70],[.42,.70],[.42,.70]];
   const BY_ID=Object.fromEntries([...CARDS,...TEST_ONLY_CARDS].map(x=>[x.id,x]));
   const CARD_EFFECTS={
+    abyssaldevourer:"580 base damage +80 per negative rune on the target (max 900 base). Does not destroy runes.",
     galegriffin:"620 base damage to one enemy. 25% chance to apply Turbulence on a damaging hit.",
     vacuumburst:"360 base damage +60 per positive debuff rune on target (max 600 base). Does not destroy runes.",
     wintersembrace:"3 rounds: −50% Burn, Poison and Frostbite damage (including Extreme). Positive rune; not a barrier.",
@@ -423,7 +425,7 @@
   const MAX_HAND_SIZE=5;
   // Feature the current release in human opening hands when the grimoire includes it.
   // Move the most recently updated spells here first for immediate testing.
-  const RECENTLY_UPDATED_CARDS=["galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","permafrost","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","sentinelfissure","quicksilver","crystalcavern","petrify","faultlinebulwark","giantarmadillo","stampede","thundergoddrums","crabgiant","octo","guardianroots"];
+  const RECENTLY_UPDATED_CARDS=["abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","permafrost","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","sentinelfissure","quicksilver","crystalcavern","petrify","faultlinebulwark","giantarmadillo","stampede","thundergoddrums","crabgiant","octo","guardianroots"];
   const TEST_CARD_ORDER=[...new Set([...RECENTLY_UPDATED_CARDS,"guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound",...CARDS.map(card=>card.id).reverse()])];
   const FEATURED_TEST_CARDS=TEST_CARD_ORDER.filter(id=>RECENTLY_UPDATED_CARDS.includes(id)||id==="livewire"||id==="faultlinebulwark"||id==="razorang"||id==="chainedjavelin"||id==="pressuredrop"||id==="ripcurrent"||id==="glacierlance"||id==="coldstorage"||id==="blooddebt"||id==="lifevine"||id==="briarremedy"||id==="flashover"||id==="soulghoul"||id==="sandwarrior"||BY_ID[id].starterBlast);
   function shuffleDeck(cards){
@@ -2629,6 +2631,13 @@
   const DEBUFFS=new Set(["undertow","thunder_mine","ring_of_fire","recharge","pressure_drop","cold_storage","blood_debt",ENVIRONMENT_RUNE,"cursed_hold","aromatherapy",'water_prison','lightning_rod','sleep','curse','crystal_ice_mirrors','frozen_touch','quick_sand','mana_scourge','soulless','decay_mark','boulder_weight','burn','poison','frostbite','fear','fear_turn','fissure_disable','stun','frozen','freezing_temps','thorny_wrap','gunpowder_coat','decaying_strength','soul_drain','healing_seed','turbulence','static_shock','electrical_charge','raging_waters','trap']);
   const BENEFICIAL_RUNES=new Set(["winters_embrace","fountain_youth","petrify","guardian_roots","photosynthesis","lifevine","healing_aura","calming_waters","flow_state","raging_waters",
     "electrical_charge","tidal_echo","tailwind","blazing_rage","growth","live_wire","reflective_ice","wind_dome","bubble_shield","sand_warrior","faultline_bulwark","solidity","shield","blade"]);
+  // Count actual harmful personal runes only, not environmental fields,
+  // protection, beneficial effects or self-sacrifice/retaliation buffs.
+  const ABYSSAL_NEGATIVE_RUNES=new Set(["undertow","thunder_mine","ring_of_fire","pressure_drop","blood_debt","water_prison","sleep","curse","frozen_touch","quick_sand","mana_scourge","soulless","decay_mark","boulder_weight","burn","poison","frostbite","fear","fear_turn","fissure_disable","stun","frozen","freezing_temps","thorny_wrap","gunpowder_coat","decaying_strength","soul_drain","turbulence","static_shock","trap"]);
+  function abyssalDevourerBase(card,target){
+    const count=Math.min(4,(target?.statuses||[]).filter(st=>ABYSSAL_NEGATIVE_RUNES.has(st.kind)&&!BENEFICIAL_RUNES.has(st.kind)).length);
+    return card.damage+count*card.runeBonus;
+  }
   function vacuumBurstBase(card,target){
     const count=Math.min(4,(target?.statuses||[]).filter(st=>BENEFICIAL_RUNES.has(st.kind)).length+(state.auras?.[target?.team]?1:0));
     return card.damage+count*card.runeBonus;
@@ -4523,7 +4532,8 @@
         if(canReceiveDebuff(t,"poison")&&t.hp>0&&!preventsHitEffects(anim,t)&&(anim.poisonRoll??Math.random())<card.poisonChance){applyPeriodicStatus(t,"poison",card);}}
     }else if(card.kind==="damage"||card.kind==="summon"){
       if(t&&t.hp>0){
-        const base=card.id==="vacuumburst"?vacuumBurstBase(card,t):card.damage;
+        const base=card.id==="abyssaldevourer"?abyssalDevourerBase(card,t):card.id==="vacuumburst"?vacuumBurstBase(card,t):card.damage;
+        if(card.id==="abyssaldevourer"&&base>card.damage)recordBattleEvent(card.name+" gains "+(base-card.damage)+" base damage from negative runes on "+t.name+".");
         if(card.id==="vacuumburst"&&base>card.damage)recordBattleEvent(card.name+" gains "+(base-card.damage)+" base damage from positive runes on "+t.name+".");
         const dealt=damage(c,t,base,card,anim);
         if(card.id==="skyserpent"&&t.team!==c.team&&dealt>0)applySkySerpentDecay(t,card,anim,anim.decayRoll);
@@ -6048,6 +6058,7 @@
       else if(card.id==="quicksilver")window.Quicksilver?.portrait(c,width,height);
       else if(card.id==="tailwind")window.Tailwind?.portrait(c,width,height);
       else if(card.id==="wintersembrace")window.WintersEmbrace?.portrait(c,width,height);
+      else if(card.id==="abyssaldevourer")window.AbyssalDevourer?.portrait(c,width,height);
       else if(card.id==="galegriffin")window.GaleGriffin?.portrait(c,width,height);
       else if(card.id==="vacuumburst")window.VacuumBurst?.portrait(c,width,height);
       else if(card.id==="skyserpent")window.SkySerpent?.portrait(c,width,height);
@@ -6175,6 +6186,7 @@
     window.EyeOfTheStorm?.onReady(drawCardArts);
     window.Tailwind?.onReady(drawCardArts);
     window.WintersEmbrace?.onReady(drawCardArts);
+    window.AbyssalDevourer?.onReady(drawCardArts);
     window.GaleGriffin?.onReady(drawCardArts);
     window.VacuumBurst?.onReady(drawCardArts);
     window.SkySerpent?.onReady(drawCardArts);
@@ -6511,7 +6523,9 @@
     const vacuumShake=vacuumCast?window.VacuumBurst?.shake(vacuumCast.elapsed/vacuumCast.duration,vacuumCast.card.hit):null;
     const griffinCast=state.animation?.card?.id==="galegriffin"&&state.animation.stage==="summon"?state.animation:null;
     const griffinShake=griffinCast?window.GaleGriffin?.shake(griffinCast.elapsed/griffinCast.duration,griffinCast.griffinTargets):null;
-    const impactShake=griffinShake??vacuumShake??colossusShake??tectonicShake??quicksilverShake??cavernShake??mineShake??octoShake??crabShake??stampedeShake??armadilloShake??bulwarkShake??(drumCast?window.ThunderGodDrums?.shake(drumCast.elapsed,drumCast.drumTargets||[]):earthquakeProgress!==null?window.Earthquake?.shake(earthquakeProgress):impactFx&&state.animation.stage==="summon"?impactFx.shake(state.animation.elapsed/state.animation.duration,getUnit(state.animation.target)?.x>=500?1:-1,state.animation.card.hit):null);
+    const abyssalCast=state.animation?.card?.id==="abyssaldevourer"&&state.animation.stage==="summon"?state.animation:null;
+    const abyssalShake=abyssalCast?window.AbyssalDevourer?.shake(abyssalCast.elapsed/abyssalCast.duration,abyssalCast.card.hit):null;
+    const impactShake=abyssalShake??griffinShake??vacuumShake??colossusShake??tectonicShake??quicksilverShake??cavernShake??mineShake??octoShake??crabShake??stampedeShake??armadilloShake??bulwarkShake??(drumCast?window.ThunderGodDrums?.shake(drumCast.elapsed,drumCast.drumTargets||[]):earthquakeProgress!==null?window.Earthquake?.shake(earthquakeProgress):impactFx&&state.animation.stage==="summon"?impactFx.shake(state.animation.elapsed/state.animation.duration,getUnit(state.animation.target)?.x>=500?1:-1,state.animation.card.hit):null);
     const formingField=state.animation?.card.fieldRounds&&state.animation.stage==="summon"?state.animation:null;
     const fieldLayers=fadingEnvironments(time);
     const activeFieldId=state.environment?.id;
@@ -6579,7 +6593,7 @@
         ["dragon-drop","dragon-land","dragon-charge","dragon-shot",
          "dragon-splash","dragon-impact","dragon-exit"].includes(a.stage)){
         // Dragon and its projectile use the shared world depth sorter.
-      }else if(a.stage==="summon"&&(a.card.starterBlast||a.card.fieldRounds||["galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","quicksilver","petrify","giantarmadillo","stampede","guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound","livewire","faultlinebulwark","razorang","chainedjavelin","pressuredrop","ripcurrent","glacierlance","coldstorage","blooddebt","lifevine","briarremedy","flashover","soulghoul","sandwarrior","flamewheel","whale","hightide","thornyhug","reflectiveice","cursedhold","claritystrike","earthquake","flamingflamingo","aromatherapy","doublepick","landray","sunfire","windrazor","wynzor","frozentouch","volcaniceruption","sentinelfissure","rogginbowler","stormlizard","drowzyflowers","darksorcerer","sticksandstones","electriceel","crystalicemirrors","reikel","manascourge","soulharvest","meteorshower","ragingwaters","crabgiant","kamikaze","wickedwitch","lightningball","totallyrad","yeti","bulletseed","tree","scaldingair","zen","electrodisc","burningpheonix","decaystrength","acidair","cyclops","boulderweight","heizmann","venustrap","grillmaster","croc","jack","windfist","gunpowderkiss","zeus","kineticsand","thornwrap","blizzard","penguins","scorpion","octo","devil","bloom","rod","undead","centaur","winddome"].includes(a.card.id)||["lightningfield","waterprison","bubbleshield","growth","electricalcharge","ragingwaters","flowstate","shield","regen","teamregen","rage","static","turbulence","souldrain","freezing"].includes(a.card.kind))){
+      }else if(a.stage==="summon"&&(a.card.starterBlast||a.card.fieldRounds||["abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","quicksilver","petrify","giantarmadillo","stampede","guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound","livewire","faultlinebulwark","razorang","chainedjavelin","pressuredrop","ripcurrent","glacierlance","coldstorage","blooddebt","lifevine","briarremedy","flashover","soulghoul","sandwarrior","flamewheel","whale","hightide","thornyhug","reflectiveice","cursedhold","claritystrike","earthquake","flamingflamingo","aromatherapy","doublepick","landray","sunfire","windrazor","wynzor","frozentouch","volcaniceruption","sentinelfissure","rogginbowler","stormlizard","drowzyflowers","darksorcerer","sticksandstones","electriceel","crystalicemirrors","reikel","manascourge","soulharvest","meteorshower","ragingwaters","crabgiant","kamikaze","wickedwitch","lightningball","totallyrad","yeti","bulletseed","tree","scaldingair","zen","electrodisc","burningpheonix","decaystrength","acidair","cyclops","boulderweight","heizmann","venustrap","grillmaster","croc","jack","windfist","gunpowderkiss","zeus","kineticsand","thornwrap","blizzard","penguins","scorpion","octo","devil","bloom","rod","undead","centaur","winddome"].includes(a.card.id)||["lightningfield","waterprison","bubbleshield","growth","electricalcharge","ragingwaters","flowstate","shield","regen","teamregen","rage","static","turbulence","souldrain","freezing"].includes(a.card.kind))){
         // Attached effects and the scorpion share the fighter depth sorter below.
       }else if(a.stage==="summon"||
           a.card.id==="estel"&&
@@ -6761,6 +6775,17 @@
         renderables.push({type:"hydro-turtle",depthY:scene.y,priority:2,draw:()=>art.actor(g,scene)});
         renderables.push({type:"hydro-stream",depthY:Math.max(scene.y,target.y)+.17,priority:2,draw:()=>art.beam(g,scene)});
         renderables.push({type:"hydro-splash",depthY:target.y+.21,priority:2,draw:()=>art.impact(g,scene)});
+      }
+    }
+    if(action?.stage==="summon"&&action.card.id==="abyssaldevourer"&&window.AbyssalDevourer){
+      const source=getUnit(action.source),target=getUnit(action.target),art=window.AbyssalDevourer;
+      if(source&&target){
+        const s=art.scene(source,target,clamp(action.elapsed/action.duration,0,1),action.card.hit,unitEffectFactor(target));
+        renderables.push({type:"abyssal-portal",depthY:s.y-.25,priority:0,draw:()=>art.portal(g,s)});
+        renderables.push({type:"abyssal-body",depthY:s.y,priority:2,draw:()=>art.actor(g,s)});
+        renderables.push({type:"abyssal-charge",depthY:s.y+.1,priority:2,draw:()=>art.charge(g,s)});
+        renderables.push({type:"abyssal-beam",depthY:Math.max(s.y,target.y)+.12,priority:2,draw:()=>art.travel(g,s)});
+        renderables.push({type:"abyssal-impact",depthY:target.y+.21,priority:2,draw:()=>art.impact(g,s)});
       }
     }
     if(action?.stage==="summon"&&action.card.id==="galegriffin"&&window.GaleGriffin){

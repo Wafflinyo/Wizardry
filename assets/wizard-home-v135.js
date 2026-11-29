@@ -184,6 +184,7 @@ let onlineDraft=false,onlineProfile=null,towerLobby=false,towerMessage='';
 let libraryTestProfile=null;
 let binderElement='',deckDraft=null,deckReturn='progression',draftReturn='tower',offerChoices={};
 let lastResult=null,startingFloor=false,submittingReady=false;
+let sanctuaryPreview=null,sanctuaryReturn='tests';
 const incomingTower=new URLSearchParams(location.search).get('tower')==='1';
 const escape=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const el=id=>document.getElementById(id),title=e=>B.names[e],btn=(text,action,cls='')=>`<button class="portal-btn ${cls}" data-action="${action}">${text}</button>`;
@@ -192,15 +193,16 @@ function shell(content){portal.innerHTML=`<div class="portal-shell"><header clas
 function screen(next){deleteId=null;view=next;document.body.dataset.portalView=next;document.body.dataset.screen='home';cancelAnimationFrame(previewFrame);render();}
 function summary(p){const s=B.stats(p);return `<div class="stats-strip"><span><b>${s.hp.toLocaleString()}</b>HP</span><span><b>${s.mana}</b>Mana</span><span><b>${p.level}</b>Level</span></div>`;}
 function render(){
+ if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);return;}
  if(view==='home')shell(`<section class="portal-hero game-menu"><h1>Wizardry : <span>The Fall of Lupen’s Kingdom</span></h1><nav class="menu-stack" aria-label="Main menu">${account?btn('Account · '+escape(account.username),'cloudAccount'):btn('Log In','cloudLogin','primary')+btn('Create Account','cloudSignup')}${btn('New Wizard','create',account?'primary':'')}${btn('Load Wizard','load')}${saved.some(p=>p.towerCleared)?btn('Weilei’s Library of Spells','librarySelect'):''}${btn('Test Mode','tests')}</nav>${!account?'<p class="portal-note">Guest mode · progress stays in this browser until imported into an account.</p>':''}${joinCode?'<p class="network-notice">Load or create a wizard to use your lobby invite.</p>':''}</section>`);
  if(view==='accountLoading')shell('<section class="portal-hero"><h1>Loading account…</h1></section>');
  if(view==='account'&&account)renderAccount();
  if(view==='login'||view==='signup')renderAccountLogin(view==='signup');
- if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')}${btn('Library Tester','libraryTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
+ if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')}${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
  if(view==='load'){shell(`<div class="portal-heading"><div><p class="portal-eyebrow">YOUR WIZARDS</p><h1>Load a wizard</h1></div>${btn('Back','home','subtle')}</div><div class="saved-list">${saved.length?saved.map(p=>`<article class="portal-panel saved-card"><p class="portal-eyebrow">${p.masteries.map(title).join(' + ')} MASTER</p><h2>${escape(p.name)}</h2>${summary(p)}<p class="portal-note">${p.deck.length} cards · ${p.level-B.stats(p).remaining} skill points allocated</p><div class="portal-actions"><button class="portal-btn primary" data-load="${escape(p.id)}">Load</button><button class="portal-btn subtle" data-edit="${escape(p.id)}">Edit build</button><button class="portal-btn subtle" data-delete-wizard="${escape(p.id)}">Delete</button></div>${deleteId===p.id?`<div class="network-notice"><p>Delete ${escape(p.name)} ${account?'from your account on all devices':'from this browser'}?</p><div class="portal-actions"><button class="portal-btn" data-confirm-wizard="${escape(p.id)}">Delete wizard</button><button class="portal-btn subtle" data-cancel-delete>Cancel</button></div></div>`:''}</article>`).join(''):'<p>No saved wizards yet. Create your first wizard to begin.</p>'}</div>`);}
  if(view==='create'||view==='wizardTester')renderCreator();
  if(view==='hub'&&active){
-   shell(`<div class="portal-heading"><h1>${escape(active.name)}</h1></div><div class="create-grid"><aside class="portal-panel wizard-display"><canvas id="wizardPreview" width="360" height="340"></canvas>${summary(active)}${btn('Edit Wizard & Grimoire','edit','subtle')}</aside><nav class="portal-panel menu-stack" aria-label="Wizard menu">${btn('CPU Battles','cpu','primary')}${btn('Caglimot Tower','tower')}${active.towerCleared?btn('Weilei’s Library of Spells','library'):''}${btn('Online Battles','online')}${joinCode?btn('Join Invited Lobby','invited'):''}${btn('Back to Main Menu','home','subtle')}</nav></div>`);
+   shell(`<div class="portal-heading"><h1>${escape(active.name)}</h1></div><div class="create-grid"><aside class="portal-panel wizard-display"><canvas id="wizardPreview" width="360" height="340"></canvas>${summary(active)}${btn('Edit Wizard & Grimoire','edit','subtle')}</aside><nav class="portal-panel menu-stack" aria-label="Wizard menu">${btn('Sanctuary Preview','sanctuaryPreview','primary')}${btn('CPU Battles','cpu','primary')}${btn('Caglimot Tower','tower')}${active.towerCleared?btn('Weilei’s Library of Spells','library'):''}${btn('Online Battles','online')}${joinCode?btn('Join Invited Lobby','invited'):''}${btn('Back to Main Menu','home','subtle')}</nav></div>`);
    animatePreview(active);
  }
  if(view==='cpu')shell(`<section class="portal-hero"><h1>CPU Battles</h1><div class="practice-sizes">${[1,2,3,4].map(n=>`<button class="portal-btn" data-practice="${n}">${n}v${n}</button>`).join('')}</div>${btn('Back','hub','subtle')}</section>`);
@@ -615,6 +617,14 @@ portal.addEventListener('click',async e=>{if(busyAccount)return;const button=e.t
  if(button.dataset.addCpu||button.dataset.removeCpu){const add=!!button.dataset.addCpu,[team,slot]=(button.dataset.addCpu||button.dataset.removeCpu).split(',').map(Number);await command(add?'cpuAdd':'cpuRemove',{team,slot,...(add?{profile:B.cpu(cards,team*4+slot)}:{})});return;}
  if(button.dataset.seat){const [team,slot]=button.dataset.seat.split(',').map(Number);hostSeat(session.peerId,team,slot);return;}
  const action=button.dataset.action;
+ if(action==='sanctuaryPreview'){
+ sanctuaryReturn=view==='hub'&&active?'hub':'tests';
+ sanctuaryPreview=window.WizardrySanctuary.open(localStorage,account?.username||'guest',sanctuaryReturn==='hub'?active:null);screen('sanctuaryPreview');return;
+ }
+ if(view==='sanctuaryPreview'&&sanctuaryPreview&&button.dataset.sanctuary){
+ if(button.dataset.sanctuary==='exit'){sanctuaryPreview=null;screen(sanctuaryReturn);return;}
+ window.WizardrySanctuary.act(sanctuaryPreview,button.dataset.sanctuary,button.dataset.value);render();return;
+ }
  if(action==='cloudAccount'){screen('account');return;}
  if(action==='cloudLogin'){screen('login');return;}
  if(action==='cloudSignup'){screen('signup');return;}

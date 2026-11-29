@@ -6,7 +6,7 @@
     "cost": 9,
     "target": "enemy",
     "kind": "summon",
-    "damage": 900,
+    "damage": 1000,
     "icon": "♆",
     "description": "On success: recharge 1 round & Tidal Echo +30% next Water hit",
     "short": "70% ACCURACY",
@@ -108,13 +108,13 @@
     "cost": 6,
     "target": "enemy",
     "kind": "summon",
-    "damage": 640,
+    "damage": 680,
     "icon": "❄",
     "accuracy": 0.85,
     "duration": 3300,
     "hit": 0.65,
     "short": "85% ACCURACY",
-    "description": "An icicle-furred polar bear roars, charges and claws one enemy for 640 damage, then disperses",
+    "description": "An icicle-furred polar bear roars, charges and claws one enemy for 680 damage, then disperses",
     "artFrame": 6
   },
   {
@@ -131,7 +131,8 @@
     "hit": 0.65,
     "rarity": "EPIC",
     "short": "90% ACCURACY",
-    "description": "A dorsal fin slowly rises and circles before a shark jumps straight up, flops at the apex, then arches downward onto one target and chomps for 520 damage, then splashes back beneath the arena floor"
+    "description": "A dorsal fin slowly rises and circles before a shark jumps straight up, flops at the apex, then arches downward onto one target and chomps for 520 damage, then splashes back beneath the arena floor. On a successful hit, 20% chance to Fear, skipping the target only if they have not acted yet this round. Never carries into the next round.",
+    "fearChance": 0.2
   },
   {
     "id": "thunder",
@@ -219,7 +220,7 @@
     "cost": 4,
     "target": "enemy",
     "kind": "frosty",
-    "damage": 400,
+    "damage": 440,
     "accuracy": 0.8,
     "icon": "❄",
     "rarity": "LEGENDARY",
@@ -228,7 +229,7 @@
     "frostTurns": 3,
     "frostChance": 0.3,
     "short": "80% ACCURACY",
-    "description": "A winter gust reveals a happy snowman. He turns angry, becomes a muscular snow giant and hurls a huge snowball for 400 damage. He melts away after the throw, with a 30% chance to inflict Frostbite: 50 damage per turn for 3 turns Each wizard can carry four debuff runes."
+    "description": "A winter gust reveals a happy snowman. He turns angry, becomes a muscular snow giant and hurls a huge snowball for 440 damage. He melts away after the throw, with a 30% chance to inflict Frostbite: 50 damage per turn for 3 turns Each wizard can carry four debuff runes."
   },
   {
     "id": "solidity",
@@ -457,7 +458,7 @@
     "cost": 3,
     "target": "enemy",
     "kind": "damage",
-    "damage": 200,
+    "damage": 260,
     "fearChance": 0.1,
     "accuracy": 0.85,
     "icon": "☠",
@@ -465,7 +466,7 @@
     "duration": 4500,
     "hit": 0.8,
     "short": "85% ACCURACY",
-    "description": "A gaunt hooded zombie rips one arm through the ground, then the other, hauls itself free, screeches and pounces onto one enemy for a 200-damage Dark claw strike. On a successful hit, 10% chance to Fear: skips the target only if they have not acted yet this round. No effect if they already acted; never carries into the next round."
+    "description": "A gaunt hooded zombie rips one arm through the ground, then the other, hauls itself free, screeches and pounces onto one enemy for a 260-damage Dark claw strike. On a successful hit, 10% chance to Fear: skips the target only if they have not acted yet this round. No effect if they already acted; never carries into the next round."
   },
   {
     "id": "centaur",
@@ -660,15 +661,15 @@
     "cost": 7,
     "target": "enemy",
     "kind": "croc",
-    "damage": 800,
+    "damage": 730,
     "accuracy": 0.85,
     "icon": "♆",
     "rarity": "EPIC",
     "duration": 4500,
     "hit": 0.62,
-    "fearChance": 0.1,
+    "fearChance": 0.2,
     "short": "85% ACCURACY",
-    "description": "A crocodile floats almost completely submerged toward one enemy, showing only its eyes, the top of its head and its ridged back. It suddenly lunges from the water and snaps for 800 damage. On hit: 10% chance to Fear, skipping the target only if they have not acted yet this round. Never carries into the next round."
+    "description": "A crocodile floats almost completely submerged toward one enemy, showing only its eyes, the top of its head and its ridged back. It suddenly lunges from the water and snaps for 730 damage. On hit: 20% chance to Fear, skipping the target only if they have not acted yet this round. Never carries into the next round."
   },
   {
     "id": "electricalcharge",
@@ -725,7 +726,7 @@
     "id": "heizmann",
     "name": "Heizmann",
     "school": "ice",
-    "cost": 8,
+    "cost": 7,
     "target": "enemy",
     "kind": "heizmann",
     "damage": 600,
@@ -973,7 +974,7 @@
     "cost": 5,
     "target": "enemy",
     "kind": "wickedwitch",
-    "damage": 350,
+    "damage": 400,
     "accuracy": 0.85,
     "icon": "☠",
     "rarity": "RARE",
@@ -987,7 +988,7 @@
     "poisonTurns": 3,
     "stunChance": 0.3,
     "short": "85% ACCURACY",
-    "description": "350 Dark damage. Fire, Ice, Poison, and Lightning beams each have a 25% chance. Each has a 30% chance of its matching status: Burn, Frostbite, Poison, or skip this round."
+    "description": "400 Dark damage. Fire, Ice, Poison, and Lightning beams each have a 25% chance. Each has a 30% chance of its matching status: Burn, Frostbite, Poison, or skip this round."
   },
   {
     "id": "kamikaze",
@@ -1028,14 +1029,14 @@
     "cost": 2,
     "target": "enemy",
     "kind": "damage",
-    "damage": 240,
+    "damage": 260,
     "accuracy": 0.85,
     "icon": "≈",
     "rarity": "RARE",
     "duration": 3800,
     "hit": 0.72,
     "short": "85% ACCURACY",
-    "description": "A giant crab flexes both pincers, then lunges and clamps one claw shut for 240 Water damage to one enemy."
+    "description": "A giant crab flexes both pincers, then lunges and clamps one claw shut for 260 Water damage to one enemy."
   },
   {
     "id": "meteorshower",
@@ -1074,7 +1075,7 @@
     "id": "soulharvest",
     "name": "Soul Harvest",
     "school": "dark",
-    "cost": 7,
+    "cost": 6,
     "target": "enemy",
     "kind": "soulharvest",
     "damage": 540,
@@ -1214,7 +1215,7 @@
     "cost": 7,
     "target": "all_enemies",
     "kind": "darksorcerer",
-    "damage": 570,
+    "damage": 470,
     "curseChance": 0.2,
     "curseDamage": 50,
     "curseTurns": 3,
@@ -1224,7 +1225,7 @@
     "icon": "☠",
     "rarity": "EPIC",
     "short": "80% ACCURACY",
-    "description": "Slashes every living enemy for 570 base Dark damage. Each enemy hit has a 20% chance to suffer Curse for 50 base damage per round for 3 rounds."
+    "description": "Slashes every living enemy for 470 base Dark damage. Each enemy hit has a 20% chance to suffer Curse for 50 base damage per round for 3 rounds."
   },
   {
     "id": "bubbleshield",
@@ -1296,7 +1297,7 @@
     "id": "frozentouch",
     "name": "Frozen Touch",
     "school": "ice",
-    "cost": 4,
+    "cost": 3,
     "target": "enemy",
     "kind": "frozentouch",
     "freezeBonus": 0.25,
@@ -1486,7 +1487,7 @@
     "id": "waterprison",
     "name": "Water Prison",
     "school": "water",
-    "cost": 5,
+    "cost": 4,
     "target": "enemy",
     "kind": "waterprison",
     "accuracy": 1,
@@ -1665,7 +1666,7 @@
     "id": "cursedhold",
     "name": "Cursed Hold",
     "school": "dark",
-    "cost": 6,
+    "cost": 4,
     "target": "ally",
     "selfOnly": true,
     "kind": "cursedhold",
@@ -1839,7 +1840,7 @@
     "cost": 4,
     "target": "enemy",
     "kind": "blooddebt",
-    "damage": 250,
+    "damage": 300,
     "steal": 0.5,
     "stealCap": 200,
     "accuracy": 0.85,
@@ -1847,7 +1848,7 @@
     "rarity": "RARE",
     "duration": 2750,
     "hit": 0.68,
-    "description": "Deal 250 base damage and mark the target through the end of the next round. Divert half of their next HP recovery to yourself, up to 200 HP, then consume the mark."
+    "description": "Deal 300 base damage and mark the target through the end of the next round. Divert half of their next HP recovery to yourself, up to 200 HP, then consume the mark."
   },
   {
     "id": "coldstorage",
@@ -1888,7 +1889,7 @@
     "cost": 4,
     "target": "enemy",
     "kind": "ripcurrent",
-    "damage": 250,
+    "damage": 220,
     "returnHeal": 180,
     "accuracy": 0.9,
     "icon": "≈",
@@ -1896,7 +1897,7 @@
     "duration": 3300,
     "hit": 0.52,
     "healAt": 0.85,
-    "description": "A low wave hits one enemy for 250 base damage, then returns to heal the living teammate with the lowest current HP for up to 180 base HP, including yourself."
+    "description": "A low wave hits one enemy for 220 base damage, then returns to heal the living teammate with the lowest current HP for up to 180 base HP, including yourself."
   },
   {
     "id": "pressuredrop",
@@ -1983,16 +1984,16 @@
     "id": "hydrocannon",
     "name": "Hydro Cannon",
     "school": "water",
-    "cost": 4,
+    "cost": 3,
     "target": "enemy",
     "kind": "damage",
-    "damage": 460,
+    "damage": 360,
     "accuracy": 0.85,
     "icon": "♆",
     "rarity": "RARE",
     "duration": 4800,
     "hit": 0.62,
-    "description": "An armored sea turtle emerges in a surge of water, charges both coral-stone cannons and fires two separate water blasts at one enemy for a combined 460 base Water damage."
+    "description": "An armored sea turtle emerges in a surge of water, charges both coral-stone cannons and fires two separate water blasts at one enemy for a combined 360 base Water damage."
   },
   {
     "id": "fountainofyouth",
@@ -2017,13 +2018,14 @@
     "cost": 6,
     "target": "all_enemies",
     "kind": "hydroserpent",
-    "damage": 430,
+    "damage": 400,
     "accuracy": 0.85,
     "icon": "♆",
     "rarity": "EPIC",
     "duration": 4800,
     "hit": 0.72,
-    "description": "A massive water serpent rises from a whirlpool, charges a water blast and launches it into the sky above the enemy team. Fires one water blast into the sky per living enemy, then showers every enemy with sharp rain pellets for 430 base Water damage plus 75 per additional blast."
+    "description": "A massive water serpent rises from a whirlpool, charges a water blast and launches it into the sky above the enemy team. Fires one water blast into the sky per living enemy, then showers every enemy with sharp rain pellets for 400 base Water damage plus 40 per additional blast.",
+    "extraEnemyDamage": 40
   },
   {
     "id": "undertow",
@@ -2032,14 +2034,14 @@
     "cost": 4,
     "target": "enemy",
     "kind": "undertow",
-    "damage": 300,
+    "damage": 280,
     "manaTax": 2,
     "accuracy": 0.85,
     "icon": "♆",
     "rarity": "RARE",
     "duration": 3400,
     "hit": 0.625,
-    "description": "Two giant water hands rise from a whirlpool and pull one enemy downward for 300 base Water damage. Applies a non-stacking Undertow rune: the next successful spell costs 2 additional mana. Passes, misses and unaffordable spells preserve it."
+    "description": "Two giant water hands rise from a whirlpool and pull one enemy downward for 280 base Water damage. Applies a non-stacking Undertow rune: the next successful spell costs 2 additional mana. Passes, misses and unaffordable spells preserve it."
   },
   {
     "id": "tidalexchange",
@@ -2416,12 +2418,12 @@
   },
   {
     "id": "mammothiceshard",
-    "name": "Mammoth Ice Shard",
+    "name": "Mammoth Charge",
     "school": "ice",
-    "cost": 6,
+    "cost": 7,
     "target": "enemy",
     "kind": "damage",
-    "damage": 630,
+    "damage": 740,
     "frostChance": 0.25,
     "frostDamage": 50,
     "frostTurns": 3,
@@ -2430,7 +2432,7 @@
     "rarity": "EPIC",
     "duration": 2400,
     "hit": 0.6,
-    "description": "A massive ice-armored mammoth emerges, lowers its tusks and charges one enemy for 630 base Ice damage, with a 25% chance to inflict Frostbite for 50 damage per round for 3 rounds."
+    "description": "A massive ice-armored mammoth emerges, lowers its tusks and charges one enemy for 740 base Ice damage, with a 25% chance to inflict Frostbite for 50 damage per round for 3 rounds."
   },
   {
     "id": "frostboundcolossus",

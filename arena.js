@@ -25,7 +25,7 @@
   // Cards use accuracy rolls, never manual tracing. The lightning summon
   // adds a real one-action stun only AFTER a successful damaging cast.
   const CARDS=[
-    {id:"poseidon",name:"Poseidon's Wrath",school:"water",cost:9,target:"enemy",kind:"summon",damage:900,
+    {id:"poseidon",name:"Poseidon's Wrath",school:"water",cost:9,target:"enemy",kind:"summon",damage:1000,
       icon:"♆",description:"On success: recharge 1 round & Tidal Echo +30% next Water hit",short:"70% ACCURACY",accuracy:.70,duration:2550,hit:.60,artFrame:7},
     {id:"volt",name:"Professor Volt",school:"lightning",cost:3,target:"enemy",kind:"summon",damage:300,
       icon:"⚡",description:"15% Stun chance on hit · target skips one action",short:"80% ACCURACY",accuracy:.80,
@@ -46,11 +46,11 @@
       description:"Baby dragon drops in, charges a giant fireball and hits 650 + 150 to each adjacent enemy. 25% burn: 50 for 3 turns",
       short:"80% ACCURACY",accuracy:.80,duration:4400,hit:.65,artFrame:7},
     {id:"bear",name:"Icefang Rampage",school:"ice",cost:6,target:"enemy",
-      kind:"summon",damage:640,icon:"❄",accuracy:.85,duration:3300,hit:.65,
-      short:"85% ACCURACY",description:"An icicle-furred polar bear roars, charges and claws one enemy for 640 damage, then disperses",artFrame:6},
+      kind:"summon",damage:680,icon:"❄",accuracy:.85,duration:3300,hit:.65,
+      short:"85% ACCURACY",description:"An icicle-furred polar bear roars, charges and claws one enemy for 680 damage, then disperses",artFrame:6},
     {id:"shark",name:"Reef Rush",school:"water",cost:5,target:"enemy",kind:"damage",
       damage:520,icon:"♆",accuracy:.90,duration:5800,hit:.65,rarity:"EPIC",
-      short:"90% ACCURACY",description:"A dorsal fin slowly rises and circles before a shark jumps straight up, flops at the apex, then arches downward onto one target and chomps for 520 damage, then splashes back beneath the arena floor"},
+      short:"90% ACCURACY",description:"A dorsal fin slowly rises and circles before a shark jumps straight up, flops at the apex, then arches downward onto one target and chomps for 520 damage, then splashes back beneath the arena floor. On a successful hit, 20% chance to Fear, skipping the target only if they have not acted yet this round. Never carries into the next round.",fearChance:0.2},
     {id:"thunder",name:"Thunderclap",school:"lightning",cost:5,target:"enemy",kind:"summon",
       damage:650,icon:"⚡",accuracy:.75,duration:3060,hit:.65,rarity:"EPIC",
       short:"75% ACCURACY",description:"A dark thundercloud being with electric-blue eyes forms at the arena center, spreads its arms and claps, firing an arcing bolt at one enemy for 650 damage"},
@@ -63,8 +63,8 @@
       short:"80% ACCURACY",description:"A red-eyed hooded Reaper rises from a shadow circle, lunges and slashes for 950 damage. Applies Decaying Strength: the next successful damaging spell against that enemy deals 20% more damage, including all hits of that spell"},
     {id:"bender",name:"Stone Bender",school:"earth",cost:4,target:"enemy",kind:"stonebender",damage:420,accuracy:.85,icon:"◆",rarity:"EPIC",duration:3950,
       short:"85% ACCURACY",description:"An earthbender appears with arms crossed, takes a palm-and-fist stance, then lifts her forward foot and stomps hard in front of her to raise a huge rectangular stone wall. She punches it into a barrage of broken stones, dealing 420 total damage to one enemy"},
-    {id:"frosty",name:"Frosty",school:"ice",cost:4,target:"enemy",kind:"frosty",damage:400,accuracy:.80,icon:"❄",rarity:"LEGENDARY",duration:7822.5,frostDamage:50,frostTurns:3,frostChance:.30,
-      short:"80% ACCURACY",description:"A winter gust reveals a happy snowman. He turns angry, becomes a muscular snow giant and hurls a huge snowball for 400 damage. He melts away after the throw, with a 30% chance to inflict Frostbite: 50 damage per turn for 3 turns"},
+    {id:"frosty",name:"Frosty",school:"ice",cost:4,target:"enemy",kind:"frosty",damage:440,accuracy:.80,icon:"❄",rarity:"LEGENDARY",duration:7822.5,frostDamage:50,frostTurns:3,frostChance:.30,
+      short:"80% ACCURACY",description:"A winter gust reveals a happy snowman. He turns angry, becomes a muscular snow giant and hurls a huge snowball for 440 damage. He melts away after the throw, with a 30% chance to inflict Frostbite: 50 damage per turn for 3 turns"},
     {id:"solidity",name:"Solidity",school:"earth",cost:2,target:"ally",kind:"shield",reduction:.25,accuracy:1,icon:"◆",rarity:"RARE",duration:1900,hit:.76,short:"100% ACCURACY",description:"An earth-symbol shield travels to yourself or a living ally and dissolves into a Solidity rune. Reduces every hit of the next successful damaging spell by 25%, then expires. Misses and damage over time do not consume it. Does not stack."},
     {id:"calming",name:"Calming Waters",school:"water",cost:3,target:"ally",kind:"regen",heal:375,healPerTurn:125,healTurns:3,accuracy:1,icon:"≈",rarity:"RARE",duration:2100,hit:.72,short:"100% ACCURACY",description:"Calming currents bless yourself or a living ally. Restores 125 HP at the start of each of the next 3 turns: 375 total. Cannot exceed maximum HP or revive a defeated wizard. Reapplying refreshes the duration; it does not stack."},
     {id:"static",name:"Static Shock",school:"lightning",cost:3,target:"enemy",kind:"static",damage:100,accuracy:1,icon:"ϟ",rarity:"RARE",duration:1900,hit:.72,short:"100% ACCURACY",description:"Curses one enemy with −30 percentage points of spell accuracy for 3 turns (80% becomes 50%). On their first missed spell, discharges for 100 damage and expires. Successful spells leave the curse active until its duration ends. Refreshes without stacking."},
@@ -83,7 +83,7 @@
 ,
     {id:"rod",name:"Lightning Rod",school:"lightning",cost:3,target:"ally",selfOnly:true,kind:"lightningrod",redirect:.20,rodTurns:3,accuracy:1,icon:"ϟ",rarity:"EPIC",duration:4000,hit:.78,short:"100% ACCURACY",description:"Place a debuff rune on yourself for 3 rounds, including this round. Redirect 20% of Lightning spell damage from any wizard into healing for yourself. Active rods share the redirected healing."}
 ,
-    {id:"undead",name:"Undead Rampage",school:"dark",cost:3,target:"enemy",kind:"damage",damage:200,fearChance:.10,accuracy:.85,icon:"☠",rarity:"RARE",duration:4500,hit:.80,short:"85% ACCURACY",description:"A gaunt hooded zombie rips one arm through the ground, then the other, hauls itself free, screeches and pounces onto one enemy for a 200-damage Dark claw strike. On a successful hit, 10% chance to Fear: skips the target only if they have not acted yet this round. No effect if they already acted; never carries into the next round."}
+    {id:"undead",name:"Undead Rampage",school:"dark",cost:3,target:"enemy",kind:"damage",damage:260,fearChance:.10,accuracy:.85,icon:"☠",rarity:"RARE",duration:4500,hit:.80,short:"85% ACCURACY",description:"A gaunt hooded zombie rips one arm through the ground, then the other, hauls itself free, screeches and pounces onto one enemy for a 260-damage Dark claw strike. On a successful hit, 10% chance to Fear: skips the target only if they have not acted yet this round. No effect if they already acted; never carries into the next round."}
 ,
     {id:"centaur",name:"Forrest Centaur",school:"nature",cost:6,target:"enemy",kind:"damage",damage:570,accuracy:.90,icon:"❀",rarity:"EPIC",duration:5000,hit:.724,short:"90% ACCURACY",description:"A centaur in woodland leaves, vines and bark garments gallops into position, plants his hooves, draws and charges his bow, then snipes one enemy with a Nature arrow for 570 damage."},
     {id:"winddome",name:"Wind Dome",school:"wind",cost:3,target:"ally",kind:"winddome",accuracy:1,icon:"≋",rarity:"EPIC",duration:2600,hit:.72,short:"100% ACCURACY",description:"Rapidly rotating wind forms a protective dome around yourself or a living ally. Blocks the next incoming damaging spell, then disappears. Against Double Pick, it blocks the first pick and the second can hit. Misses, support spells and all damage from debuffs preserve it. Lasts until used; reapplying refreshes one shield without stacking."},
@@ -97,11 +97,11 @@
   CARDS.push({id:"flowstate",name:"Flow State",school:"water",cost:2,target:"ally",kind:"flowstate",accuracy:1,icon:"≈",rarity:"RARE",duration:2300,hit:.72,short:"100% ACCURACY",description:"Put yourself or a living ally in Flow State. The recipient gains 1 extra mana at the start of each of their next 3 turns: 2 mana after casting, or 3 after passing, up to their mana capacity. Lasts for 3 mana gains, including skipped turns. Reapplying refreshes without stacking."});
   CARDS.push({id:"windfist",name:"Wind Fist Barrage",school:"wind",cost:6,target:"enemy",kind:"windfist",damage:500,hitDamage:50,hits:10,accuracy:.85,icon:"≋",rarity:"EPIC",duration:5400,hit:.98,short:"85% ACCURACY",description:"A monk drops into a three-point crouched landing, stands, claps his hands and bows, then takes an open-palm forward stance. He leaps up and unleashes ten forceful wind fists at one enemy: 50 damage per punch, 500 total. 85% spell accuracy."});
   CARDS.push({id:"jack",name:"Jack the Lantern",school:"dark",cost:4,target:"enemy",kind:"jack",damage:280,accuracy:.85,icon:"☠",rarity:"EPIC",duration:5200,hit:.82,fearChance:.30,fearTurns:3,short:"85% ACCURACY",description:"A pumpkin-headed scarecrow rises with its head bowed as three crows circle overhead. It lifts its head to face one enemy, sending the crows to swarm for 280 Dark damage. Inflicts Fear for 3 rounds: a 30% chance to skip each turn. Refreshes without stacking."});
-  CARDS.push({id:"croc",name:"Creeping Croc",school:"water",cost:7,target:"enemy",kind:"croc",damage:800,accuracy:.85,icon:"♆",rarity:"EPIC",duration:4500,hit:.62,fearChance:.10,short:"85% ACCURACY",description:"A crocodile floats almost completely submerged toward one enemy, showing only its eyes, the top of its head and its ridged back. It suddenly lunges from the water and snaps for 800 damage. On hit: 10% chance to Fear, skipping the target only if they have not acted yet this round. Never carries into the next round."});
+  CARDS.push({id:"croc",name:"Creeping Croc",school:"water",cost:7,target:"enemy",kind:"croc",damage:730,accuracy:.85,icon:"♆",rarity:"EPIC",duration:4500,hit:.62,fearChance:0.2,short:"85% ACCURACY",description:"A crocodile floats almost completely submerged toward one enemy, showing only its eyes, the top of its head and its ridged back. It suddenly lunges from the water and snaps for 730 damage. On hit: 20% chance to Fear, skipping the target only if they have not acted yet this round. Never carries into the next round."});
   CARDS.push({id:"electricalcharge",name:"Electrical Charge",school:"lightning",cost:2,target:"ally",kind:"electricalcharge",chargeTurns:3,accuracy:1,icon:"ϟ",rarity:"RARE",duration:1900,hit:.72,short:"100% ACCURACY",description:"Charge yourself or a living ally through the next 3 rounds. The recipient gains 1 mana each time a Lightning spell reaches them, once per cast, up to their mana capacity. Includes chain lightning and Lightning Rod discharge. Misses do not grant mana. Recasting resets the duration."});
   CARDS.push({"id":"grillmaster","name":"Grill Master","school":"fire","cost":4,"target":"enemy","kind":"grillmaster","damage":460,"burnChance":0.2,"burnDamage":50,"burnTurns":3,"accuracy":0.85,"icon":"♨","rarity":"RARE","duration":4200,"hit":0.6,"short":"85% ACCURACY","description":"A living cast-iron grill heats up under a closed lid, then snaps its jaws open and blasts one enemy for 460 base Fire damage. A successful hit has a 20% chance to Burn for 50 damage per round for 3 rounds."});
   CARDS.push({"id":"venustrap","name":"Venus Trap","school":"nature","cost":4,"target":"enemy","kind":"damage","damage":400,"accuracy":0.9,"icon":"❀","rarity":"RARE","duration":4200,"hit":0.655,"short":"90% ACCURACY","description":"A giant Venus flytrap sprouts at the center of the arena, rears up and roars, then stretches out to engulf one enemy for 400 base Nature damage."});
-  CARDS.push({"id": "heizmann", "name": "Heizmann", "school": "ice", "cost": 8, "target": "enemy", "kind": "heizmann", "damage": 600, "freezeChance": 0.2, "accuracy": 0.75, "icon": "❄", "rarity": "RARE", "duration": 4800, "hit": 0.748, "short": "75% ACCURACY", "description": "Slash one enemy for 600 base Ice damage. A 20% Freeze chance seals them in ice. If they remain unfrozen, the shell shatters for another 350 base Ice damage.", "shatterDamage": 350, "shatterAt": 0.922});
+  CARDS.push({"id": "heizmann", "name": "Heizmann", "school": "ice", "cost": 7, "target": "enemy", "kind": "heizmann", "damage": 600, "freezeChance": 0.2, "accuracy": 0.75, "icon": "❄", "rarity": "RARE", "duration": 4800, "hit": 0.748, "short": "75% ACCURACY", "description": "Slash one enemy for 600 base Ice damage. A 20% Freeze chance seals them in ice. If they remain unfrozen, the shell shatters for another 350 base Ice damage.", "shatterDamage": 350, "shatterAt": 0.922});
   CARDS.push({"id": "boulderweight", "name": "Boulder Weight", "school": "earth", "cost": 3, "target": "enemy", "kind": "boulderweight", "accuracy": 1, "penalty": 0.3, "turns": 3, "icon": "⛰", "rarity": "RARE", "duration": 1850, "hit": 0.67, "short": "100% ACCURACY", "description": "Heavy stone pauldrons and sleeves weigh down one enemy. Their spell accuracy drops by 30 percentage points for 3 turns."});
   CARDS.push({"id": "cyclops", "name": "Cyclops", "school": "earth", "cost": 6, "target": "enemy", "kind": "damage", "damage": 640, "accuracy": 0.8, "icon": "⛰", "rarity": "EPIC", "duration": 3950, "hit": 0.8, "short": "80% ACCURACY", "description": "A one-eyed giant roars and flings his heavy club in a flat spin at one enemy for 640 base Earth damage."});
   CARDS.push({"id": "acidair", "name": "Acid Air", "school": "wind", "cost": 4, "target": "enemy", "kind": "acidair", "poisonChance": 1, "poisonDamage": 100, "poisonTurns": 5, "accuracy": 0.9, "icon": "≋", "rarity": "RARE", "duration": 2300, "hit": 0.58, "short": "90% ACCURACY", "description": "A toxic wind coils around one enemy’s face and inflicts Extreme Poison for 100 base damage at the start of each of the next 5 turns."});
@@ -115,13 +115,13 @@
   CARDS.push({"id":"yeti","name":"Yeti","school":"ice","cost":5,"target":"enemy","kind":"damage","damage":570,"accuracy":0.9,"icon":"❄","rarity":"RARE","duration":4200,"hit":0.728,"short":"90% ACCURACY","description":"A yeti breathes frost, charges one enemy, and smashes with both fists."});
   CARDS.push({"id":"totallyrad","name":"Totally Rad","school":"ice","cost":3,"target":"enemy","kind":"totallyrad","damage":320,"freezeChance":0.15,"accuracy":0.9,"icon":"❄","rarity":"RARE","duration":4500,"hit":0.73,"short":"90% ACCURACY","description":"Launches a giant snowball for 320 damage. 15% chance to Freeze on hit."});
   CARDS.push({"id":"lightningball","name":"Lightning Ball","school":"lightning","cost":4,"target":"enemy","kind":"lightningball","damage":315,"accuracy":0.85,"icon":"ϟ","rarity":"RARE","duration":4100,"hit":0.44,"bounceChance":0.7,"bounceDrop":0.1,"bounceDamage":0.9,"short":"85% ACCURACY","description":"315 initial damage. Bounces to a new enemy at 70%, 60%, 50%, then 10 points less per bounce. Each bounce deals 10% less base damage."});
-  CARDS.push({"id":"wickedwitch","name":"Wicked Witch","school":"dark","cost":5,"target":"enemy","kind":"wickedwitch","damage":350,"accuracy":0.85,"icon":"☠","rarity":"RARE","duration":4650,"hit":0.64,"burnDamage":50,"burnTurns":3,"frostDamage":50,"frostTurns":3,"poisonDamage":50,"poisonTurns":3,"stunChance":0.3,"short":"85% ACCURACY","description":"350 Dark damage. Fire, Ice, Poison, and Lightning beams each have a 25% chance. Each has a 30% chance of its matching status: Burn, Frostbite, Poison, or skip this round."});
+  CARDS.push({"id":"wickedwitch","name":"Wicked Witch","school":"dark","cost":5,"target":"enemy","kind":"wickedwitch","damage":400,"accuracy":0.85,"icon":"☠","rarity":"RARE","duration":4650,"hit":0.64,"burnDamage":50,"burnTurns":3,"frostDamage":50,"frostTurns":3,"poisonDamage":50,"poisonTurns":3,"stunChance":0.3,"short":"85% ACCURACY","description":"400 Dark damage. Fire, Ice, Poison, and Lightning beams each have a 25% chance. Each has a 30% chance of its matching status: Burn, Frostbite, Poison, or skip this round."});
   CARDS.push({"id":"kamikaze","name":"Kamikaze?","school":"fire","cost":5,"target":"enemy","kind":"damage","damage":540,"accuracy":0.9,"icon":"♨","rarity":"RARE","duration":7850,"hit":7034/7850,"short":"90% ACCURACY","description":"A gremlin plants a bomb, then picks it back up after the fuse goes dark. The explosion hits one enemy for 540 Fire damage."});
   CARDS.push({"id":"ragingwaters","name":"Raging Waters","school":"water","cost":2,"target":"ally","kind":"ragingwaters","boost":0.25,"accuracy":1,"icon":"≈","rarity":"RARE","duration":1700,"hit":0.72,"short":"100% ACCURACY","description":"Place a rune on yourself or a living ally. Their next damaging Water spell that lands deals 25% more damage on every hit. Does not stack."});
-  CARDS.push({"id":"crabgiant","name":"Crab Giant","school":"water","cost":2,"target":"enemy","kind":"damage","damage":240,"accuracy":0.85,"icon":"≈","rarity":"RARE","duration":3800,"hit":0.72,"short":"85% ACCURACY","description":"A giant crab flexes both pincers, then lunges and clamps one claw shut for 240 Water damage to one enemy."});
+  CARDS.push({"id":"crabgiant","name":"Crab Giant","school":"water","cost":2,"target":"enemy","kind":"damage","damage":260,"accuracy":0.85,"icon":"≈","rarity":"RARE","duration":3800,"hit":0.72,"short":"85% ACCURACY","description":"A giant crab flexes both pincers, then lunges and clamps one claw shut for 260 Water damage to one enemy."});
   CARDS.push({"id":"meteorshower","name":"Meteor Shower","school":"earth","cost":8,"target":"all_enemies","kind":"meteorshower","damage":420,"decayChance":0.25,"decayBoost":0.2,"accuracy":0.8,"icon":"◆","rarity":"EPIC","duration":2880,"hit":0.73,"short":"80% ACCURACY","description":"A staggered meteor barrage deals 420 Earth damage to each enemy. Each meteor has a 25% chance to apply Decay of Strength (+20% damage taken from the next damaging spell)."});
   CARDS.push({"id":"manascourge","name":"Mana Scourge","school":"dark","cost":2,"target":"enemy","kind":"manascourge","accuracy":1,"icon":"☠","rarity":"RARE","duration":2100,"hit":0.723,"short":"100% ACCURACY","description":"Mark one enemy until the rune blocks a round-end mana gain. Full mana preserves the rune."});
-  CARDS.push({"id":"soulharvest","name":"Soul Harvest","school":"dark","cost":7,"target":"enemy","kind":"soulharvest","damage":540,"soullessDamage":250,"soullessRounds":3,"accuracy":0.85,"icon":"☠","rarity":"EPIC","duration":4300,"hit":0.56,"short":"85% ACCURACY","description":"Hook one enemy for 540 base damage and trap their soul in a lantern. Soulless deals 250 damage after 3 rounds."});
+  CARDS.push({"id":"soulharvest","name":"Soul Harvest","school":"dark","cost":6,"target":"enemy","kind":"soulharvest","damage":540,"soullessDamage":250,"soullessRounds":3,"accuracy":0.85,"icon":"☠","rarity":"EPIC","duration":4300,"hit":0.56,"short":"85% ACCURACY","description":"Hook one enemy for 540 base damage and trap their soul in a lantern. Soulless deals 250 damage after 3 rounds."});
   CARDS.push({"id":"sirensmelody","name":"Sirens Melody","school":"water","cost":5,"target":"team","kind":"teamheal","heal":350,"accuracy":0.95,"icon":"≈","rarity":"EPIC","duration":3400,"hit":0.62,"short":"95% ACCURACY","description":"A siren rises on a rock and sings. Restores up to 350 base HP to each living ally, including you."});
   CARDS.push({"id":"quicksand","name":"Quick Sand","school":"earth","cost":4,"target":"enemy","kind":"quicksand","accuracy":1,"icon":"◆","rarity":"RARE","duration":1750,"hit":0.65,"short":"100% ACCURACY","sinkDamage":250,"drain":150,"turns":3,"description":"Lasts 3 rounds. Each cast attempt sinks the target and drains up to 150 HP to heal your living teammate with the lowest current HP, including yourself. The third attempt closes the sand for 250 additional damage."});
   CARDS.push({"id":"reikel","name":"Reikel","school":"fire","cost":6,"target":"enemy","kind":"reikel","damage":670,"dispelChance":0.3,"accuracy":0.85,"icon":"♨","rarity":"EPIC","duration":4000,"hit":0.78,"short":"85% ACCURACY","description":"Pierces one enemy for 670 base Fire damage. On hit, 30% chance to destroy one random beneficial rune. Wind Dome blocks both effects."});
@@ -129,14 +129,14 @@
   CARDS.push({"id":"electriceel","name":"Electric Eel","school":"lightning","cost":5,"target":"enemy","kind":"electriceel","damage":500,"stunChance":0.25,"accuracy":0.9,"icon":"ϟ","rarity":"RARE","duration":4400,"hit":0.64,"short":"90% ACCURACY","description":"Coils around one enemy and shocks them for 500 base damage. 25% chance to Stun, skipping their pending action this round."});
   CARDS.push({"id":"growth","name":"Growth","school":"nature","cost":3,"target":"ally","kind":"growth","boost":0.25,"accuracy":1,"icon":"❧","rarity":"RARE","duration":1700,"hit":0.72,"short":"100% ACCURACY","description":"Bless yourself or a living ally. Their next direct Nature heal or damaging cast gains 25% across every hit and target. Rune ticks, misses, and fully blocked casts preserve Growth. Does not stack."});
   CARDS.push({"id":"sticksandstones","name":"Sticks and Stones","school":"wind","cost":4,"target":"all_enemies","kind":"sticksandstones","damage":270,"decayChance":0.15,"decayBoost":0.2,"accuracy":0.85,"icon":"≋","rarity":"EPIC","duration":4300,"hit":0.56,"short":"85% ACCURACY","description":"A cloud rider lifts one stone per living enemy and bats them in succession. Each stone deals 270 base Wind damage and has its own 15% chance to apply Decay of Strength."});
-  CARDS.push({"id":"darksorcerer","name":"Dark Sorcerer","school":"dark","cost":7,"target":"all_enemies","kind":"darksorcerer","damage":570,"curseChance":0.2,"curseDamage":50,"curseTurns":3,"accuracy":0.8,"duration":4600,"hit":0.68,"icon":"☠","rarity":"EPIC","short":"80% ACCURACY","description":"Slashes every living enemy for 570 base Dark damage. Each enemy hit has a 20% chance to suffer Curse for 50 base damage per round for 3 rounds."});
+  CARDS.push({"id":"darksorcerer","name":"Dark Sorcerer","school":"dark","cost":7,"target":"all_enemies","kind":"darksorcerer","damage":470,"curseChance":0.2,"curseDamage":50,"curseTurns":3,"accuracy":0.8,"duration":4600,"hit":0.68,"icon":"☠","rarity":"EPIC","short":"80% ACCURACY","description":"Slashes every living enemy for 470 base Dark damage. Each enemy hit has a 20% chance to suffer Curse for 50 base damage per round for 3 rounds."});
   CARDS.push({"id":"bubbleshield","name":"Bubble Shield","school":"water","cost":3,"target":"ally","kind":"bubbleshield","shieldHp":360,"accuracy":1,"icon":"≈","rarity":"RARE","duration":1600,"hit":0.7,"short":"100% ACCURACY","description":"Wrap yourself or a living ally in a 360 HP bubble. It absorbs damage until it pops. Excess damage reaches the wizard. Recasting restores the bubble to 360 HP."});
   CARDS.push({"id": "drowzyflowers", "name": "Drowzy Flowers", "school": "nature", "cost": 4, "target": "enemy", "kind": "drowzyflowers", "accuracy": 1, "icon": "❀", "rarity": "RARE", "duration": 3900, "hit": 0.77, "short": "100% ACCURACY", "description": "Pollen puts one enemy to sleep for up to 3 rounds. Wake chance rises from 20% to 30% to 40%. Wakes automatically on the fourth round."});
   CARDS.push({"id":"stormlizard","name":"Storm Lizard","school":"lightning","cost":7,"target":"enemy","kind":"damage","damage":850,"accuracy":0.8,"icon":"ϟ","rarity":"EPIC","duration":5100,"hit":0.78,"short":"80% ACCURACY","description":"A skybolt summons a storm lizard. It roars, pivots, and electrocutes one enemy with a tail swipe for 850 base Lightning damage."});
   CARDS.push({id:"volcaniceruption",name:"Volcanic Eruption",school:"fire",cost:7,target:"all_enemies",kind:"volcaniceruption",
     damage:430,burnChance:.30,burnDamage:100,burnTurns:5,accuracy:1,icon:"♨",rarity:"EPIC",duration:4860,hit:.6,
     short:"100 / 80 / 60 / 40%",description:"Lava strikes enemies in random order. Hit chances: 100%, 80%, 60%, 40%. Each hit deals 430 damage with a 30% chance of Extreme Burn (100 per round for 5 rounds)."});
-  CARDS.push({id:"frozentouch",name:"Frozen Touch",school:"ice",cost:4,target:"enemy",kind:"frozentouch",
+  CARDS.push({id:"frozentouch",name:"Frozen Touch",school:"ice",cost:3,target:"enemy",kind:"frozentouch",
     freezeBonus:.25,accuracy:1,icon:"❄",rarity:"EPIC",duration:1850,hit:.60,short:"100% ACCURACY",
     description:"Mark an enemy. The next damaging Ice spell that hits them gains 25 percentage points of Freeze chance, added to any existing chance."});
   CARDS.push({id:"wynzor",name:"Wynzor",school:"wind",cost:8,target:"enemy",kind:"damage",
@@ -159,7 +159,7 @@
     {"id":"windblast","name":"Wind Blast","school":"wind","cost":1,"accuracy":0.95,"damage":70,"target":"enemy","kind":"damage","starterBlast":true,"duration":1420,"hit":0.78,"description":"A quick Wind blast deals 70 base damage to one enemy."},
     {"id":"windrazor","name":"Wind Razor","school":"wind","cost":7,"accuracy":0.85,"damage":680,"target":"enemy","kind":"damage","duration":3960,"hit":3370/3960,"description":"A wind sorcerer hurls a ringed orb of wind at one enemy for 680 base damage. Refunds 1 mana on a critical hit (maximum damage roll)."}
   );
-  CARDS.push({id:"waterprison",name:"Water Prison",school:"water",cost:5,target:"enemy",
+  CARDS.push({id:"waterprison",name:"Water Prison",school:"water",cost:4,target:"enemy",
     kind:"waterprison",accuracy:1,icon:"≈",rarity:"RARE",duration:1550,hit:.72,
     water_prisonDamage:150,water_prisonTurns:3,
     description:"Trap one enemy in a rectangular prison of water. They take 150 Water damage at the start of each of the next 3 turns."});
@@ -201,7 +201,7 @@
   CARDS.push({id:"claritystrike",name:"Clarity Strike",school:"lightning",cost:3,target:"ally",
     kind:"claritystrike",accuracy:.80,icon:"ϟ",rarity:"RARE",duration:1800,hit:.54,
     description:"Destroy one random negative rune on yourself or an ally. The target gains 1 mana, even if they have no negative rune."});
-  CARDS.push({id:"cursedhold",name:"Cursed Hold",school:"dark",cost:6,target:"ally",selfOnly:true,
+  CARDS.push({id:"cursedhold",name:"Cursed Hold",school:"dark",cost:4,target:"ally",selfOnly:true,
     kind:"cursedhold",accuracy:.80,icon:"☠",rarity:"RARE",duration:1950,hit:.66,holdRounds:3,
     description:"Bind a negative rune to yourself for 3 rounds, including this round. If a foe defeats you, the rune retaliates against them for twice the damage of the finishing hit."});
   CARDS.push({id:"reflectiveice",name:"Reflective Ice",school:"ice",cost:4,target:"ally",
@@ -235,8 +235,8 @@
     kind:"lifevine",share:.30,rounds:3,accuracy:1,icon:"❧",rarity:"RARE",duration:3100,hit:.68,
     description:"Link yourself to another ally for 3 rounds, including this round. When either wizard regains HP, the other receives 30% of the HP actually restored."});
   CARDS.push({id:"blooddebt",name:"Blood Debt",school:"dark",cost:4,target:"enemy",
-    kind:"blooddebt",damage:250,steal:.50,stealCap:200,accuracy:.85,icon:"☠",rarity:"RARE",duration:2750,hit:.68,
-    description:"Deal 250 base damage and mark the target through the end of the next round. Divert half of their next HP recovery to yourself, up to 200 HP, then consume the mark."});
+    kind:"blooddebt",damage:300,steal:.50,stealCap:200,accuracy:.85,icon:"☠",rarity:"RARE",duration:2750,hit:.68,
+    description:"Deal 300 base damage and mark the target through the end of the next round. Divert half of their next HP recovery to yourself, up to 200 HP, then consume the mark."});
   CARDS.push({id:"coldstorage",name:"Cold Storage",school:"ice",cost:3,target:"ally",
     kind:"coldstorage",bankedMana:2,bankedHeal:150,accuracy:1,icon:"❄",rarity:"RARE",duration:2250,hit:.72,
     description:"Bank 2 mana and 150 HP in an ice crystal for yourself or an ally. It appears as a debuff rune and cracks open at the start of the next round."});
@@ -244,8 +244,8 @@
     kind:"glacierlance",damage:390,frostBonus:120,accuracy:.85,icon:"❄",rarity:"RARE",duration:2350,hit:.73,
     description:"A faceted ice spear forms at the center of the arena and pierces one enemy for 390 base damage. Add 120 base damage against Frostbite. Frostbite remains active."});
   CARDS.push({id:"ripcurrent",name:"Rip Current",school:"water",cost:4,target:"enemy",
-    kind:"ripcurrent",damage:250,returnHeal:180,accuracy:.90,icon:"≈",rarity:"RARE",duration:3300,hit:.52,healAt:.85,
-    description:"A low wave hits one enemy for 250 base damage, then returns to heal the living teammate with the lowest current HP for up to 180 base HP, including yourself."});
+    kind:"ripcurrent",damage:220,returnHeal:180,accuracy:.90,icon:"≈",rarity:"RARE",duration:3300,hit:.52,healAt:.85,
+    description:"A low wave hits one enemy for 220 base damage, then returns to heal the living teammate with the lowest current HP for up to 180 base HP, including yourself."});
   CARDS.push({id:"pressuredrop",name:"Pressure Drop",school:"wind",cost:4,target:"enemy",
     kind:"pressuredrop",damage:310,spellDamageReduction:.25,accuracy:.90,icon:"≋",rarity:"RARE",duration:1750,hit:.66,
     description:"Compress air around one enemy and implode for 310 base damage. Applies Decay of Strength, reducing all hits of their next damaging spell by 25%."});
@@ -254,10 +254,10 @@
   CARDS.push({"id":"faultlinebulwark","name":"Faultline Bulwark","school":"earth","cost":4,"target":"ally","kind":"faultlinebulwark","shieldHp":400,"retaliation":150,"accuracy":1,"icon":"◆","rarity":"RARE","duration":1950,"hit":0.75,"description":"Priority 1. Raise a persistent 400 HP wall that absorbs incoming direct spell damage until destroyed. Excess damage reaches the next protection layer. When it breaks, shards deal 150 damage to the attacker."});
   CARDS.push({"id":"livewire","name":"Live Wire","school":"lightning","cost":2,"target":"ally","kind":"livewire","boost":0.25,"accuracy":1,"icon":"ϟ","rarity":"RARE","duration":1850,"hit":0.73,"description":"Charge yourself or one ally. Every hit of their next successful damaging Lightning spell deals 25% more damage. Misses leave the charge ready."});
   // Approved Water spells: available to progression, CPU and online decks.
-  CARDS.push({id:"hydrocannon",name:"Hydro Cannon",school:"water",cost:4,target:"enemy",kind:"damage",damage:460,accuracy:.85,icon:"♆",rarity:"RARE",duration:4800,hit:.62,description:"An armored sea turtle emerges in a surge of water, charges both coral-stone cannons and fires two separate water blasts at one enemy for a combined 460 base Water damage."});
+  CARDS.push({id:"hydrocannon",name:"Hydro Cannon",school:"water",cost:3,target:"enemy",kind:"damage",damage:360,accuracy:.85,icon:"♆",rarity:"RARE",duration:4800,hit:.62,description:"An armored sea turtle emerges in a surge of water, charges both coral-stone cannons and fires two separate water blasts at one enemy for a combined 360 base Water damage."});
   CARDS.push({id:"fountainofyouth",name:"Fountain of Youth",school:"water",cost:4,target:"ally",kind:"fountainofyouth",healFraction:.25,rounds:3,accuracy:.90,icon:"♆",rarity:"RARE",duration:4800,hit:.70,description:"Bless yourself or an ally with a Water rune. At the start of each of the next 3 rounds, restore 25% of their missing HP. Reapplication refreshes the duration; cannot revive."});
-  CARDS.push({id:"hydroserpent",name:"Hydro Serpent",school:"water",cost:6,target:"all_enemies",kind:"hydroserpent",damage:430,accuracy:.85,icon:"♆",rarity:"EPIC",duration:4800,hit:.72,description:"A massive water serpent rises from a whirlpool, charges a water blast and launches it into the sky above the enemy team. Fires one water blast into the sky per living enemy, then showers every enemy with sharp rain pellets for 430 base Water damage plus 75 per additional blast."});
-  CARDS.push({id:"undertow",name:"Undertow",school:"water",cost:4,target:"enemy",kind:"undertow",damage:300,manaTax:2,accuracy:.85,icon:"♆",rarity:"RARE",duration:3400,hit:.625,description:"Two giant water hands rise from a whirlpool and pull one enemy downward for 300 base Water damage. Applies a non-stacking Undertow rune: the next successful spell costs 2 additional mana. Passes, misses and unaffordable spells preserve it."});
+  CARDS.push({id:"hydroserpent",name:"Hydro Serpent",school:"water",cost:6,target:"all_enemies",kind:"hydroserpent",damage:400,accuracy:.85,icon:"♆",rarity:"EPIC",duration:4800,hit:.72,description:"A massive water serpent rises from a whirlpool, charges a water blast and launches it into the sky above the enemy team. Fires one water blast into the sky per living enemy, then showers every enemy with sharp rain pellets for 400 base Water damage plus 40 per additional blast.",extraEnemyDamage:40});
+  CARDS.push({id:"undertow",name:"Undertow",school:"water",cost:4,target:"enemy",kind:"undertow",damage:280,manaTax:2,accuracy:.85,icon:"♆",rarity:"RARE",duration:3400,hit:.625,description:"Two giant water hands rise from a whirlpool and pull one enemy downward for 280 base Water damage. Applies a non-stacking Undertow rune: the next successful spell costs 2 additional mana. Passes, misses and unaffordable spells preserve it."});
   CARDS.push({id:"tidalexchange",name:"Tidal Exchange",school:"water",cost:3,target:"ally",kind:"tidalexchange",manaRestore:4,accuracy:.90,icon:"♆",rarity:"RARE",duration:3500,hit:.72,description:"A crystalline manta ray rises from a whirlpool and channels spiraling water into yourself or a living ally, restoring up to 4 mana without exceeding their maximum."});
   for(const card of CARDS)if(['static','soul','freezing','scorpion','bloom','gunpowderkiss','thornwrap','blizzard','penguins','frosty','jack','dragon','arrows','grillmaster','reaper','turbulence'].includes(card.id)){
     card.description=card.description.replace(/Reapplying refreshes[^.]*\.|Refreshes[^.]*\./g,'');
@@ -272,7 +272,7 @@
   // Ice previews remain test-only; approved Fire, Lightning, Earth and Nature spells join the normal catalog.
   const TEST_SHATTERPOINT={id:"shatterpoint",name:"Shatterpoint",school:"ice",cost:3,target:"enemy",kind:"damage",damage:320,frostChance:.35,frostDamage:50,frostTurns:3,accuracy:.90,icon:"❄",rarity:"RARE",duration:2600,hit:.64,description:"A massive crystalline ice warhammer slams down and shatters for 320 base Ice damage. On an unblocked hit, has a 35% chance to replace a target's positive debuff rune with a Frostbite rune (50 damage per round for 3 rounds). If the target has no positive runes, Frostbite chance is 0%."};
   const TEST_PERMAFROST={id:"permafrost",name:"Permafrost",school:"ice",cost:5,target:"team",kind:"permafrost",accuracy:.85,icon:"❄",rarity:"EPIC",duration:3300,hit:.75,fieldRounds:5,fieldBoost:.10,frostChanceBoost:.15,frostExtraTurns:2,description:"Environmental rune for 5 rounds. Both teams gain +10% Ice spell damage and +15 percentage points to existing normal and Extreme Frostbite chances. Normal Frostbite applied during the field lasts 5 rounds instead of 3; Extreme Frostbite duration is unchanged."};
-  const TEST_MAMMOTH={id:"mammothiceshard",name:"Mammoth Ice Shard",school:"ice",cost:6,target:"enemy",kind:"damage",damage:630,frostChance:.25,frostDamage:50,frostTurns:3,accuracy:.85,icon:"❄",rarity:"EPIC",duration:2400,hit:.60,description:"A massive ice-armored mammoth emerges, lowers its tusks and charges one enemy for 630 base Ice damage, with a 25% chance to inflict Frostbite for 50 damage per round for 3 rounds."};
+  const TEST_MAMMOTH={id:"mammothiceshard",name:"Mammoth Charge",school:"ice",cost:7,target:"enemy",kind:"damage",damage:740,frostChance:.25,frostDamage:50,frostTurns:3,accuracy:.85,icon:"❄",rarity:"EPIC",duration:2400,hit:.60,description:"A massive ice-armored mammoth emerges, lowers its tusks and charges one enemy for 740 base Ice damage, with a 25% chance to inflict Frostbite for 50 damage per round for 3 rounds."};
   const TEST_HELLHOUND={id:"hellhound",name:"Hellhound",school:"fire",cost:6,target:"enemy",kind:"hellhound",damage:420,burnChance:.30,burnDamage:50,burnTurns:3,accuracy:.85,icon:"♨",rarity:"EPIC",duration:6400,hit:.55,description:"Three-headed Hellhound breathes fire simultaneously at the selected enemy and the immediately adjacent living enemies for 420 base damage each, with an independent 30% chance to Burn each hit target for 50 damage per round for 3 rounds. Missing or defeated neighbors are skipped."};
   const TEST_INFERNO_TITAN={id:"infernotitan",name:"Inferno Titan",school:"fire",cost:8,target:"enemy",kind:"infernotitan",damage:850,burnChance:.30,burnDamage:100,burnTurns:5,accuracy:.80,icon:"♨",rarity:"LEGENDARY",duration:5400,hit:.61,description:"A molten knight rises, grips his straight lava blade with both hands and drives it point-first into the ground. A traveling fissure erupts beneath the selected enemy for 850 base damage, with a 30% chance of Extreme Burn (100 damage each round for 5 rounds)."};
   const TEST_RING_OF_FIRE={id:"ringoffire",name:"Ring of Fire",school:"fire",cost:3,target:"enemy",kind:"ringoffire",accuracy:.90,icon:"♨",rarity:"RARE",duration:3200,hit:.55,rounds:3,description:"Attach a negative Fire rune for 3 rounds. Every time the enemy actually recovers HP, they take 100 damage."};
@@ -339,11 +339,11 @@
     tectoniccrush:"760 Earth damage. 25% Boulder Weight chance (−30 accuracy, 3 turns).",
     tidalexchange:"Restore up to 4 mana to yourself or an ally.",
     undertow:"Next successful spell costs 2 extra mana. Does not stack.",
-    hydroserpent:"430 base Water damage to each enemy, +75 for each additional living enemy.",
+    hydroserpent:"400 base Water damage to each enemy, +40 for each additional living enemy.",
     fountainofyouth:"3 rounds: restore 25% of missing HP at each round start.",
-    hydrocannon:"Twin water cannons deal 460 base Water damage.",
+    hydrocannon:"Twin water cannons deal 360 base Water damage.",
     quicksilver:"380 Earth damage. +50% damage to HP-based barriers.",
-    mammothiceshard:"630 base Ice damage. 25% Frostbite: 50 × 3 rounds.",
+    mammothiceshard:"740 base Ice damage. 25% Frostbite: 50 × 3 rounds.",
     giantarmadillo:"280 Earth damage to one enemy.",
     thundergoddrums:"450 damage per living enemy. One alternating drum strike each.",
     magneticpulse:"Destroys one random beneficial rune on an unblocked hit.",
@@ -383,7 +383,7 @@
     thornwrap:"150 per spell attempt and −15 accuracy for 3 rounds.",
     zeus:"200 adjacent chain damage. 20% stun per target. Recharge 1 round on success.",gunpowderkiss:"Fire hits ignite 150 extra damage, up to 3 times.",
     flowstate:"+1 mana per round for the next 3 gains.",windfist:"Ten hits of 50.",
-    jack:"Fear: 30% skip chance each round for 3 rounds.",croc:"10% chance to Fear, skipping the target’s action if they haven’t acted this round.",
+    jack:"Fear: 30% skip chance each round for 3 rounds.",shark:"20% chance to Fear, skipping the target’s pending action this round.",croc:"20% chance to Fear, skipping the target’s action if they haven’t acted this round.",
     electricalcharge:"+1 mana per Lightning cast received for 3 rounds.",grillmaster:"20% burn: 50 × 3 rounds.",
     heizmann:"20% freeze chance. If unfrozen, 350 extra damage.",boulderweight:"−30 accuracy points for 3 turns.",
     acidair:"Extreme Poison: 100 × 5 rounds.",decaystrength:"Next damaging spell taken deals 20% more.",
@@ -1702,7 +1702,7 @@
         }else if(card.damage||towerControl(card)){
           const victims=target?[target]:opponents;
           score=victims.reduce((sum,victim)=>{
-            const damage=((card.damage||0)+(card.kind==="hydroserpent"?75*Math.max(0,opponents.length-1):0))*Builds.multiplier(u,card.school)*(u.towerDamageScale??1);
+            const damage=((card.damage||0)+(card.kind==="hydroserpent"?card.extraEnemyDamage*Math.max(0,opponents.length-1):0))*Builds.multiplier(u,card.school)*(u.towerDamageScale??1);
             return sum+Math.min(victim.hp,damage)*(card.accuracy||1)+(damage>=victim.hp?180:0)+
               (towerControl(card)?(role==="Controller"?320:120):0);
           },0);
@@ -2961,7 +2961,7 @@
     if(healed.length)(state.rodBursts??=[]).push({source:{x:target.x,y:target.y},targets:healed,age:0});
   }
   function attemptUndeadFear(source,target,card,roll=Math.random()){
-    if(!["undead","croc","soulghoul"].includes(card?.id)||!source||!target||target.hp<=0||source.team===target.team||roll>=card.fearChance||state.phase!=="resolving")return false;
+    if(!["undead","croc","shark","soulghoul"].includes(card?.id)||!source||!target||target.hp<=0||source.team===target.team||roll>=card.fearChance||state.phase!=="resolving")return false;
     if(!(state.sequence||[]).slice(state.queueAt).some(a=>a.casterId===target.id))return false;
     if(!canReceiveDebuff(target,"fear_turn"))return false;
     addStatus(target,"fear_turn","☠",1,card.school);target.statuses.find(st=>st.kind==="fear_turn").round=state.round;
@@ -4607,7 +4607,7 @@
       clearEnvironment();
     }else if(card.kind==="hydroserpent"||card.kind==="whale"){
       const enemies=alive(1-c.team);
-      const base=card.damage+(card.kind==="hydroserpent"?75*Math.max(0,(anim.hydroTargets?.length??enemies.length)-1):0);
+      const base=card.damage+(card.kind==="hydroserpent"?card.extraEnemyDamage*Math.max(0,(anim.hydroTargets?.length??enemies.length)-1):0);
       for(const enemy of enemies)damage(c,enemy,base,card,anim);
     }else if(card.kind==="earthquake"){
       clearEnvironment();
@@ -4667,7 +4667,7 @@
           flash(c,"CRIT · +1 MANA","#b9ffe7");
           recordBattleEvent(c.name+" refunds 1 mana from a critical Wind Razor.");
         }
-        if(anim.runeResult==="success"&&card.id==="undead"&&!preventsHitEffects(anim,t))
+        if(anim.runeResult==="success"&&["undead","shark"].includes(card.id)&&!preventsHitEffects(anim,t))
           attemptUndeadFear(c,t,card,anim.fearRoll??Math.random());
         // The independent stun roll happens ONLY after a successful
         // lightning rune and beam impact against a surviving target.
@@ -4922,7 +4922,7 @@
     ui.chosenSpell.textContent=card?card.name.toUpperCase():"CHOOSE YOUR SPELL";
     const allEnemies=card?.target==="all_enemies",allAllies=card?.target==="team";
     ui.chosenTarget.textContent=card?.kind==="eyeofthestorm"?"Clear field · Team +10 accuracy points · 35% Turbulence each":card?.kind==="hightide"?(state.environment?"Entire arena · Clears the environmental rune":"Fails without an active environmental rune"):card?.fieldRounds?"Both teams · Environmental rune":choosesRune(card)?(target?"Choose a negative rune on "+target.name:"Select an ally with a negative rune"):card?.kind==="claritystrike"?(target?target.name+" · Random negative rune · +1 mana":"Select yourself or an ally"):allAllies?(card.id==="aromatherapy"?"All living allies · 100 base HP over 3 rounds":"All living allies · 200 HP × 3 turns each"):allEnemies?
-      (card.kind==="volcaniceruption"?"Random enemy order · 100 / 80 / 60 / 40% to hit":card.kind==="darksorcerer"?"All living enemies · 570 each · 20% Curse":card.kind==="sticksandstones"?"All living enemies · "+card.damage+" each · 15% Decay of Strength":card.id==="whale"?"All living enemies · 320 each":card.id==="earthquake"?"All living enemies · 300 each · clears the environmental rune":card.id==="flamingflamingo"?"All living enemies · 280 each · 20% Burn chance each":card.id==="arrows"?"All living enemies · 150 each · 20% burn chance":"All living enemies · next spell +10 accuracy points"):
+      (card.kind==="volcaniceruption"?"Random enemy order · 100 / 80 / 60 / 40% to hit":card.kind==="darksorcerer"?"All living enemies · "+card.damage+" each · 20% Curse":card.kind==="sticksandstones"?"All living enemies · "+card.damage+" each · 15% Decay of Strength":card.id==="whale"?"All living enemies · 320 each":card.id==="earthquake"?"All living enemies · 300 each · clears the environmental rune":card.id==="flamingflamingo"?"All living enemies · "+card.damage+" each · 20% Burn chance each":card.id==="arrows"?"All living enemies · 150 each · 20% burn chance":"All living enemies · next spell +10 accuracy points"):
       target?"Target: "+target.name:
       !card?"Tap a card to select":
       "Tap "+(card.target==="ally"?"an ally":"an enemy")+" on the battlefield";

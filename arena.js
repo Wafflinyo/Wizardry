@@ -306,13 +306,15 @@
   const TEST_GALE_GRIFFIN={id:"galegriffin",name:"Gale Griffin",school:"wind",cost:6,target:"enemy",kind:"galegriffin",damage:620,turbulenceChance:.25,accuracy:.85,icon:"≋",rarity:"TEST",testOnly:true,duration:4600,hit:.604,description:"A griffin materializes at the center of the arena and unleashes a powerful gust from between its wings at one enemy for 620 base damage. The surviving damaged target has a 25% chance to receive Turbulence (−50 accuracy points on their next spell)."};
   const TEST_ABYSSAL_DEVOURER={id:"abyssaldevourer",name:"Abyssal Devourer",school:"dark",cost:6,target:"enemy",kind:"damage",damage:580,runeBonus:80,accuracy:.80,icon:"☠",rarity:"TEST",testOnly:true,duration:4800,hit:.66,description:"Summon an abyssal beast to strike one enemy for 580 base Dark damage plus 80 per negative rune on that enemy at impact, up to 900 base damage. Does not remove runes."};
   const TEST_SOUL_EXCHANGE={id:"soulexchange",name:"Soul Exchange",school:"dark",cost:0,target:"ally",selfOnly:true,kind:"soulexchange",hpCost:350,manaRestore:5,accuracy:1,icon:"☠",rarity:"TEST",testOnly:true,duration:4800,hit:.73,description:"Sacrifice exactly 350 HP to restore up to 5 mana to yourself. Requires more than 350 current HP; cannot defeat the caster. HP cost bypasses shields and mastery."};
+  const TEST_GRAVEKEEPER={id:"gravekeeper",name:"Gravekeeper",school:"dark",cost:5,target:"enemy",kind:"gravekeeper",damage:420,accuracy:.85,markRounds:3,markHeal:250,icon:"☠",rarity:"TEST",testOnly:true,duration:4100,hit:.68,description:"Deals 420 base Dark damage to one enemy. Places Grave Mark on a surviving target for 3 rounds. If defeated while marked, all living allies of the caster recover 250 HP each."};
   const TEST_SHADOW_PUPPETEER={id:"shadowpuppeteer",name:"Shadow Puppeteer",school:"dark",cost:5,target:"enemy",kind:"shadowpuppeteer",damage:460,accuracy:.80,curseRate:.25,curseCap:300,curseRounds:3,icon:"☠",rarity:"TEST",testOnly:true,duration:3800,hit:.62,description:"Deals 460 base Dark damage to one enemy and applies Puppet Curse for 3 rounds. The next successful damaging cast causes the marked wizard to suffer 25% of its total HP damage dealt, up to 300 HP, then consumes the rune."};
   const TEST_PHANTOM_CAVALRY={id:"phantomcavalry",name:"Phantom Cavalry",school:"dark",cost:6,target:"enemy",kind:"phantomcavalry",damage:380,scourgeChance:.25,accuracy:.85,icon:"☠",rarity:"TEST",testOnly:true,duration:3200,hit:.48,description:"Summon one phantom rider for the selected enemy and each immediate living neighbor (up to three enemies). Each rider deals 380 base Dark damage with an independent 25% chance to apply Mana Scourge, blocking the next round-end mana gain."};
-  const TEST_ONLY_CARDS=[TEST_SHADOW_PUPPETEER,TEST_PHANTOM_CAVALRY,TEST_ABYSSAL_DEVOURER,TEST_SOUL_EXCHANGE,...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM,TEST_VACUUM_BURST,TEST_GALE_GRIFFIN];
-  function testSpellArt(card){return card.id==="shadowpuppeteer"?window.ShadowPuppeteer:card.id==="phantomcavalry"?window.PhantomCavalry:card.id==="soulexchange"?window.SoulExchange:card.id==="abyssaldevourer"?window.AbyssalDevourer:card.id==="galegriffin"?window.GaleGriffin:card.id==="vacuumburst"?window.VacuumBurst:card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
+  const TEST_ONLY_CARDS=[TEST_GRAVEKEEPER,TEST_SHADOW_PUPPETEER,TEST_PHANTOM_CAVALRY,TEST_ABYSSAL_DEVOURER,TEST_SOUL_EXCHANGE,...ICE_TEST_CARDS,TEST_SKY_SERPENT,TEST_TAILWIND,TEST_EYE_STORM,TEST_VACUUM_BURST,TEST_GALE_GRIFFIN];
+  function testSpellArt(card){return card.id==="gravekeeper"?window.Gravekeeper:card.id==="shadowpuppeteer"?window.ShadowPuppeteer:card.id==="phantomcavalry"?window.PhantomCavalry:card.id==="soulexchange"?window.SoulExchange:card.id==="abyssaldevourer"?window.AbyssalDevourer:card.id==="galegriffin"?window.GaleGriffin:card.id==="vacuumburst"?window.VacuumBurst:card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
   const HELLHOUND_WINDOWS=[[.42,.70],[.42,.70],[.42,.70]];
   const BY_ID=Object.fromEntries([...CARDS,...TEST_ONLY_CARDS].map(x=>[x.id,x]));
   const CARD_EFFECTS={
+    gravekeeper:"420 damage; Grave Mark (3 rounds): on marked enemy defeat, all living allies of the caster recover 250 HP.",
     shadowpuppeteer:"460 damage; Puppet Curse (3 rounds): next successful damaging spell returns 25% of total HP damage dealt, capped at 300 HP.",
     phantomcavalry:"380 damage each to the selected enemy and immediate living neighbors (max 3); 25% Mana Scourge per damaging hit.",
     soulexchange:"Sacrifice 350 HP to restore 5 mana (up to max mana). Requires more than 350 HP.",
@@ -431,7 +433,7 @@
   const MAX_HAND_SIZE=5;
   // Feature the current release in human opening hands when the grimoire includes it.
   // Move the most recently updated spells here first for immediate testing.
-  const RECENTLY_UPDATED_CARDS=["shadowpuppeteer","phantomcavalry","soulexchange","abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","permafrost","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","sentinelfissure","quicksilver","crystalcavern","petrify","faultlinebulwark","giantarmadillo","stampede","thundergoddrums","crabgiant","octo","guardianroots"];
+  const RECENTLY_UPDATED_CARDS=["gravekeeper","shadowpuppeteer","phantomcavalry","soulexchange","abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","permafrost","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","sentinelfissure","quicksilver","crystalcavern","petrify","faultlinebulwark","giantarmadillo","stampede","thundergoddrums","crabgiant","octo","guardianroots"];
   const TEST_CARD_ORDER=[...new Set([...RECENTLY_UPDATED_CARDS,"guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound",...CARDS.map(card=>card.id).reverse()])];
   const FEATURED_TEST_CARDS=TEST_CARD_ORDER.filter(id=>RECENTLY_UPDATED_CARDS.includes(id)||id==="livewire"||id==="faultlinebulwark"||id==="razorang"||id==="chainedjavelin"||id==="pressuredrop"||id==="ripcurrent"||id==="glacierlance"||id==="coldstorage"||id==="blooddebt"||id==="lifevine"||id==="briarremedy"||id==="flashover"||id==="soulghoul"||id==="sandwarrior"||BY_ID[id].starterBlast);
   function shuffleDeck(cards){
@@ -2649,12 +2651,12 @@
   const MAX_RUNES=4;
   const DEBUFF_SPELLS=new Set(['undertow','ringoffire','waterprison','lightningrod','drowzyflowers','crystalicemirrors','frozentouch','quicksand','manascourge','gunpowder','decaystrength','acidair','boulderweight','thornwrap','electricalcharge','freezing','souldrain','turbulence','static','trap']);
   const ENVIRONMENT_RUNE="environment_rune";
-  const DEBUFFS=new Set(["puppet_curse","undertow","thunder_mine","ring_of_fire","recharge","pressure_drop","cold_storage","blood_debt",ENVIRONMENT_RUNE,"cursed_hold","aromatherapy",'water_prison','lightning_rod','sleep','curse','crystal_ice_mirrors','frozen_touch','quick_sand','mana_scourge','soulless','decay_mark','boulder_weight','burn','poison','frostbite','fear','fear_turn','fissure_disable','stun','frozen','freezing_temps','thorny_wrap','gunpowder_coat','decaying_strength','soul_drain','healing_seed','turbulence','static_shock','electrical_charge','raging_waters','trap']);
+  const DEBUFFS=new Set(["grave_mark","puppet_curse","undertow","thunder_mine","ring_of_fire","recharge","pressure_drop","cold_storage","blood_debt",ENVIRONMENT_RUNE,"cursed_hold","aromatherapy",'water_prison','lightning_rod','sleep','curse','crystal_ice_mirrors','frozen_touch','quick_sand','mana_scourge','soulless','decay_mark','boulder_weight','burn','poison','frostbite','fear','fear_turn','fissure_disable','stun','frozen','freezing_temps','thorny_wrap','gunpowder_coat','decaying_strength','soul_drain','healing_seed','turbulence','static_shock','electrical_charge','raging_waters','trap']);
   const BENEFICIAL_RUNES=new Set(["winters_embrace","fountain_youth","petrify","guardian_roots","photosynthesis","lifevine","healing_aura","calming_waters","flow_state","raging_waters",
     "electrical_charge","tidal_echo","tailwind","blazing_rage","growth","live_wire","reflective_ice","wind_dome","bubble_shield","sand_warrior","faultline_bulwark","solidity","shield","blade"]);
   // Count actual harmful personal runes only, not environmental fields,
   // protection, beneficial effects or self-sacrifice/retaliation buffs.
-  const ABYSSAL_NEGATIVE_RUNES=new Set(["puppet_curse","undertow","thunder_mine","ring_of_fire","pressure_drop","blood_debt","water_prison","sleep","curse","frozen_touch","quick_sand","mana_scourge","soulless","decay_mark","boulder_weight","burn","poison","frostbite","fear","fear_turn","fissure_disable","stun","frozen","freezing_temps","thorny_wrap","gunpowder_coat","decaying_strength","soul_drain","turbulence","static_shock","trap"]);
+  const ABYSSAL_NEGATIVE_RUNES=new Set(["grave_mark","puppet_curse","undertow","thunder_mine","ring_of_fire","pressure_drop","blood_debt","water_prison","sleep","curse","frozen_touch","quick_sand","mana_scourge","soulless","decay_mark","boulder_weight","burn","poison","frostbite","fear","fear_turn","fissure_disable","stun","frozen","freezing_temps","thorny_wrap","gunpowder_coat","decaying_strength","soul_drain","turbulence","static_shock","trap"]);
   function abyssalDevourerBase(card,target){
     const count=Math.min(4,(target?.statuses||[]).filter(st=>ABYSSAL_NEGATIVE_RUNES.has(st.kind)&&!BENEFICIAL_RUNES.has(st.kind)).length);
     return card.damage+count*card.runeBonus;
@@ -2745,7 +2747,8 @@
     if(target.hp<=0){consumeStatus(target,"aromatherapy");consumeStatus(target,"reflective_ice");consumeStatus(target,"sand_warrior");consumeStatus(target,"faultline_bulwark");consumeStatus(target,"lifevine");}
     if(target.hp<=0&&state.environment?.ownerId===target.id)consumeStatus(target,ENVIRONMENT_RUNE);
     trackDamage(source,target,lost);
-    if(lost>0&&target.hp<=0)retaliateWithCursedHold(source,target,amount);
+    if(lost>0&&target.hp<=0){retaliateWithCursedHold(source,target,amount);if(target.statuses?.some(st=>st.kind==="grave_mark"))triggerGraveMark(target);}
+
     return lost;
   }
   function healingSuppressed(school){
@@ -4135,6 +4138,27 @@
     recordBattleEvent("Soul Exchange restores "+gained+" mana to "+c.name+".");
     return true;
   }
+  function applyGraveMark(source,target,card,anim){
+    if(!target?.hp||source.team===target.team||preventsHitEffects(anim,target)||!canReceiveDebuff(target,"grave_mark"))return false;
+    if(addStatus(target,"grave_mark",null,card.markHeal,card.school)===false)return false;
+    Object.assign(target.statuses.find(st=>st.kind==="grave_mark"),{sourceId:source.id,sourceTeam:source.team,expiresRound:state.round+card.markRounds});
+    flash(target,"GRAVE MARK · 3 ROUNDS","#c5a2ff");
+    recordBattleEvent(target.name+" receives Grave Mark.");
+    return true;
+  }
+  function triggerGraveMark(target){
+    if(!target||target.hp>0)return false;
+    const mark=consumeStatus(target,"grave_mark");
+    if(!mark||state.round>=mark.expiresRound||mark.sourceTeam===target.team)return false;
+    const source=getUnit(mark.sourceId);
+    if(mark.sourceTeam!==0&&mark.sourceTeam!==1)return false;
+    recordBattleEvent(target.name+"'s Grave Mark releases healing to the opposing team.");
+    for(const ally of alive(mark.sourceTeam)){
+      const healed=restoreHp(source,ally,mark.value);
+      if(healed>0)flash(ally,"+"+healed+" HP · GRAVE MARK","#d5a4fa");
+    }
+    return true;
+  }
   function applyPuppetCurse(source,target,card,anim){
     if(!target?.hp||source.team===target.team||preventsHitEffects(anim,target)||!canReceiveDebuff(target,"puppet_curse"))return false;
     if(addStatus(target,"puppet_curse",null,card.curseRate,card.school)===false)return false;
@@ -4169,7 +4193,9 @@
     if(anim.runeResult==="failed"||(towerHealing.has(card.kind)&&healingSuppressed(card.school)))return;
     if(card.testOnly&&state.mode!=="tester")return;
     if(card.kind==="static"&&t?.team!==c.team)gainElectricalChargeMana(t,card,anim);
-    if(card.kind==="shadowpuppeteer"){
+    if(card.kind==="gravekeeper"){
+      if(t?.hp&&t.team!==c.team){damage(c,t,card.damage,card,anim);applyGraveMark(c,t,card,anim);}
+    }else if(card.kind==="shadowpuppeteer"){
       if(t?.hp&&t.team!==c.team){damage(c,t,card.damage,card,anim);applyPuppetCurse(c,t,card,anim);}
     }else if(card.kind==="soulexchange"){
       if(t===c)applySoulExchange(anim,c);
@@ -4750,6 +4776,8 @@
     state.round++;
     for(const unit of state.units){const ring=unit.statuses.find(st=>st.kind==="ring_of_fire");if(ring&&(unit.hp<=0||state.round>=ring.expiresRound))consumeStatus(unit,"ring_of_fire");}
     for(const unit of state.units){
+      const grave=unit.statuses.find(st=>st.kind==="grave_mark");
+      if(grave&&(unit.hp<=0||state.round>=grave.expiresRound))consumeStatus(unit,"grave_mark");
       const puppet=unit.statuses.find(st=>st.kind==="puppet_curse");
       if(puppet&&(unit.hp<=0||state.round>=puppet.expiresRound))consumeStatus(unit,"puppet_curse");
       const mark=unit.statuses.find(st=>st.kind==="blood_debt");
@@ -5785,6 +5813,7 @@
       case "pressure_drop":return {title:"Decay of Strength · Outgoing damage",detail:"All hits of this wizard’s next damaging spell deal 25% less damage. Lasts until used or cleansed."};
       case "cold_storage":return {title:"Cold Storage · Banked resources",detail:"The crystal breaks at the start of round "+st.releaseRound+" and releases up to 2 mana and 150 HP."};
       case "ring_of_fire":return {title:"Ring of Fire · Fire debuff",detail:"100 damage whenever HP is actually restored. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
+      case "grave_mark":return {title:"Grave Mark · Dark debuff",detail:"On defeat, all living allies of the applying caster recover 250 HP each. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
       case "puppet_curse":return {title:"Puppet Curse · Dark debuff",detail:"Next successful damaging spell returns 25% of total HP damage dealt (max 300 HP), then consumes this rune. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
       case "blood_debt":return {title:"Blood Debt · Healing theft",detail:"The next HP recovery sends half to "+(getUnit(st.creditorId)?.name||"the caster")+", up to 200 HP. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
       case "lifevine":return {title:"Lifevine · Linked healing",detail:"Linked to "+(getUnit(st.partnerId)?.name||"an ally")+". Shares 30% of HP actually restored. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
@@ -5902,7 +5931,7 @@
   const statusSchools={
     quick_sand:"earth",boulder_weight:"earth",solidity:"earth",shield:"earth",trap:"earth",
     thunder_mine:"lightning",burn:"fire",gunpowder_coat:"fire",blazing_rage:"fire",
-    undertow:"water",water_prison:"water",cursed_hold:"dark",puppet_curse:"dark",curse:"dark",fear:"dark",decay_mark:"dark",decaying_strength:"dark",soul_drain:"dark",mana_scourge:"dark",soulless:"dark",
+    undertow:"water",water_prison:"water",cursed_hold:"dark",grave_mark:"dark",puppet_curse:"dark",curse:"dark",fear:"dark",decay_mark:"dark",decaying_strength:"dark",soul_drain:"dark",mana_scourge:"dark",soulless:"dark",
     winters_embrace:"ice",reflective_ice:"ice",frozen_touch:"ice",crystal_ice_mirrors:"ice",frostbite:"ice",freezing_temps:"ice",frozen:"ice",
     petrify:"earth",guardian_roots:"nature",photosynthesis:"nature",growth:"nature",thorny_wrap:"nature",healing_aura:"nature",healing_seed:"nature",
     sleep:"nature",live_wire:"lightning",faultline_bulwark:"earth",sand_warrior:"earth",bubble_shield:"water",turbulence:"wind",wind_dome:"wind",tailwind:"wind",
@@ -6153,6 +6182,7 @@
       else if(card.id==="quicksilver")window.Quicksilver?.portrait(c,width,height);
       else if(card.id==="tailwind")window.Tailwind?.portrait(c,width,height);
       else if(card.id==="wintersembrace")window.WintersEmbrace?.portrait(c,width,height);
+      else if(card.id==="gravekeeper")window.Gravekeeper?.portrait(c,width,height);
       else if(card.id==="shadowpuppeteer")window.ShadowPuppeteer?.portrait(c,width,height);
       else if(card.id==="phantomcavalry")window.PhantomCavalry?.portrait(c,width,height);
       else if(card.id==="soulexchange")window.SoulExchange?.portrait(c,width,height);
@@ -6284,6 +6314,7 @@
     window.EyeOfTheStorm?.onReady(drawCardArts);
     window.Tailwind?.onReady(drawCardArts);
     window.WintersEmbrace?.onReady(drawCardArts);
+    window.Gravekeeper?.onReady(drawCardArts);
     window.ShadowPuppeteer?.onReady(drawCardArts);
     window.PhantomCavalry?.onReady(drawCardArts);
     window.SoulExchange?.onReady(drawCardArts);
@@ -6694,7 +6725,7 @@
         ["dragon-drop","dragon-land","dragon-charge","dragon-shot",
          "dragon-splash","dragon-impact","dragon-exit"].includes(a.stage)){
         // Dragon and its projectile use the shared world depth sorter.
-      }else if(a.stage==="summon"&&(a.card.starterBlast||a.card.fieldRounds||["shadowpuppeteer","phantomcavalry","soulexchange","abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","quicksilver","petrify","giantarmadillo","stampede","guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound","livewire","faultlinebulwark","razorang","chainedjavelin","pressuredrop","ripcurrent","glacierlance","coldstorage","blooddebt","lifevine","briarremedy","flashover","soulghoul","sandwarrior","flamewheel","whale","hightide","thornyhug","reflectiveice","cursedhold","claritystrike","earthquake","flamingflamingo","aromatherapy","doublepick","landray","sunfire","windrazor","wynzor","frozentouch","volcaniceruption","sentinelfissure","rogginbowler","stormlizard","drowzyflowers","darksorcerer","sticksandstones","electriceel","crystalicemirrors","reikel","manascourge","soulharvest","meteorshower","ragingwaters","crabgiant","kamikaze","wickedwitch","lightningball","totallyrad","yeti","bulletseed","tree","scaldingair","zen","electrodisc","burningpheonix","decaystrength","acidair","cyclops","boulderweight","heizmann","venustrap","grillmaster","croc","jack","windfist","gunpowderkiss","zeus","kineticsand","thornwrap","blizzard","penguins","scorpion","octo","devil","bloom","rod","undead","centaur","winddome"].includes(a.card.id)||["lightningfield","waterprison","bubbleshield","growth","electricalcharge","ragingwaters","flowstate","shield","regen","teamregen","rage","static","turbulence","souldrain","freezing"].includes(a.card.kind))){
+      }else if(a.stage==="summon"&&(a.card.starterBlast||a.card.fieldRounds||["gravekeeper","shadowpuppeteer","phantomcavalry","soulexchange","abyssaldevourer","galegriffin","vacuumburst","eyeofthestorm","tailwind","skyserpent","wintersembrace","frostboundcolossus","shatterpoint","mammothiceshard","tidalexchange","undertow","hydroserpent","fountainofyouth","hydrocannon","tectoniccrush","quicksilver","petrify","giantarmadillo","stampede","guardianroots","photosynthesis","mothernature","killerbees","thundermine","shortcircuit","magneticpulse","thundergoddrums","thunderbirds","ringoffire","backdraft","furnace","infernotitan","hellhound","livewire","faultlinebulwark","razorang","chainedjavelin","pressuredrop","ripcurrent","glacierlance","coldstorage","blooddebt","lifevine","briarremedy","flashover","soulghoul","sandwarrior","flamewheel","whale","hightide","thornyhug","reflectiveice","cursedhold","claritystrike","earthquake","flamingflamingo","aromatherapy","doublepick","landray","sunfire","windrazor","wynzor","frozentouch","volcaniceruption","sentinelfissure","rogginbowler","stormlizard","drowzyflowers","darksorcerer","sticksandstones","electriceel","crystalicemirrors","reikel","manascourge","soulharvest","meteorshower","ragingwaters","crabgiant","kamikaze","wickedwitch","lightningball","totallyrad","yeti","bulletseed","tree","scaldingair","zen","electrodisc","burningpheonix","decaystrength","acidair","cyclops","boulderweight","heizmann","venustrap","grillmaster","croc","jack","windfist","gunpowderkiss","zeus","kineticsand","thornwrap","blizzard","penguins","scorpion","octo","devil","bloom","rod","undead","centaur","winddome"].includes(a.card.id)||["lightningfield","waterprison","bubbleshield","growth","electricalcharge","ragingwaters","flowstate","shield","regen","teamregen","rage","static","turbulence","souldrain","freezing"].includes(a.card.kind))){
         // Attached effects and the scorpion share the fighter depth sorter below.
       }else if(a.stage==="summon"||
           a.card.id==="estel"&&
@@ -6876,6 +6907,19 @@
         renderables.push({type:"hydro-turtle",depthY:scene.y,priority:2,draw:()=>art.actor(g,scene)});
         renderables.push({type:"hydro-stream",depthY:Math.max(scene.y,target.y)+.17,priority:2,draw:()=>art.beam(g,scene)});
         renderables.push({type:"hydro-splash",depthY:target.y+.21,priority:2,draw:()=>art.impact(g,scene)});
+      }
+    }
+    if(action?.stage==="summon"&&action.card.id==="gravekeeper"&&window.Gravekeeper?.ready()){
+      const source=getUnit(action.source),target=getUnit(action.target),art=window.Gravekeeper;
+      if(source&&target){
+        const s=art.scene(source,target,clamp(action.elapsed/action.duration,0,1),unitEffectFactor(target));
+        renderables.push({type:"grave-smoke",depthY:s.y-.2,priority:0,draw:()=>art.smoke(g,s)});
+        renderables.push({type:"gravekeeper",depthY:s.y,priority:2,draw:()=>art.actor(g,s)});
+        renderables.push({type:"grave-travel",depthY:s.energyY+.1,priority:1,draw:()=>art.travel(g,s)});
+        if(!preventsHitEffects(action,target)){
+          renderables.push({type:"grave-hands",depthY:target.y+.15,priority:2,draw:()=>art.hands(g,s)});
+          if(target.statuses.some(st=>st.kind==="grave_mark"))renderables.push({type:"grave-mark",depthY:target.y+.25,priority:2,draw:()=>art.mark(g,s)});
+        }
       }
     }
     if(action?.stage==="summon"&&action.card.id==="shadowpuppeteer"&&window.ShadowPuppeteer?.ready()){

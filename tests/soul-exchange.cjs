@@ -1,8 +1,8 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
 const a=fs.readFileSync("arena.js","utf8");
 assert.ok(a.includes('cost:0,target:"ally",selfOnly:true,kind:"soulexchange",hpCost:350,manaRestore:5,accuracy:1'));
-assert.ok(!JSON.parse(fs.readFileSync("backend/cards.json","utf8")).some(c=>c.id==="soulexchange"));
-const ctx={state:{mode:"tester"},MAX_MANA:20,flash(){},recordBattleEvent(){},paintUI(){}};
+assert.ok(JSON.parse(fs.readFileSync("backend/cards.json","utf8")).some(c=>c.id==="soulexchange"&&!c.testOnly));
+const ctx={state:{mode:"cpu"},MAX_MANA:20,flash(){},recordBattleEvent(){},paintUI(){}};
 vm.createContext(ctx);vm.runInContext(a.slice(a.indexOf("  function restoreTidalMana("),a.indexOf("  function applySpell(anim)")),ctx);
 const card={hpCost:350,manaRestore:5};
 for(const [hp,mana,expectedHp,expectedMana] of [[351,0,1,5],[1000,18,650,20],[350,0,350,0],[349,0,349,0]]){

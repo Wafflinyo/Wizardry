@@ -1,7 +1,7 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
 const a=fs.readFileSync("arena.js","utf8");
 assert.ok(a.includes('id:"gravekeeper",name:"Gravekeeper",school:"dark",cost:5'));
-assert.ok(!JSON.parse(fs.readFileSync("backend/cards.json","utf8")).some(c=>c.id==="gravekeeper"));
+assert.ok(JSON.parse(fs.readFileSync("backend/cards.json","utf8")).some(c=>c.id==="gravekeeper"&&!c.testOnly));
 const source={id:"c",team:0,hp:1000,maxHp:2000,statuses:[]},ally={id:"a",team:0,hp:1900,maxHp:2000,statuses:[]},dead={id:"d",team:0,hp:0,maxHp:2000,statuses:[]},target={id:"t",team:1,hp:600,maxHp:2000,statuses:[]},all=[source,ally,dead,target];
 const ctx={state:{round:1},getUnit:id=>all.find(u=>u.id===id),alive:t=>all.filter(u=>u.team===t&&u.hp>0),consumeStatus:(u,k)=>{const i=u.statuses.findIndex(s=>s.kind===k);return i>=0?u.statuses.splice(i,1)[0]:undefined;},restoreHp:(s,t,n)=>{const amount=Math.min(n,t.maxHp-t.hp);t.hp+=amount;return amount;},canReceiveDebuff:()=>true,preventsHitEffects:()=>false,addStatus:(u,kind,icon,value)=>{u.statuses.push({kind,value});},flash(){},recordBattleEvent(){}};
 vm.createContext(ctx);vm.runInContext(a.slice(a.indexOf("  function applyGraveMark("),a.indexOf("  function applyPuppetCurse(")),ctx);

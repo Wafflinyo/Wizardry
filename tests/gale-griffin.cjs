@@ -1,13 +1,13 @@
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict');
 const a=fs.readFileSync('arena.js','utf8');
 assert.ok(a.includes('cost:6,target:"enemy",kind:"galegriffin",damage:620,turbulenceChance:.25,accuracy:.85'));
-assert.ok(!JSON.parse(fs.readFileSync('backend/cards.json','utf8')).some(c=>c.id==='galegriffin'));
+assert.ok(JSON.parse(fs.readFileSync('backend/cards.json','utf8')).some(c=>c.id==='galegriffin'&&!c.testOnly));
 const caster={id:'s',team:0,hp:2000}, enemies=[{id:'a',team:1,hp:2000,x:800,y:400,statuses:[]},{id:'b',team:1,hp:2000,x:800,y:500,statuses:[]},{id:'dead',team:1,hp:0,x:800,y:500,statuses:[]}];
 let rolls=[.24,.25],hits=0;
-const ctx={state:{mode:'tester'},alive:team=>enemies.filter(u=>u.team===team&&u.hp>0),getUnit:id=>[caster,...enemies].find(u=>u.id===id),Math:Object.create(Math),damage:(s,t,n)=>{hits++;t.hp-=n;return n;},preventsHitEffects:()=>false,addStatus:(t,kind,_,value,school)=>{t.statuses.push({kind,value,school});},flash(){},recordBattleEvent(){},paintUI(){},window:{},setTimeout,clearTimeout,Image:class{constructor(){this.complete=false;}set src(s){this.complete=true;this.naturalWidth=1536;this.naturalHeight=s.includes('body')?960:s.includes('gust')?1152:768;this.path=s;this.onload?.();}}};
+const ctx={state:{mode:'cpu'},alive:team=>enemies.filter(u=>u.team===team&&u.hp>0),getUnit:id=>[caster,...enemies].find(u=>u.id===id),Math:Object.create(Math),damage:(s,t,n)=>{hits++;t.hp-=n;return n;},preventsHitEffects:()=>false,addStatus:(t,kind,_,value,school)=>{t.statuses.push({kind,value,school});},flash(){},recordBattleEvent(){},paintUI(){},window:{},setTimeout,clearTimeout,Image:class{constructor(){this.complete=false;}set src(s){this.complete=true;this.naturalWidth=1536;this.naturalHeight=s.includes('body')?960:s.includes('gust')?1152:768;this.path=s;this.onload?.();}}};
 ctx.Math.random=()=>rolls.shift()??.9;
 vm.runInNewContext(a.slice(a.indexOf('  function griffinTargets('),a.indexOf('  function colossusTargets(')),ctx);
-const cast={source:'s',card:{testOnly:true,school:'wind',damage:620,turbulenceChance:.25},runeResult:'success'};
+const cast={source:'s',card:{testOnly:false,school:'wind',damage:620,turbulenceChance:.25},runeResult:'success'};
 const targets=ctx.griffinTargets(caster,enemies[0]);assert.equal(targets.length,1);const previousFlight=.13+Math.min(.10,Math.hypot(enemies[0].x-524,enemies[0].y-447)/480*.10);assert.ok(Math.abs((targets[0].hitAt-.49)/previousFlight-.60)<1e-10);assert.equal(ctx.griffinTargets(caster,enemies[2]).length,0);assert.equal(ctx.griffinTargets(caster,caster).length,0);assert.equal(ctx.griffinTargets(caster).length,0);for(const t of targets){assert.equal(ctx.applyGriffinHit(cast,t),true);assert.equal(ctx.applyGriffinHit(cast,t),false);}
 assert.equal(hits,1);assert.equal(enemies[0].hp,1380);assert.equal(enemies[1].hp,2000);assert.equal(enemies[0].statuses[0].kind,'turbulence');assert.equal(enemies[0].statuses[0].school,'wind');assert.equal(enemies[1].statuses.length,0);
 vm.runInNewContext(fs.readFileSync('assets/gale-griffin.js','utf8'),ctx);

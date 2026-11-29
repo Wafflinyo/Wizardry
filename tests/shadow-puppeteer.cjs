@@ -13,3 +13,5 @@ const registered={window:{},Image:class{set src(v){this.complete=true;this.natur
 vm.runInNewContext(fs.readFileSync("assets/shadow-puppeteer.js","utf8"),registered);
 (async()=>{const art=registered.window.ShadowPuppeteer;assert.ok(await art.ensure());const draws=[];const g={globalAlpha:1,save(){},restore(){},translate(){},scale(){},drawImage(...args){draws.push(args);}};for(let i=0;i<24;i++)art.actor(g,{p:.5,x:500,y:510,dir:1,frame:i});assert.ok(draws.every(a=>a[6]<-250&&a[6]>-265&&a[7]===300),"all hems registered to floor");art.smoke(g,{p:.15,x:500,y:510});assert.equal(draws.at(-1)[0].naturalHeight,192,"smoke uses clean dedicated atlas");})().catch(e=>{console.error(e);process.exitCode=1;});
 console.log("Shadow Puppeteer: curse cast aggregation, cap, consumption, fizzle and body placement verified.");
+
+assert.ok(JSON.parse(fs.readFileSync("backend/cards.json","utf8")).some(c=>c.id==="shadowpuppeteer"&&!c.testOnly));

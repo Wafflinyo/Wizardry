@@ -1,8 +1,8 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
 const a=fs.readFileSync("arena.js","utf8");
 assert.ok(a.includes('cost:6,target:"enemy",kind:"damage",damage:580,runeBonus:80,accuracy:.80'));
-assert.ok(a.includes("const TEST_ONLY_CARDS=[TEST_ABYSSAL_DEVOURER"));
-assert.ok(!JSON.parse(fs.readFileSync("backend/cards.json","utf8")).some(c=>c.id==="abyssaldevourer"));
+assert.ok(a.includes("const TEST_ONLY_CARDS=[...ICE_TEST_CARDS]"));
+assert.ok(JSON.parse(fs.readFileSync("backend/cards.json","utf8")).some(c=>c.id==="abyssaldevourer"&&!c.testOnly));
 const ctx={window:{},setTimeout,clearTimeout,Image:class{set src(v){this.path=v;this.complete=true;this.naturalWidth=1536;this.naturalHeight=v.includes("body-v3")?1152:768;this.onload?.();}}};
 vm.createContext(ctx);
 vm.runInContext(a.slice(a.indexOf("  const BENEFICIAL_RUNES="),a.indexOf("  function vacuumBurstBase(")),ctx);

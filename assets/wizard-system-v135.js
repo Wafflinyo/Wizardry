@@ -26,8 +26,8 @@ const UNLOCK_ORDER=Object.fromEntries(Object.entries({
  earth:"rockblast scorpion bender solidity boulderweight kineticsand quicksand rogginbowler cyclops meteorshower sentinelfissure landray earthquake sandwarrior faultlinebulwark tectoniccrush quicksilver crystalcavern petrify giantarmadillo",
  lightning:"shockblast electrodisc volt electricalcharge static lightningball rod thunder electriceel stormlizard zeus lightningfield claritystrike livewire chainedjavelin thunderbirds thundergoddrums magneticpulse shortcircuit thundermine",
  nature:"solarblast bulletseed venustrap growth estel bloom thornwrap centaur healingaura drowzyflowers tree groveland thornyhug briarremedy lifevine stampede killerbees guardianroots photosynthesis mothernature",
- wind:"windblast scaldingair ronin zen winddome windfist turbulence wind acidair sticksandstones wynzor windrazor aromatherapy",
- dark:"darkblast undead jack soul decaystrength vampire manascourge soulharvest wickedwitch darksorcerer reaper darkgrounds cursedhold",
+ wind:"windblast scaldingair ronin zen winddome windfist turbulence wind acidair sticksandstones wynzor windrazor aromatherapy pressuredrop razorang skyserpent tailwind eyeofthestorm vacuumburst galegriffin",
+ dark:"darkblast undead jack soul decaystrength vampire manascourge soulharvest wickedwitch darksorcerer reaper darkgrounds cursedhold soulghoul blooddebt abyssaldevourer soulexchange phantomcavalry shadowpuppeteer gravekeeper",
  fire:"blazingembers devil arrows rage gunpowderkiss grillmaster kamikaze dragon reikel volcaniceruption burningpheonix sunfire flamingflamingo flamewheel flashover hellhound infernotitan ringoffire backdraft furnace",
  ice:"iceblast totallyrad penguins freezing frozentouch yeti crystalicemirrors bear blizzard frosty heizmann doublepick reflectiveice coldstorage glacierlance shatterpoint permafrost mammothiceshard frostboundcolossus wintersembrace",
 }).map(([school,ids])=>[school,ids.split(" ")]));

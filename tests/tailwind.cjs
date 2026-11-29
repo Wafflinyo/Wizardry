@@ -2,7 +2,7 @@ const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/st
 const a=fs.readFileSync('arena.js','utf8');
 assert.ok(a.includes('id:"tailwind",name:"Tailwind",school:"wind",cost:2,target:"ally",kind:"tailwind",accuracy:1,accuracyBoost:.20'));
 assert.ok(a.includes('tailwind:"tailwind"'));assert.ok(a.includes('consumeStatus(c,"tailwind")'));
-assert.ok(!JSON.parse(fs.readFileSync('backend/cards.json','utf8')).some(c=>c.id==='tailwind'));
+assert.ok(JSON.parse(fs.readFileSync('backend/cards.json','utf8')).some(c=>c.id==='tailwind'&&!c.testOnly));
 const ctx={window:{},setTimeout,clearTimeout,Image:class{constructor(){this.complete=false;}set src(s){this.complete=true;this.naturalWidth=1536;this.naturalHeight=768;this.onload?.();}},addStatus(u,kind,_,value,school){let old=u.statuses.find(s=>s.kind===kind);if(!old){if(u.statuses.length>=4)return false;old={kind};u.statuses.push(old);}Object.assign(old,{value,school});},flash(){},recordBattleEvent(){}};
 vm.runInNewContext(a.slice(a.indexOf('  function applyTailwind('),a.indexOf('  function applyWintersEmbrace(')),ctx);
 vm.runInNewContext(a.slice(a.indexOf('  function spellHitCheck('),a.indexOf('  function resolveAutoRune(')),ctx);

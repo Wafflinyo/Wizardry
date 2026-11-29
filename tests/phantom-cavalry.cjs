@@ -1,8 +1,8 @@
 const fs=require("node:fs"),vm=require("node:vm"),assert=require("node:assert/strict");
 const a=fs.readFileSync("arena.js","utf8");
-const card={kind:"phantomcavalry",testOnly:true,damage:380,hit:.48,scourgeChance:.25,school:"dark"};
+const card={kind:"phantomcavalry",testOnly:false,damage:380,hit:.48,scourgeChance:.25,school:"dark"};
 const caster={id:"c",team:0,hp:2000},enemies=Array.from({length:4},(_,i)=>({id:"e"+i,team:1,hp:2000,x:750,y:350+i*60,statuses:[]}));
-const all=[caster,...enemies],ctx={TEST_PHANTOM_CAVALRY:card,state:{mode:"tester"},sideUnits:t=>all.filter(u=>u.team===t),getUnit:id=>all.find(u=>u.id===id),damage:(c,t,n)=>{t.hp-=n;return n;},preventsHitEffects:()=>false,canReceiveDebuff:()=>true,addStatus:(u,k)=>u.statuses.push(k),flash(){},recordBattleEvent(){},paintUI(){}};
+const all=[caster,...enemies],ctx={TEST_PHANTOM_CAVALRY:card,state:{mode:"cpu"},sideUnits:t=>all.filter(u=>u.team===t),getUnit:id=>all.find(u=>u.id===id),damage:(c,t,n)=>{t.hp-=n;return n;},preventsHitEffects:()=>false,canReceiveDebuff:()=>true,addStatus:(u,k)=>u.statuses.push(k),flash(){},recordBattleEvent(){},paintUI(){}};
 vm.createContext(ctx);vm.runInContext(a.slice(a.indexOf("  function cavalryTargets("),a.indexOf("  function hellhoundTargets(")),ctx);
 assert.deepEqual(Array.from(ctx.cavalryTargets(enemies[1],caster),u=>u.id),["e0","e1","e2"]);
 assert.deepEqual(Array.from(ctx.cavalryTargets(enemies[0],caster),u=>u.id),["e0","e1"]);
@@ -23,3 +23,5 @@ const draws=[],positions=[];const g={globalAlpha:1,save(){},restore(){},translat
 for(const p of [.25,.34,.45]){const s=art.scene(caster,targets[0],p);art.aura(g,s);assert.deepEqual(positions.at(-1),[s.x,s.y-36]);assert.equal(draws.at(-1)[2],576,"charging aura uses impact atlas row");}
 const count=draws.length;art.aura(g,{...start,p:.10});art.aura(g,art.scene(caster,targets[0],.8));assert.equal(draws.length,count);
 console.log("Phantom Cavalry: unique adjacent targets, damage, Mana Scourge and 32 authored pose indices verified.");
+
+assert.ok(JSON.parse(fs.readFileSync("backend/cards.json","utf8")).some(c=>c.id==="phantomcavalry"&&!c.testOnly));

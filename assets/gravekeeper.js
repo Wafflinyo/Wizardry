@@ -3,7 +3,7 @@
 "use strict";
 const CELL=192,COLS=8,C=x=>Math.max(0,Math.min(1,x)),E=x=>{x=C(x);return x*x*(3-2*x);};
 const sheets={body:new Image(),effects:new Image()};
-const BODY_SIZE=260,BASE_MS=4100,DIRT_DELAY=500,TOTAL_MS=BASE_MS+DIRT_DELAY;
+const BODY_SIZE=260;
 let crispBody=null;
 // Sharpen only opaque interior pixels, once, keeping the original sprite alpha and avoiding bright outlines.
 function sharpenBody(){
@@ -29,9 +29,7 @@ function onReady(fn){if(ready())fn();else{listeners.push(fn);ensure();}}
 function tile(g,n,i,x,y,w,h=w){const im=sheets[n];if(ok(im))g.drawImage(n==="body"&&crispBody?crispBody:im,i%COLS*CELL,Math.floor(i/COLS)*CELL,CELL,CELL,x,y,w,h);}
 function pose(q,a,b){return a+Math.round(C(q)*(b-a));}
 function scene(source,target,progress,k=1){
- const elapsed=C(progress)*TOTAL_MS,hold=.79*BASE_MS;
- const p=C((elapsed<=hold?elapsed:elapsed<=hold+DIRT_DELAY?hold:elapsed-DIRT_DELAY)/BASE_MS);
- const effectP=C((elapsed-DIRT_DELAY)/BASE_MS);
+ const p=C(progress),effectP=p;
  const dir=target.x>=500?1:-1,x=500,y=510,hit=.68,slam=.44,arrive=.57,q=C((effectP-slam)/(arrive-slam)),from=x+dir*62*BODY_SIZE/312,energyX=from+(target.x-from)*q,energyY=y+(target.y-y)*q;
 // New authored poses: lower shovel into soil, lever and scoop, lift, then return to idle.
 const frame=p<.18?0:p<slam?pose((p-.18)/(slam-.18),0,7):p<.61?pose((p-slam)/(.61-slam),8,17):p<.79?pose((p-.61)/.18,18,23):pose((p-.79)/.21,24,31);

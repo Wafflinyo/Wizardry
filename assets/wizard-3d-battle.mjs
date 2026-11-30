@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
-import {CORRUPT_LOOK,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.157';
+import {corruptVariant,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.158';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 export function randomWizardLook(){
@@ -39,12 +39,12 @@ export async function createBattleRenderer(){
    const copy=m=>{if(!materials.has(m))materials.set(m,m.clone());return materials.get(m)};
    n.material=Array.isArray(n.material)?n.material.map(copy):copy(n.material);
   }});
-  const corrupt=unit.corruptWizard||unit.worldLook?.variant==='corrupt',look=corrupt?{...CORRUPT_LOOK,...unit.worldLook}:unit.worldLook||randomWizardLook(),fields={};
+  const corrupt=unit.corruptWizard||unit.worldLook?.variant==='corrupt',look=corrupt?{...corruptVariant(unit.worldLook?.corruptStyle).look,...unit.worldLook}:unit.worldLook||randomWizardLook(),fields={};
   for(const [k,v] of Object.entries(look))fields[k]={value:v};
   for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};
   const el=k=>fields[k]||(fields[k]={});
   const cfg=configureWizardModel(T,{scene:root},el);
-  for(const field of Object.values(fields))field.oninput?.();if(corrupt)corruptWizardModel(T,root,cfg.staffNode);
+  for(const field of Object.values(fields))field.oninput?.();if(corrupt)corruptWizardModel(T,root,cfg.staffNode,look.corruptStyle);
   const mixer=new T.AnimationMixer(root);
   const buffer=document.createElement('canvas');buffer.width=buffer.height=224;
   return {root,mixer,buffer,ctx:buffer.getContext('2d'),staff:cfg.staffNode,look,stamp:-Infinity,kind:null,clip:null,action:null,poseKey:null,ground:0};

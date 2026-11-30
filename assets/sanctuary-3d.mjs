@@ -226,6 +226,8 @@ try{
   const boundary=createFieldRing(scene,center);zone.prepareBattle(center,bc,slots.children.map(n=>n.position.clone()));for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
   if(remote){const own=remote.state?.units?.find(u=>u.peerId===partySelf)||remote.state?.fieldJoinQueue?.find(u=>u.peerId===partySelf);goals[0]=alliedGoals[own?.index??Math.min(3,Math.max(1,Object.keys(remote.members||{}).length-1))]||goals[0];}
   encounter={rogue,center,bc,slots,boundary,goals,alliedGoals,time:0,remote:remote?.id||null,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
+  const pending=encounter;pending.modelsReady=false;
+  Promise.resolve(typeof parent.WizardryPreloadBattle3D==='function'?parent.WizardryPreloadBattle3D():true).then(ok=>{if(encounter===pending){pending.modelsReady=true;if(!ok){toast='3D battle models could not load.';toastUntil=performance.now()+4000;}}},()=>{if(encounter===pending)pending.modelsReady=true;});
   el('controls').style.visibility='hidden';
  }
  function encounterTick(dt){
@@ -243,7 +245,7 @@ try{
   camera.top=T.MathUtils.lerp(camera.top,6.935+oy/fit*.019,blend);
   camera.bottom=T.MathUtils.lerp(camera.bottom,6.935-(h-oy)/fit*.019,blend);
   camera.updateProjectionMatrix();
-  if(e.time<1.75)return;e.sent=true;el('worldVitals').hidden=true;hint.hidden=true;el('openSettings').hidden=true;
+  if(e.time<1.75||!e.modelsReady)return;e.sent=true;el('worldVitals').hidden=true;hint.hidden=true;el('openSettings').hidden=true;
   // Capture the actual road at this encounter, without actors; the battle engine
   // projects the same eight slots and the same customized models over this view.
   player.visible=false;zone.actors.visible=false;e.slots.visible=false;

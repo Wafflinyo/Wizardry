@@ -1096,10 +1096,14 @@
   const testerModel=type=>Object.hasOwn(minionModels,type)||!!testerBoss(type);
   let testerTargetType="wood",testerOpponentMode="passive";
   let model3DBattle=null,model3DLoading=null,model3DFailed=false;
-  function loadTester3D(){
-    if(model3DBattle||model3DLoading||model3DFailed)return;
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.184").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
+  function loadBattle3D(){
+    if(model3DBattle)return Promise.resolve(true);
+    if(model3DLoading)return model3DLoading;
+    if(model3DFailed)return Promise.resolve(false);
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.186").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    return model3DLoading;
   }
+  function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
   function switchTesterOpponentMode(mode){
     if(state?.mode!=="tester"||state.phase!=="planning"||testerTargetType==="wood"||
        !["passive","battle"].includes(mode)||mode===testerOpponentMode)return false;
@@ -1109,7 +1113,7 @@
   }
   function previewTesterMinion(){
     if(state?.mode!=="tester"||state.phase!=="planning")return false;
-    const target=alive(1).find(u=>unitSprite(u));
+    const target=alive(1).find(u=>unitSprite(u)||u.model3D);
     if(!target)return false;
     delete target.defeatPreview;
     target.minionPreview=performance.now();
@@ -1117,18 +1121,20 @@
   }
   function previewTesterDefeat(){
     if(state?.mode!=="tester"||state.phase!=="planning")return false;
-    const target=alive(1).find(u=>unitSprite(u));
+    const target=alive(1).find(u=>unitSprite(u)||u.model3D);
     if(!target)return false;
     delete target.minionPreview;
     target.defeatPreview=performance.now();
     return true;
   }
   function fitTesterTarget(u,type){
-    u.model3D=type==="wizard3d";u.wizardDummy=type==="wizard"||u.model3D;
+    delete u.worldLook;
+    u.model3D=type==="wizard3d"||type==="yelvin";u.wizardDummy=type==="wizard"||u.model3D;
     u.minionId=Object.hasOwn(minionModels,type)?type:null;
     delete u.minionPreview;
     delete u.defeatPreview;
     delete u.bossId;
+    if(type==="yelvin"){u.name="Corrupt Yelvin";u.worldLook={variant:"yelvin"};u.masteries=enemyMasteries("dark");u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);return;}
     if(u.minionId){u.name=minionModels[type].name;if(minionModels[type].rogue)assignRogue(u,'wind');else{delete u.roguePalette;u.masteries=enemyMasteries(['corruptedWizard','corruptedBeast'].includes(type)?'dark':eliteSchools[type]);}return;}
     const boss=testerBoss(type);
     if(boss){
@@ -1142,13 +1148,13 @@
     for(const key of ["name","hat","robe","robeColor","hatColor","skinColor","facialHair","headHair",...Object.keys(Builds.gear)])u[key]=look[key];
   }
   function switchTesterTarget(type){
-    if(state?.mode!=="tester"||state.phase!=="planning"||!(["wood","wizard","wizard3d"].includes(type)||testerModel(type)))return;
+    if(state?.mode!=="tester"||state.phase!=="planning"||!(["wood","wizard","wizard3d","yelvin"].includes(type)||testerModel(type)))return;
     const needsReset=state.testerBattle;
     testerTargetType=type;
     if(type==="wood")testerOpponentMode="passive";
     if(needsReset){setBattle("tester",state.size);return;}
     for(const dummy of sideUnits(1))fitTesterTarget(dummy,type);
-    for(const ally of sideUnits(0))ally.model3D=type==="wizard3d";
+    for(const ally of sideUnits(0))ally.model3D=type==="wizard3d"||type==="yelvin";
     paintUI();
   }
   const GUEST_PLAYBACK_DELAY=350;
@@ -1416,7 +1422,7 @@
           Object.assign(u,{dummy:true,hp:12000,maxHp:12000,mana:0,hand:[],drawPile:[],discardPile:[]});
         }
       }else{
-        Object.assign(u,{model3D:testerTargetType==="wizard3d",testerDeck:true,hp:testerBattle?u.maxHp:Math.round(u.maxHp*.55),hand:[],drawPile:[...TEST_CARD_ORDER],discardPile:[]});
+        Object.assign(u,{model3D:testerTargetType==="wizard3d"||testerTargetType==="yelvin",testerDeck:true,hp:testerBattle?u.maxHp:Math.round(u.maxHp*.55),hand:[],drawPile:[...TEST_CARD_ORDER],discardPile:[]});
         for(let i=0;i<MAX_HAND_SIZE&&u.drawPile.length;i++)drawCard(u);
       }
     }
@@ -5050,7 +5056,7 @@
     const testing=state.mode==="tester";
     ui.badge.textContent=testing?state.size+"v"+state.size+" CARD TESTER":sideUnits(0).length+" vs "+sideUnits(1).length+" · "+
       (state.fieldBattle?"FIELD ENCOUNTER":state.mode==="story"?"PRACTICE":"ONLINE LOBBY");
-    if(testing&&testerTargetType==="wizard3d")ui.badge.textContent+=model3DFailed?" · 3D UNAVAILABLE":model3DBattle?" · 3D WIZARDS":" · LOADING 3D";
+    if(testing&&["wizard3d","yelvin"].includes(testerTargetType))ui.badge.textContent+=model3DFailed?" · 3D UNAVAILABLE":model3DBattle?" · 3D WIZARDS":" · LOADING 3D";
     if(state.environment)ui.badge.textContent+=" · "+BY_ID[state.environment.id].name.toUpperCase();
     $("testerTargetRow").hidden=!testing;
     $("testerSize").disabled=!planning;
@@ -5919,10 +5925,10 @@
       window.BoulderWeight?.equip(g,armorProgress(u),31,-128,43,-118,61,-119,31);
       g.restore();return;
     }
-    // Only the selected Card Tester mode uses the actual shared 3D rig.
+    // A 3D actor must never fall through to the legacy 2D sprite renderer.
     // Composite at the existing depth-sorted unit slot so spell layers remain intact.
-    if((state.mode==='tester'||state.fieldBattle)&&u.model3D){
-      loadTester3D();
+    if(u.model3D){
+      loadBattle3D();
       if(model3DBattle&&!model3DFailed){
         const a=!frozen&&!stasis&&state.animation?.source===u.id?state.animation:null;
         const clamp01=v=>Math.max(0,Math.min(1,v));
@@ -5931,6 +5937,11 @@
         else if(a?.stage==="raising")pose={kind:"BattleCast",progress:.24*clamp01(a.elapsed/Math.max(1,a.duration))};
         else if(a?.stage==="tracing-auto")pose={kind:"BattleCast",progress:.24+.53*clamp01(a.elapsed/Math.max(1,a.duration))};
         else if(a&&Number.isFinite(a.visualRecoveryMs)&&a.visualRecoveryMs<WIZARD_RECOVERY_MS)pose={kind:"BattleCast",progress:.77+.23*clamp01(a.visualRecoveryMs/WIZARD_RECOVERY_MS)};
+        if(state.mode==="tester"&&state.phase==="planning"&&!frozen&&!stasis&&u.hp>0){
+          const cast=time-(u.minionPreview??-Infinity),defeat=time-(u.defeatPreview??-Infinity),duration=ARM_RAISE_MS+AUTO_TRACE_MS+WIZARD_RECOVERY_MS;
+          if(defeat>=0&&defeat<WIZARD_3D_DEFEAT_HOLD_MS)pose={kind:"Defeat",progress:clamp01(defeat/WIZARD_3D_DEFEAT_MS)};
+          else if(cast>=0&&cast<duration)pose={kind:"BattleCast",progress:clamp01(cast/duration)};
+        }
         if(u.hp>0&&(frozen||stasis))pose={kind:"BattleIdle",time:0,progress:0};
         try{
           const frame=model3DBattle.frame(u,pose);
@@ -5939,10 +5950,11 @@
             paintBody(g,ctx=>ctx.drawImage(frame.canvas,rect.x,rect.y,rect.w,rect.h),rect,u.hp>0);
             g.restore();return;
           }
-        }catch(err){model3DFailed=true;console.warn("3D wizard render fallback:",err);paintUI();}
+        }catch(err){model3DFailed=true;console.warn("3D wizard render unavailable:",err);paintUI();}
       }
+      g.restore();return;
     }
-    // The approved low-poly wizard now occupies ALL 1v1–4v4 slots,
+    // Legacy 2D modes still use the approved low-poly wizard now occupies ALL 1v1–4v4 slots,
     // on both teams. Mirror the enemy team so they face the allies.
     // Palette swaps use the approved full-body frames; only changing
     // silhouettes uses the existing geometry-based model fallback.
@@ -6879,7 +6891,7 @@
   }
   function render(time){
     if(state.fieldBattle)updateFieldVitals();
-    if(model3DBattle)model3DBattle.sync(state.mode==='tester'||state.fieldBattle?[...state.units,...(state.fieldJoinQueue||[]).map(e=>e.preview).filter(Boolean)]:[]);
+    if(model3DBattle)model3DBattle.sync([...state.units,...(state.fieldJoinQueue||[]).map(e=>e.preview).filter(Boolean)]);
     window.WizardryRuneAudio?.follow(state.animation,state.round);
     const bounds=canvas.getBoundingClientRect(),vw=Math.max(1,bounds.width),vh=Math.max(1,bounds.height),ratio=Math.min(window.devicePixelRatio||1,floorIntro?3:state.fieldBattle?1.5:2,state.fieldBattle?Math.sqrt(2200000/(vw*vh)):3);
     const pw=Math.round(vw*ratio),ph=Math.round(vh*ratio);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
@@ -8557,11 +8569,11 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
+    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadBattle3D();paintUI();},
     queueFieldJoin,prepareRemoteField:()=>{state.phase='waiting';state.plans={};state.humanByTeam={0:null,1:null};paintUI();},fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
     clearFieldBattle:()=>{closeStatusInfo();fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;delete document.body.dataset.fieldJoining;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},
-    switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
+    preloadBattle3D,switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
     startCardTester:(size=1)=>{activeRoster=null;setBattle('tester',size);},
     startLobby:(roster,size)=>{activeRoster=roster.map(p=>({...p,profile:Builds.normalize(p.profile,CARDS,true)}));setBattle('online',size);for(const team of [0,1])state.humanByTeam[team]=state.units.find(u=>u.team===team&&u.peerId===window.WizardrySession?.peerId)?.id||null;state.planningSide=state.units.find(u=>u.peerId===window.WizardrySession?.peerId)?.team||0;paintUI();},
     onlineSnapshot,

@@ -16,7 +16,7 @@ const gear={
 };
 function gearLook(p){return Object.fromEntries(Object.entries(gear).map(([key,field])=>[key,Object.hasOwn(field.options,p?.[key])?p[key]:"original"]));}
 const names={water:'Water',earth:'Earth',lightning:'Lightning',nature:'Nature',wind:'Wind',dark:'Dark',fire:'Fire',ice:'Ice'};
-function baseline(level=20){level=Math.max(1,Math.min(20,Math.floor(level)));return {level,hp:1500+50*level,mana:12+level,points:level};}
+function baseline(level=20){level=Math.max(1,Math.min(20,Math.floor(level)));return {level,hp:2000+(level>=2?150+75*(level-2):0),mana:15+(level-1)+(level===20?1:0),points:level};}
 function orderedSpells(cards,school){
  return cards.filter(c=>c.school===school).sort((a,b)=>a.cost-b.cost||(a.id<b.id?-1:a.id>b.id?1:0));
 }
@@ -38,8 +38,8 @@ function unlockOrder(cards,school){
  return [...ranked,...Array.from(byId.values()).filter(card=>!order.includes(card.id))];
 }
 const MAX_COPIES=4;
-const GRIMOIRE_LEVELS=Object.freeze([2,5,8,10,12,15,17,20]);
-function spellTier(cards,card){const i=unlockOrder(cards,card.school).findIndex(c=>c.id===card.id);return i<9?1:i<13?2:i<17?3:4;}
+const GRIMOIRE_LEVELS=Object.freeze([2,5,8,10,15,20]);
+function spellTier(cards,card){const i=unlockOrder(cards,card.school).findIndex(c=>c.id===card.id);return i<10?1:i<14?2:i<17?3:4;}
 function levelTier(level){return Math.max(1,Math.min(4,Math.ceil(level/5)));}
 function staggerAmount(card){const base=Math.max(card.damage||0,(card.hitDamage||0)*(card.hits||1),card.coatDamage||0,card.water_prisonDamage||0,card.seedDamage||0,card.burnDamage||0,card.poisonDamage||0,card.frostDamage||0,card.curseDamage||0,card.id==='thornwrap'?150:0);return base>0?Math.max(5,Math.round(base/10)):0;}
 
@@ -72,7 +72,7 @@ function rogueStarter(cards,masteries){
  for(const school of masteries)for(const card of unlockOrder(cards,school).slice(0,single?6:4)){
   owned[card.id]=single?4:3;for(let i=0;i<owned[card.id];i++)deck.push(card.id);
  }
- return {deck,rogue:{version:2,owned,seen:Object.keys(owned),schedule:rogueSchedule(cards,masteries,Object.keys(owned)),pending:null,gold:0,replayFloor:1}};
+ return {deck,rogue:{version:3,owned,seen:Object.keys(owned),schedule:rogueSchedule(cards,masteries,Object.keys(owned)),pending:null,gold:0,replayFloor:1}};
 }
 function cleanRogue(raw,cards,masteries){
  const legal=new Set(cards.map(c=>c.id)),owned={};
@@ -84,7 +84,7 @@ function cleanRogue(raw,cards,masteries){
   const groups=raw.pending.groups.filter(g=>masteries.includes(g.school)&&Array.isArray(g.ids)).map(g=>({school:g.school,ids:[...new Set(g.ids.filter(id=>legal.has(id)&&!owned[id]&&cards.find(c=>c.id===id)?.school===g.school))].slice(0,masteries.length===1?3:2)})).filter(g=>g.ids.length);
   if(groups.length)pending={level:Math.max(2,Math.min(20,Number(raw.pending.level)||2)),groups};
  }
- return {version:raw?.version===2?2:1,owned,seen,schedule,pending,gold:Math.max(0,Math.min(100000000,Math.floor(Number(raw?.gold)||0))),replayFloor:Math.max(1,Math.min(21,Math.floor(Number(raw?.replayFloor)||1)))};
+ return {version:raw?.version===3?3:raw?.version===2?2:1,owned,seen,schedule,pending,gold:Math.max(0,Math.min(100000000,Math.floor(Number(raw?.gold)||0))),replayFloor:Math.max(1,Math.min(21,Math.floor(Number(raw?.replayFloor)||1)))};
 }
 function availableSpells(cards,p){return p.rogue?cards.filter(c=>p.masteries.includes(c.school)&&p.rogue.owned[c.id]>0):unlockedSpells(cards,p.masteries,p.level);}
 function copyLimit(p,id){return p.rogue?(p.rogue.owned[id]||0):MAX_COPIES;}
@@ -95,11 +95,16 @@ function fillOwned(cards,p){
  (p.deck||[]).forEach(add);for(let i=0;i<4;i++)for(const c of available)add(c.id);return deck;
 }
 function migrateRogue(cards,p){
- if(p.rogue){const r=cleanRogue(p.rogue,cards,p.masteries);if(r.version!==2){r.version=2;r.schedule=rogueSchedule(cards,p.masteries,r.seen,p.level);if(r.pending){const milestone=GRIMOIRE_LEVELS.filter(n=>n<=p.level).at(-1);r.pending=null;if(milestone)r.pending=makeOffer(cards,{...p,rogue:r},milestone);}}return {...p,rogue:r};}
+ if(p.rogue){const r=cleanRogue(p.rogue,cards,p.masteries);if(r.version!==3){
+  const oldVersion=r.version,oldPending=r.pending?.level;
+  r.version=3;
+  r.schedule=oldVersion===2?r.schedule.filter(n=>GRIMOIRE_LEVELS.includes(n)):rogueSchedule(cards,p.masteries,r.seen,p.level);
+  if(oldPending){r.pending=null;if(GRIMOIRE_LEVELS.includes(oldPending)){r.pending=makeOffer(cards,{...p,rogue:r},oldPending);if(r.pending)r.seen=[...new Set([...r.seen,...r.pending.groups.flatMap(g=>g.ids)])];}}
+ }return queueReachedOffers(cards,{...p,rogue:r});}
  if(p.level===1&&!p.finalBossUnlocked&&!p.towerCleared)return {...p,...rogueStarter(cards,p.masteries)};
  const owned={};for(const id of p.deck||[])if(cards.some(c=>c.id===id&&p.masteries.includes(c.school)))owned[id]=Math.min(4,(owned[id]||0)+1);
  for(const [id,n] of Object.entries(rogueStarter(cards,p.masteries).rogue.owned))if(!owned[id])owned[id]=n;
- return {...p,rogue:{version:2,owned,seen:Object.keys(owned),schedule:p.towerCleared?[]:rogueSchedule(cards,p.masteries,Object.keys(owned),p.level),pending:null,gold:0,replayFloor:1}};
+ return {...p,rogue:{version:3,owned,seen:Object.keys(owned),schedule:p.towerCleared?[]:rogueSchedule(cards,p.masteries,Object.keys(owned),p.level),pending:null,gold:0,replayFloor:1}};
 }
 function rogueFloor(p){return p.towerCleared?(p.rogue?.replayFloor||1):p.level===20&&p.finalBossUnlocked?21:p.level;}
 function goldReward(floor){return 50+10*floor;}
@@ -150,7 +155,7 @@ function chooseOffer(cards,p,choices){
 }
 function buySpell(cards,p,id){
  const card=cards.find(c=>c.id===id);
- if(!p.towerCleared||!card||!p.masteries.includes(card.school)||p.rogue.owned[id])throw Error('This spell is not available for purchase.');
+ if(!p.towerCleared||!card||spellTier(cards,card)>levelTier(p.level)||p.rogue.owned[id])throw Error('This spell is not available for purchase.');
  const price=libraryPrice(card);if(p.rogue.gold<price)throw Error('Not enough gold.');
  return {...p,rogue:{...p.rogue,gold:p.rogue.gold-price,owned:{...p.rogue.owned,[id]:3},seen:[...new Set([...p.rogue.seen,id])]}};
 }
@@ -181,11 +186,11 @@ function awardFieldXp(cards,profile,amount){
  p.xp=p.level>=20?0:xp;p.xpToNext=fieldXpToNext(p.level);return queueReachedOffers(cards,p);
 }
 function fieldEnemyBalance(partySize=1){const n=Math.max(1,Math.min(4,Math.floor(partySize)||1));return {hp:.85+.12*(n-1),damage:.85+.03*(n-1)}}
-function stats(p){const b=baseline(p.level);return {hp:b.hp+150*(p.skills.hp||0),mana:b.mana+2*(p.skills.mana||0),remaining:b.points-Object.values(p.skills).reduce((a,b)=>a+b,0)};}
+function stats(p){const b=baseline(p.level);return {hp:b.hp+100*(p.skills.hp||0),mana:b.mana+(p.skills.mana||0),remaining:b.points-Object.values(p.skills).reduce((a,b)=>a+b,0)};}
 const masteryPercentPerPoint=1.5;
 function masteryBonusPercent(p,school){return masteryPercentPerPoint*(p?.skills?.[school]||0);}
 function multiplier(p,school){return 1+masteryBonusPercent(p,school)/100;}
-function healAmount(base,p,school){return Math.floor(base*multiplier(p,school));}
+function healAmount(base,p,school){return Math.floor(base);}
 function healing(card,p){return healAmount(card.healPerTurn||card.heal||0,p,card.school)*(card.healPerTurn?(card.healTurns||1):1);}
 function effectText(card,p){
  if(card.kind==='wickedwitch')return '';

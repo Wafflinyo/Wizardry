@@ -2,8 +2,8 @@
 (function(root){'use strict';
 const ROTATION_MS=72*60*60*1000, ROTATION_EPOCH=Date.UTC(2026,10,29,17);
 function libraryPurchasePrice(card,owned,qty,price){return Math.ceil(price(card)*(owned+qty)/3)-Math.ceil(price(card)*owned/3);}
-function libraryRotation(cards,now=Date.now()){
- const cycle=Math.floor((now-ROTATION_EPOCH)/ROTATION_MS),pool=[...new Map(cards.filter(c=>c&&c.id&&c.school&&Number(c.cost)>1&&!c.testOnly&&!c.testerOnly).map(c=>[c.id,c])).values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
+function libraryRotation(cards,now=Date.now(),level=20){
+ const cycle=Math.floor((now-ROTATION_EPOCH)/ROTATION_MS),pool=[...new Map(cards.filter(c=>c&&c.id&&c.school&&Number(c.cost)>1&&!c.testOnly&&!c.testerOnly&&(c.tier||root.WizardryBuilds?.spellTier(cards,c)||1)<=Math.max(1,Math.min(4,Math.ceil(level/5)))).map(c=>[c.id,c])).values()].sort((a,b)=>a.id<b.id?-1:a.id>b.id?1:0);
  function rank(id,n){let h=2166136261;for(const ch of n+':'+id){h=Math.imul(h^ch.charCodeAt(0),16777619);}h^=h>>>16;h=Math.imul(h,0x7feb352d);h^=h>>>15;h=Math.imul(h,0x846ca68b);return (h^(h>>>16))>>>0;}
  const stock=pool.sort((a,b)=>rank(a.id,cycle)-rank(b.id,cycle)||(a.id<b.id?-1:1)).slice(0,5);
  return {cycle,stock,next:ROTATION_EPOCH+(cycle+1)*ROTATION_MS};
@@ -126,7 +126,7 @@ function act(ctx,action,value){
  if(action==='librarySampleGold'&&!ctx.profile&&ctx.data.gold<1000){persist(ctx,{...ctx.data,gold:1000});return;}
  if(action==='buyLibrarySpell'){
   const [id,amount]=String(value||'').split(':');const qty=Number(amount||1);
-  const {stock}=libraryRotation(ctx.library.cards||[]),card=stock.find(c=>c.id===id);
+  const {stock}=libraryRotation(ctx.library.cards||[],Date.now(),ctx.profile?.level??20),card=stock.find(c=>c.id===id);
   const owned=ctx.data.spells[id]||0;
   if(!card||![1,2,3].includes(qty)||owned+qty>3)return;
   const price=libraryPurchasePrice(card,owned,qty,ctx.library.price|| (c=>100+40*c.cost));
@@ -185,7 +185,7 @@ function inventory(c){const cats=[['all','All items'],['materials','Materials'],
 function raids(c){return heading('KEY-GATED ENCOUNTERS','Boss Raids','Explore planned key progression. No raid keys are consumed in this preview.')+'<div class="san-panel"><p class="san-kicker">Forgotten Woodlands · Levels 1–5</p><h2>Thornmaw, the Corrupted Guardian</h2><p>Planned raid with unique attacks and a stagger bar.</p></div><div class="san-keys">'+rarities.map((r,i)=>'<div class="san-key rarity-'+i+'">'+icon('key')+'<strong>'+r+'</strong><small>'+['Normal','Enhanced','Elite','Corrupted','Ascended'][i]+' difficulty</small><span>Owned: '+(c.data.items['thornmaw-'+i]||0)+'</span></div>').join('')+'</div>'+btn('View inventory','inventory','','gold');}
 function battlegrounds(c){return heading('SANCTUARY BATTLE GROUNDS','Battle Grounds','Train against randomized wizards, or enter the existing multiplayer modes.')+'<section class="san-panel"><h2>Sanctuary Battles</h2><p>Equal wizard level and allocated skill-point budget, randomized elements and stat distribution. CPU allies fill the remaining team slots.</p>'+(c.profile?'<div class="san-tabs">'+[1,2,3,4].map(n=>btn(n+'v'+n,'sanctuaryFight',String(n),'gold')).join('')+'</div>':'<p>Load a wizard first to try balanced practice.</p>')+'</section><section class="san-panel"><h2>Multiplayer</h2><p>Existing online modes; normal account and level requirements still apply.</p>'+(c.profile?'<div class="san-tabs">'+btn('Online Battles','existingOnline')+btn('Custom Battles','existingCustom')+'</div>':'<p>Load a wizard to access online and custom battles.</p>')+'</section>'+btn('Back to sanctuary','hub','','gold');}
 function sanctuaryLibrary(c){
- const {stock,next}=libraryRotation(c.library.cards||[]),price=card=>c.library.price?c.library.price(card):100+40*card.cost;
+ const {stock,next}=libraryRotation(c.library.cards||[],Date.now(),c.profile?.level??20),price=card=>c.library.price?c.library.price(card):100+40*card.cost;
  const date=new Intl.DateTimeFormat('en-US',{timeZone:'Etc/GMT+5',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'}).format(next);
  return heading('SANCTUARY LIBRARY','Sanctuary Library','Five spells are available every 72 hours.')+daiDialogue(['Welcome to the library. Browse the spells we have available, or speak with me about our next mission.'])+
  '<section class="san-panel"><div class="san-library-top"><div class="san-balance"><small>Preview gold</small><strong>◈ '+c.data.gold.toLocaleString()+'</strong></div><div><h2>Rotating spell stock</h2><p>Next restock: '+esc(date)+' EST</p><p>Buy 1–3 copies per spell, up to 3 total.</p></div></div><div class="binder-grid">'+stock.map(card=>{const owned=c.data.spells[card.id]||0;return '<article class="binder-slot"><div class="binder-card school-'+esc(card.school)+'">'+(c.library.face?c.library.face(card):'<strong>'+esc(card.name)+'</strong><span>'+esc(card.cost)+' mana</span>')+'</div><small class="san-library-owned">Owned: '+owned+' / 3</small><div class="san-library-buy">'+(owned===3?'<span>Maximum owned</span>':[1,2,3].filter(q=>q+owned<=3).map(q=>{const cost=libraryPurchasePrice(card,owned,q,price);return '<button class="san-btn" data-sanctuary="buyLibrarySpell" data-value="'+esc(card.id+':'+q)+'" '+(c.data.gold<cost?'disabled':'')+'>Buy '+q+' · '+cost+' gold</button>';}).join(''))+'</div></article>';}).join('')+'</div><p class="san-note">Preview purchases use sandbox gold only. Your real spell collection is unchanged.</p>'+(!c.profile&&c.data.gold<1000?btn('Load test shop gold','librarySampleGold'):'')+'</section>'+btn('Back to sanctuary','hub','','gold');

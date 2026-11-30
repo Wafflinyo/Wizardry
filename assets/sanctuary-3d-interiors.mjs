@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {box,cyl,group,potion,bookshelf,mesh,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.131';
+import {box,cyl,group,potion,bookshelf,mesh,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.132';
 const wood=0x604433,brass=0xc3a36c,stone=0x81908b,ink=0x35434a;
 function book(p,x,y,z,c=0x526785){box(p,.43,.085,.32,c,x,y+.045,z);box(p,.39,.052,.29,0xe2d2b1,x,y+.05,z+.025)}
 function openBook(p,x,y,z){for(const s of [-1,1]){const b=box(p,.30,.055,.42,0xe8d9b8,x+s*.15,y+.04,z);b.rotation.z=s*.10;for(let i=0;i<4;i++)box(p,.21,.008,.014,0x927d5c,x+s*.15,y+.081,z-.13+i*.08)}box(p,.62,.035,.45,0x77513b,x,y+.012,z)}
@@ -97,7 +97,7 @@ function basement(){
  obstacle(c,-2.65,-1.22,1.0,1.52);interact(c,'wakeBed','Recovery Bed',-1.31,-1.20,1.12);
  const night=table(p,-.95,-2.64,.68,.68,.69);potion(night,-.18,.69,-.10,0xb94e55);potion(night,.15,.69,-.12,0x5d93c4);candle(night,.15,.69,.19);obstacle(c,-.95,-2.64,.40,.40);
  // Dresser, folded linen, wash basin and medical supplies.
- const dresser=group(p,1.70,0,-3.45);box(dresser,2.05,1.02,.70,0x77563e,0,.51,0);box(dresser,2.18,.12,.81,0xa9855e,0,1.07,0);for(let i=0;i<3;i++){box(dresser,1.89,.25,.08,0x96704b,0,.23+i*.29,.39);box(dresser,.20,.055,.09,brass,0,.23+i*.29,.46)}for(let i=0;i<3;i++)potion(dresser,-.75+i*.36,1.13,.10,[0x6f9dc9,0xc16b66,0x78a981][i]);box(dresser,.61,.16,.39,0xd8d0b9,.63,1.21,-.04);obstacle(c,1.7,-3.45,1.1,.42);
+ const dresser=group(p,1.70,0,-3.45);box(dresser,2.05,1.02,.70,0x77563e,0,.51,0);box(dresser,2.18,.12,.81,0xa9855e,0,1.07,0);for(let i=0;i<3;i++){box(dresser,1.89,.25,.08,0x96704b,0,.23+i*.29,.39);box(dresser,.20,.055,.09,brass,0,.23+i*.29,.46)}for(let i=0;i<3;i++)if(i!==1)potion(dresser,-.75+i*.36,1.13,.10,[0x6f9dc9,0xc16b66,0x78a981][i]);box(dresser,.61,.16,.39,0xd8d0b9,.63,1.21,-.04);obstacle(c,1.7,-3.45,1.1,.42);
  const wash=table(p,3.54,-2.0,.85,.76,.80);cyl(wash,.29,.18,.15,0x697d82,0,.875,0,10);cyl(wash,.23,.23,.018,0x91bfc5,0,.955,0,10);obstacle(c,3.54,-2,.50,.43);
  const reading=table(p,1.40,.10,1.55,.92,.88);openBook(reading,-.23,.88,0);scroll(reading,.45,.88,.16);candle(reading,.51,.88,-.22);obstacle(c,1.4,.1,.85,.52);
  crate(p,-3.75,2.72,.78);obstacle(c,-3.75,2.72,.42,.42);box(p,.74,.12,.58,0xc4bba6,-3.75,.63,2.72);

@@ -1,56 +1,85 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.131';
-import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.131';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.131';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.131';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.131';
-import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.131';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.132';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.132';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.132';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.132';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.132';
+import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.132';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.132';
+import {potion} from './sanctuary-3d-props.mjs?v=0.355.132';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
  const scene=new T.Scene();scene.background=new T.Color(0x172b38);scene.fog=new T.Fog(0x172b38,31,66);
  scene.add(new T.HemisphereLight(0xa6c9f0,0x526b55,2));const key=new T.DirectionalLight(0xbad5ff,2.1);key.position.set(-10,16,7);scene.add(key);const fill=new T.DirectionalLight(0xffc591,.65);fill.position.set(8,4,-4);scene.add(fill);
  const camera=new T.OrthographicCamera(-10,10,10,-10,.1,100),focus=new T.Vector3();
- const wakePreview=new URLSearchParams(location.search).get('start')==='basement';
- let inside=wakePreview?'libraryBasement':null,zone=inside?buildInterior(inside):buildOutdoor(),transitioning=false,near=null;scene.add(zone.root);
+ const story=new URLSearchParams(location.search).get('story')==='1'?readStory():null;
+ const intro=story?.phase==='intro',wakePreview=intro||new URLSearchParams(location.search).get('start')==='basement';
+ let inside=wakePreview?'libraryBasement':story&&story.quest!=='accepted'?'library':null,zone=inside?buildInterior(inside):buildOutdoor(),transitioning=false,near=null;scene.add(zone.root);
  function roomLighting(){const warm=inside&&inside!=='library';scene.background.setHex(inside?0x1c2428:0x172b38);key.color.setHex(warm?0xffe0b0:0xbad5ff);key.intensity=inside?1.25:2.1;fill.intensity=inside?.85:.65;}roomLighting();el('title').textContent=zone.title;
  let flickers=[];function bindFlickers(){flickers=[];zone.root.traverse(n=>{if(typeof n.userData.flicker==='function')flickers.push(n.userData.flicker)})}bindFlickers();
  let alwaysRun=false;try{alwaysRun=localStorage.getItem('wizardry.sanctuary.alwaysRun')==='true'}catch{}
  const settings=el('settings'),runOption=el('alwaysRun');runOption.checked=alwaysRun;
- el('openSettings').onclick=()=>settings.showModal();el('closeSettings').onclick=()=>settings.close();
+ el('openSettings').onclick=()=>{if(!intro||!cinematic)settings.showModal()};el('closeSettings').onclick=()=>settings.close();
  runOption.onchange=()=>{alwaysRun=runOption.checked;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};
- const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.131');addBattleAnimations(T,asset.animations);
+ const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.132');addBattleAnimations(T,asset.animations);
  const dai=createDaiDiara(asset);scene.add(dai.root);let daiTalking=false,daiLine=0;
  function placeDai(){
-  dai.root.visible=inside==='libraryBasement';daiTalking=false;
-  if(dai.root.visible){dai.root.position.set(.35,0,-1.60);dai.root.rotation.y=-.65;zone.colliders.push({x:.35,z:-1.60,w:.26,d:.26});zone.points.push({id:'dai',label:'Dai-diara',x:.35,z:-1.60,r:1.55});}
+  dai.root.visible=story?(story.phase==='intro'?inside==='libraryBasement':inside==='library'):inside==='libraryBasement';daiTalking=false;
+  if(dai.root.visible){const x=inside==='library'?-.05:.35,z=inside==='library'?1.38:-1.60;dai.root.position.set(x,0,z);dai.root.rotation.y=-.65;if(story?.phase!=='intro'){zone.colliders.push({x,z,w:.26,d:.26});zone.points.push({id:'dai',label:'Dai-diara',x,z,r:1.55});}}
  }placeDai();
  const player=new T.Group();player.add(asset.scene);scene.add(player);
- const fields={};for(const [k,v] of Object.entries(randomWizardLook()))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};configureWizardModel(T,asset,k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();
+ const fields={};for(const [k,v] of Object.entries(story?.look||randomWizardLook()))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const playerCfg=configureWizardModel(T,asset,k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();
  const mixer=new T.AnimationMixer(asset.scene);let action=null,clipName=null;
  function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(action)action.crossFadeTo(next,.15,false);action=next;clipName=name;}
  const shadow=new T.Mesh(new T.CircleGeometry(.36,16),new T.MeshBasicMaterial({color:0x10221b,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;player.add(shadow);
  function groundY(x,z){if(inside)return 0;const r=Math.hypot(x-8.5,z-7.2),s=Math.hypot(x-12,z+4);return r<3.95?.24:r<4.45?.14:s<1.90?.40:s<2.12?.34:s<2.33?.18:0}
- function updateCamera(dt){focus.lerp(player.position,1-Math.exp(-dt*7));if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x,focus.y+(inside?17:14),focus.z+(inside?18:20));camera.lookAt(focus)}
+ function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x,focus.y+(inside?17:14),focus.z+(inside?18:20));camera.lookAt(focus)}
  function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=Math.PI;updateCamera(1)}
+ let cinematic=intro?'wake':null,cinTime=0,departIndex=0,picked=false;
  spawn(wakePreview?zone.wakeSpawn:zone.spawn);play('Idle');
- function resize(){const w=view.clientWidth,h=view.clientHeight,v=inside?Math.max(6.4,(zone.bounds.x+.85)*h/w,(zone.bounds.z+1.5)*.87):Math.min(17*h/w,Math.max(6.7,5.25*h/w));camera.left=-v*w/h;camera.right=v*w/h;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+ const dose=potion(scene,1.31,1.13,-3.35,0xc64c50);dose.visible=inside==='libraryBasement';dose.scale.setScalar(.8);
+ if(intro){player.position.set(-2.65,.85,-.27);player.rotation.set(-Math.PI/2,0,0);shadow.visible=false;if(playerCfg.staffNode)playerCfg.staffNode.visible=false;dai.root.position.set(.48,0,1.17);el('controls').style.visibility='hidden';el('blink').style.opacity='1';dai.root.rotation.y=Math.PI;}
+ function sendStory(type){return new Promise((resolve,reject)=>{const request=crypto.randomUUID();const timeout=setTimeout(()=>{window.removeEventListener('message',receive);reject(Error('Save connection timed out.'))},12000);function receive(e){if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='wizardry-story-ack'||e.data.request!==request)return;clearTimeout(timeout);window.removeEventListener('message',receive);e.data.ok?resolve():reject(Error(e.data.error||'Save failed.'))}window.addEventListener('message',receive);parent.postMessage({type,frame:story.frame,state:story,request},location.origin)})}
+ const uiStory=story?storyUI(story,{save:()=>sendStory('wizardry-story-save'),accept:()=>sendStory('wizardry-story-quest'),travel:()=>parent.postMessage({type:'wizardry-story-travel',frame:story.frame},location.origin),depart:()=>{cinematic='depart';departIndex=0;cinTime=0;daiTalking=false;player.rotation.set(0,Math.PI,0);spawn(zone.wakeSpawn);shadow.visible=true;if(playerCfg.staffNode)playerCfg.staffNode.visible=true;resize()},close:()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''}}):null;
+ if(story){el('storyBack').hidden=false;el('normalBack').hidden=true;el('storyBack').onclick=()=>{if(story.phase==='intro'&&!confirm('Leave character creation?'))return;parent.postMessage({type:'wizardry-story-exit',frame:story.frame},location.origin)}}
+ function faceToward(target){dai.root.rotation.y=Math.atan2(target[0]-dai.root.position.x,target[1]-dai.root.position.z)}
+ function walkDai(target,dt){const dx=target[0]-dai.root.position.x,dz=target[1]-dai.root.position.z,d=Math.hypot(dx,dz);if(d<.035)return true;faceToward(target);const step=Math.min(d,dt*1.20);dai.root.position.x+=dx/d*step;dai.root.position.z+=dz/d*step;return false}
+ function attachDose(){if(!dai.hand)return;dai.hand.add(dose);dose.position.set(.025,-.065,.095);dose.rotation.set(0,0,0);dose.scale.setScalar(.8);picked=true}
+ function cinematicTick(dt){cinTime+=dt;let walking=false,reach=0;
+ if(cinematic==='wake'){
+  const t=cinTime,blink=Math.max(0,...[.25,2.15,4.6,7.1].map(c=>1-Math.abs(t-c)/.36));el('blink').style.opacity=String(Math.max(blink,t<.6?1-t/.6:0));renderer.domElement.style.filter='blur('+Math.max(0,5.5*(1-t/9)+blink*2)+'px)';
+  if(t<1.8)walking=!walkDai([.20,-.80],dt);
+  else if(t<3.7)walking=!walkDai([1.25,-2.35],dt);
+  else if(t<4.8){faceToward([1.31,-3.35]);reach=Math.sin(Math.PI*Math.min(1,(t-3.7)/1.1));if(t>4.2&&!picked)attachDose()}
+  else if(t<7.6)walking=!walkDai([-1.23,-1.10],dt);
+  else if(t<9){faceToward([-2.65,-1.22]);reach=Math.sin(Math.PI*Math.min(1,(t-7.6)/1.4));if(t>8.35)dose.visible=false}
+  else{el('blink').style.opacity='0';renderer.domElement.style.filter='none';cinematic='dialogue';daiTalking=true;uiStory.start()}
+  dai.update(dt,player.position,daiTalking,walking,true,reach);
+ }else if(cinematic==='depart'){
+  const route=[[-.55,1.15],[.15,3.65],[3.45,3.80],[3.45,2.8]],goal=route[departIndex];if(goal){walking=!walkDai(goal,dt);if(!walking)departIndex++}
+  if(departIndex===3)dai.root.position.y=T.MathUtils.clamp((3.80-dai.root.position.z)*.85,0,.85);
+  if(departIndex>=route.length){dai.root.visible=false;cinematic=null;dose.visible=false;el('controls').style.visibility='visible'}
+  dai.update(dt,player.position,false,walking,true);
+ }else if(cinematic==='dialogue')dai.update(dt,player.position,true,false,true,.15);
+ }
+ function resize(){const w=view.clientWidth,h=view.clientHeight,v=cinematic==='wake'||cinematic==='dialogue'?Math.max(1.9,2.3*h/w):inside?Math.max(6.4,(zone.bounds.x+.85)*h/w,(zone.bounds.z+1.5)*.87):Math.min(17*h/w,Math.max(6.7,5.25*h/w));camera.left=-v*w/h;camera.right=v*w/h;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
  new ResizeObserver(resize).observe(view);resize();
  const keys=new Set(),joy=new T.Vector2(),pad=el('joystick'),knob=el('knob');let pointer=null;
- addEventListener('keydown',e=>{if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(e.key.toLowerCase()))e.preventDefault();keys.add(e.key.toLowerCase());if((e.key.toLowerCase()==='e'||e.key===' ')&&!e.repeat&&!el('info').open&&!el('daiDialog').open&&!settings.open)use()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();joy.set(0,0);knob.style.transform=''});
+ addEventListener('keydown',e=>{if(uiStory?.open||el('info').open||el('daiDialog').open||settings.open)return;if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(e.key.toLowerCase()))e.preventDefault();keys.add(e.key.toLowerCase());if((e.key.toLowerCase()==='e'||e.key===' ')&&!e.repeat&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!uiStory?.open)use()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();joy.set(0,0);knob.style.transform=''});
  function stick(e){const r=pad.getBoundingClientRect();joy.set((e.clientX-r.left-r.width/2)/(r.width*.36),(e.clientY-r.top-r.height/2)/(r.height*.36));if(joy.length()>1)joy.normalize();knob.style.transform='translate('+joy.x*r.width*.28+'px,'+joy.y*r.height*.28+'px)'}
  pad.addEventListener('pointerdown',e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);stick(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer)stick(e)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(e.pointerId===pointer){pointer=null;joy.set(0,0);knob.style.transform=''}});
  function walkable(x,z){const b=zone.bounds;return Math.abs(x)<=b.x&&Math.abs(z)<=b.z&&!zone.colliders.some(c=>Math.abs(x-c.x)<c.w+.29&&Math.abs(z-c.z)<c.d+.29)}
- let outdoorReturn=wakePreview?[3,-4.90]:[0,9],libraryReturn=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ let outdoorReturn=wakePreview||inside==='library'?[3,-4.90]:[0,9],libraryReturn=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function switchZone(id){if(transitioning)return;transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
   if(!inside)outdoorReturn=[player.position.x,player.position.z];
   const from=inside;if(from==='library'&&id==='libraryBasement')libraryReturn=[player.position.x,player.position.z];
   const previous=zone;scene.remove(previous.root);previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
-  inside=id==='exit'?null:id;zone=inside?buildInterior(inside):buildOutdoor();scene.add(zone.root);placeDai();bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(from==='libraryBasement'&&id==='library'?(libraryReturn||zone.basementReturn):inside?zone.spawn:outdoorReturn);resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;
+  inside=id==='exit'?null:id;zone=inside?buildInterior(inside):buildOutdoor();scene.add(zone.root);placeDai();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(from==='libraryBasement'&&id==='library'?(libraryReturn||zone.basementReturn):inside?zone.spawn:outdoorReturn);resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;
  }
  const descriptions={shrine:'The active Teleportation Shrine connects Lupen’s refuges. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Register here for a practice battle. Combat still uses the existing Card Tester arena.',elora:'Potion shop interior preview. Buying and crafting remain in the original Sanctuary Preview.',books:'Browse the library spell catalog in the existing Sanctuary Preview. Rotating stock is unchanged.',craft:'Alchemy workbench. Potion crafting remains in the existing Sanctuary Preview.',wakeBed:'The bed where your wizard first wakes up after being brought to Lupen’s Sanctuary.'};
- function use(){if(transitioning||settings.open||!near)return;if(near.id==='dai'){daiTalking=true;daiLine=0;showDaiLine();el('daiDialog').showModal();return}if(near.door){void switchZone(near.id);return}el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
+ function use(){if(transitioning||cinematic||uiStory?.open||settings.open||!near)return;if(near.id==='dai'){daiTalking=true;if(uiStory){uiStory.upstairs();return}daiLine=0;showDaiLine();el('daiDialog').showModal();return}if(near.door){void switchZone(near.id);return}el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
  function showDaiLine(){el('daiText').textContent=DAI_DIALOGUE[daiLine];el('daiNext').textContent=daiLine===DAI_DIALOGUE.length-1?'Finish':'Continue';}
  el('daiNext').onclick=()=>{if(daiLine+1<DAI_DIALOGUE.length){daiLine++;showDaiLine()}else el('daiDialog').close()};
  el('daiClose').onclick=()=>el('daiDialog').close();el('daiDialog').addEventListener('close',()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''});
@@ -58,14 +87,14 @@ try{
  let last=performance.now();const vec=new T.Vector2();
  renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   vec.set((keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y);if(vec.length()>1)vec.normalize();
-  const moving=!transitioning&&!el('info').open&&!el('daiDialog').open&&!settings.open&&vec.length()>.1;
+  const moving=!cinematic&&!transitioning&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!uiStory?.open&&vec.length()>.1;
   // Match translation to the authored in-place strides (walk 1.08s,
   // run .72s). Scale gait playback with actual movement, not input alone.
   const run=alwaysRun||keys.has('shift'),speed=run?2.85:1.02;
   let traveled=0;
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
-  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(dai.root.visible)dai.update(dt,player.position,daiTalking);zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
-  near=null;let best=Infinity;if(!transitioning)for(const q of zone.points){const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
-  interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.id==='dai'?'Talk':'Interact'):'Interact';hint.textContent=near?near.label:inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
+  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible)dai.update(dt,player.position,daiTalking);zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
+  near=null;let best=Infinity;if(!transitioning&&!cinematic)for(const q of zone.points){const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
+  interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.id==='dai'?'Talk':'Interact'):'Interact';hint.textContent=cinematic==='wake'?'Regaining consciousness…':near?near.label:inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
  });el('loading').hidden=true;
 }catch(err){el('loading').textContent='3D Sanctuary could not load: '+err.message;console.error(err)}

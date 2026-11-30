@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.131';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.132';
 // A fixed portrait-matched character, independent of randomized player looks.
 export const DAI_DIALOGUE=[
  'Welcome to Lupen Sanctuary. I am Dai-diara, the leader of this refuge.',
@@ -65,11 +65,11 @@ export function createDaiDiara(asset){
  const clasp=add(pelvis,new T.OctahedronGeometry(.084),gold,0,.105,.253);clasp.scale.set(.85,1.2,.4);jewel(pelvis,0,.105,.294,.052);
  for(const s of [-1,1]){rod(pelvis,[s*.02,.09,.246],[s*.15,-.18,.265],.015,gold);rod(pelvis,[s*.15,-.18,.265],[s*.24,-.49,.26],.012,gold);}
  const root=new T.Group();root.name='Dai-diara';root.add(rig);root.scale.setScalar(.98);
- const mixer=new T.AnimationMixer(rig),idle=mixer.clipAction(T.AnimationClip.findByName(asset.animations,'Idle'));idle.play();
+ const mixer=new T.AnimationMixer(rig);let current=null,clipName='';function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).play();if(current)current.crossFadeTo(next,.13,false);current=next;clipName=name;}play('Idle');
  // Subtle gesture during conversation; apply after the animated idle pose.
  const arm=find('Shoulder_1'),elbow=find('Elbow_1');let gesture=0,phase=0;
- return {root,update(dt,player,talking){mixer.update(dt);phase+=dt;gesture=T.MathUtils.lerp(gesture,talking?1:0,Math.min(1,dt*5));
-  const yaw=Math.atan2(player.x-root.position.x,player.z-root.position.z),delta=Math.atan2(Math.sin(yaw-root.rotation.y),Math.cos(yaw-root.rotation.y));if(talking||Math.hypot(player.x-root.position.x,player.z-root.position.z)<2.2)root.rotation.y+=delta*Math.min(1,dt*6);
-  if(arm)arm.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(-.26*gesture,0,.34*gesture)));if(elbow)elbow.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(-(.64+.10*Math.sin(phase*2))*gesture,0,0)));
+ const hand=find('Hand_1');return {root,hand,update(dt,player,talking,walking=false,scripted=false,reach=0){play(walking?'Walk':'Idle');mixer.update(dt);phase+=dt;gesture=T.MathUtils.lerp(gesture,talking?1:0,Math.min(1,dt*5));
+  const yaw=Math.atan2(player.x-root.position.x,player.z-root.position.z),delta=Math.atan2(Math.sin(yaw-root.rotation.y),Math.cos(yaw-root.rotation.y));if(!scripted&&(talking||Math.hypot(player.x-root.position.x,player.z-root.position.z)<2.2))root.rotation.y+=delta*Math.min(1,dt*6);
+  if(arm)arm.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(-.26*gesture-.65*reach,0,.34*gesture)));if(elbow)elbow.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(-(.64+.10*Math.sin(phase*2))*gesture-.48*reach,0,0)));
  }};
 }

@@ -10,7 +10,7 @@ import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.170';
-import {buildLokinRoad,LOKIN_RETURN} from './sanctuary-3d-lokin-road.mjs?v=0.355.170';
+import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.171';
 const isWild=id=>id==='forest'||id==='lokinRoad';
 import {createFieldRing,ringFade} from './sanctuary-3d-field.mjs?v=0.355.159';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.170';
@@ -22,7 +22,12 @@ try{
  const camera=new T.OrthographicCamera(-10,10,10,-10,.1,100),focus=new T.Vector3();
  const story=new URLSearchParams(location.search).get('story')==='1'?readStory():null;
  const intro=story?.phase==='intro',wakePreview=intro||new URLSearchParams(location.search).get('start')==='basement';
- const savedLocation=story&&!intro&&story.resumeLocation&&[null,'shop','library','libraryBasement','forest','lokinRoad'].includes(story.resumeLocation.inside)?story.resumeLocation:null;
+ let savedLocation=story&&!intro&&story.resumeLocation&&[null,'shop','library','libraryBasement','forest','lokinRoad'].includes(story.resumeLocation.inside)?story.resumeLocation:null;
+ // Convert older saved Route II locations into the rotated coordinate system.
+ if(savedLocation?.inside==='lokinRoad'&&savedLocation.lokinLayout!==LOKIN_LAYOUT&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.z)){
+  const [x,z]=rotateLokinPoint(savedLocation.x,savedLocation.z);
+  savedLocation={...savedLocation,x,z,yaw:Number.isFinite(savedLocation.yaw)?savedLocation.yaw+Math.PI/2:LOKIN_ENTRY_YAW,lokinLayout:LOKIN_LAYOUT};
+ }
  const lokinPreview=!story&&new URLSearchParams(location.search).get('start')==='lokin';
  let inside=wakePreview?'libraryBasement':savedLocation?savedLocation.inside:lokinPreview?'lokinRoad':story&&story.quest!=='accepted'?'library':null,zone=inside&&!isWild(inside)?buildInterior(inside):buildOutdoor(),transitioning=false,near=null;scene.add(zone.root);
  function roomLighting(){const room=inside&&!isWild(inside),warm=room&&inside!=='library';scene.background.setHex(room?0x1c2428:0x172b38);scene.fog.color.copy(scene.background);scene.fog.near=31;scene.fog.far=66;key.color.setHex(warm?0xffe0b0:0xbad5ff);key.intensity=room?1.25:2.1;fill.intensity=room?.85:.65;}roomLighting();el('title').textContent=zone.title;
@@ -49,8 +54,8 @@ try{
  function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(action)action.crossFadeTo(next,.15,false);action=next;clipName=name;}
  const shadow=new T.Mesh(new T.CircleGeometry(.36,16),new T.MeshBasicMaterial({color:0x10221b,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;player.add(shadow);
  function groundY(x,z){if(inside)return 0;const r=Math.hypot(x-8.5,z-7.2),s=Math.hypot(x-12,z+4);return r<3.95?.24:r<4.45?.14:s<1.90?.40:s<2.12?.34:s<2.33?.18:0}
- function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-25,28);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x,focus.y+(inside&&!isWild(inside)?17:14),focus.z+(inside&&!isWild(inside)?18:20));camera.lookAt(focus)}
- function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=Math.PI;updateCamera(1)}
+ function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-25,28);focus.z=T.MathUtils.clamp(focus.z,-27,27);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x,focus.y+(inside&&!isWild(inside)?17:14),focus.z+(inside&&!isWild(inside)?18:20));camera.lookAt(focus)}
+ function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=inside==='lokinRoad'?LOKIN_ENTRY_YAW:Math.PI;updateCamera(1)}
  let cinematic=intro?'wake':null,cinTime=0,departIndex=0,picked=false;
  const canResume=savedLocation&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.z)&&walkable(savedLocation.x,savedLocation.z);
  spawn(canResume?[savedLocation.x,savedLocation.z]:wakePreview?zone.wakeSpawn:zone.spawn);
@@ -92,7 +97,7 @@ try{
  let lastLocation='',lastLocationTime=0;
  function saveWorldLocation(){
   if(!story?.locationKey||story.phase==='intro'||cinematic||transitioning||encounter)return;
-  const p=player.position,entry={inside,x:p.x,z:p.z,yaw:player.rotation.y,outdoorReturn,libraryReturn};
+  const p=player.position,entry={inside,x:p.x,z:p.z,yaw:player.rotation.y,outdoorReturn,libraryReturn,...(inside==='lokinRoad'?{lokinLayout:LOKIN_LAYOUT}:{})};
   const value=JSON.stringify(entry);if(value===lastLocation)return;
   try{localStorage.setItem(story.locationKey,value);lastLocation=value}catch{}
  }
@@ -137,7 +142,7 @@ try{
  function beginEncounter(rogue,remote=null){
   if(encounter||!story||!worldVitals||worldVitals.hp<=0||(!remote&&partyBattle?.status==='active'))return;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';
   const routeII=inside==='lokinRoad',mx=(player.position.x+rogue.actor.position.x)/2,mz=(player.position.z+rogue.actor.position.z)/2;
-  const center=remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp(mx,routeII?-19:rogue.corrupt?-29:-1,routeII?19:rogue.corrupt?-13:1),0,T.MathUtils.clamp(mz,routeII?-22:-11,routeII?16:13));
+  const center=remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp(mx,routeII?-19:rogue.corrupt?-29:-1,routeII?22:rogue.corrupt?-13:1),0,T.MathUtils.clamp(mz,routeII?-23:-11,routeII?18:13));
   // Pull the orthographic camera back along the same sightline. Its projected slots stay identical,
   // but near-plane clipping can no longer slice trees and the ground at the bottom of a tall screen.
   const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);
@@ -211,7 +216,7 @@ try{
   player.visible=true;zone.actors.visible=true;e.slots.visible=true;
   for(const r of zone.rogues){r.actor.visible=false;r.cone.visible=false}
   // Same camera and player location at the handoff. A loss returns to the safe entrance.
-  if(!won){player.position.set(zone.spawn[0],0,zone.spawn[1]);player.rotation.y=inside==='lokinRoad'?Math.PI:0}
+  if(!won){player.position.set(zone.spawn[0],0,zone.spawn[1]);player.rotation.y=inside==='lokinRoad'?LOKIN_ENTRY_YAW:0}
   else if(Number.isInteger(slotIndex)&&e.alliedGoals?.[slotIndex]&&walkable(e.alliedGoals[slotIndex].x,e.alliedGoals[slotIndex].z)){player.position.copy(e.alliedGoals[slotIndex]);}
   else if(!walkable(player.position.x,player.position.z)){player.position.copy(e.from[0]);player.position.y=groundY(player.position.x,player.position.z)}
   if(Array.isArray(rogueKeys))for(const k of rogueKeys)if(/^(?:rogue[0-2]|corrupt[0-8])$/.test(k))e.joined.add(k);
@@ -236,7 +241,7 @@ try{
   }
   player.position.y=e.baseY;player.rotation.z=0;player.rotation.y=e.returnYaw;play('Idle');
   const t=Math.min(1,(e.returnTime-e.celebrate)/.95),ease=t*t*(3-2*t),w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
-  const destFocus=player.position.clone();destFocus.x=T.MathUtils.clamp(destFocus.x,inside==='lokinRoad'?-27:-29,inside==='lokinRoad'?27:9);destFocus.z=T.MathUtils.clamp(destFocus.z,inside==='lokinRoad'?-25:-20,inside==='lokinRoad'?28:20);
+  const destFocus=player.position.clone();destFocus.x=T.MathUtils.clamp(destFocus.x,inside==='lokinRoad'?-25:-29,inside==='lokinRoad'?28:9);destFocus.z=T.MathUtils.clamp(destFocus.z,inside==='lokinRoad'?-27:-20,inside==='lokinRoad'?27:20);
   const destPos=destFocus.clone().add(new T.Vector3(0,14,20)),targetCam=camera.clone();targetCam.position.copy(destPos);targetCam.lookAt(destFocus);
   camera.position.lerpVectors(e.startCam,destPos,ease);camera.quaternion.copy(e.startQuat).slerp(targetCam.quaternion,ease);
   const v=Math.min(17*h/w,Math.max(6.7,5.25*h/w)),fr=[-v*w/h,v*w/h,v,-v];
@@ -253,7 +258,7 @@ try{
   if(!inside)outdoorReturn=[player.position.x,player.position.z];
   const from=inside;if(from==='library'&&id==='libraryBasement')libraryReturn=[player.position.x,player.position.z];
   const previous=zone;scene.remove(previous.root);previous.dispose?.();previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
-  inside=['exit','forestReturn'].includes(id)?null:id==='lokinReturn'?'forest':id;zone=makeZone(inside);scene.add(zone.root);placeDai();placeElora();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(id==='forestReturn'?[0,10.4]:id==='lokinReturn'?[-27.2,4.65]:from==='libraryBasement'&&id==='library'?(libraryReturn||zone.basementReturn):inside?zone.spawn:outdoorReturn);if(id==='forestReturn'||id==='lokinRoad')player.rotation.y=Math.PI;else if(id==='lokinReturn')player.rotation.y=Math.PI/2;else if(id==='forest')player.rotation.y=0;resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;safeUntil=performance.now()+4000;saveWorldLocation();
+  inside=['exit','forestReturn'].includes(id)?null:id==='lokinReturn'?'forest':id;zone=makeZone(inside);scene.add(zone.root);placeDai();placeElora();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(id==='forestReturn'?[0,10.4]:id==='lokinReturn'?[-27.2,4.65]:from==='libraryBasement'&&id==='library'?(libraryReturn||zone.basementReturn):inside?zone.spawn:outdoorReturn);if(id==='lokinRoad')player.rotation.y=LOKIN_ENTRY_YAW;else if(id==='forestReturn')player.rotation.y=Math.PI;else if(id==='lokinReturn')player.rotation.y=Math.PI/2;else if(id==='forest')player.rotation.y=0;resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;safeUntil=performance.now()+4000;saveWorldLocation();
  }
  const descriptions={footExit:'The road leads out of Lupen’s Sanctuary toward Lokin and the other regions. Load a wizard to begin a journey.',shrine:'The active Teleportation Shrine connects Lupen’s refuges. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Register here for a practice battle. Combat still uses the existing Card Tester arena.',elora:ELORA_GREETING,books:'Browse the library spell catalog in the existing Sanctuary Preview. Rotating stock is unchanged.',craft:'Alchemy workbench. Potion crafting remains in the existing Sanctuary Preview.',wakeBed:'The bed where your wizard first wakes up after being brought to Lupen’s Sanctuary.'};
  function use(){if(encounter||transitioning||cinematic||uiStory?.open||settings.open||!near)return;if(near.id==='partyEncounter'){void parent.WizardryStoryPartyCommand('joinbattle').catch(e=>{toast=e.message;toastUntil=performance.now()+3000});return;}if(near.blocked){toast='The road is blocked by fallen trees.';toastUntil=performance.now()+3500;return;}if(near.id==='footExit'){void switchZone('forest');return;}if(near.loot){void pickLoot(near.loot);return;}if(near.id==='dai'){daiTalking=true;if(uiStory){uiStory.upstairs();return}daiLine=0;showDaiLine();el('daiDialog').showModal();return}if(near.door){void switchZone(near.id);return}el('eloraPortrait').hidden=near.id!=='elora';el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
@@ -273,7 +278,7 @@ try{
   // Crossing either shared road boundary also works without pressing Interact.
   if(moving&&traveled>.0001&&!transitioning){
    if(inside==='forest'&&player.position.x<=-30.25&&Math.abs(player.position.z-3.85)<1.65&&vec.x<0)void switchZone('lokinRoad');
-   else if(inside==='lokinRoad'&&player.position.z>=29.55&&Math.abs(player.position.x-LOKIN_RETURN[0])<1.65&&vec.y>0)void switchZone('lokinReturn');
+   else if(inside==='lokinRoad'&&player.position.x>=29.55&&Math.abs(player.position.z-LOKIN_RETURN[1])<1.65&&vec.x>0)void switchZone('lokinReturn');
   }
   el('skipCinematic').hidden=!(cinematic==='wake'||cinematic==='depart');
   const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!encounter?.returning)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.95:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.9:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(isWild(inside)&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('info').open,beginEncounter,now/1000);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter?.returning)returnEncounterTick(dt);else if(encounter)encounterTick(dt);else updateCamera(dt);

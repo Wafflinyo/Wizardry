@@ -10,7 +10,7 @@ import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.167';
-import {buildLokinRoad,LOKIN_RETURN} from './sanctuary-3d-lokin-road.mjs?v=0.355.167';
+import {buildLokinRoad,LOKIN_RETURN} from './sanctuary-3d-lokin-road.mjs?v=0.355.168';
 const isWild=id=>id==='forest'||id==='lokinRoad';
 import {createFieldRing,ringFade} from './sanctuary-3d-field.mjs?v=0.355.159';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.167';
@@ -34,7 +34,7 @@ try{
  window.WizardrySetAlwaysRun=on=>{alwaysRun=!!on;runOption.checked=alwaysRun;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};runOption.onchange=()=>window.WizardrySetAlwaysRun(runOption.checked);
  const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.135');addBattleAnimations(T,asset.animations);
  const forestAsset={scene:asset.scene.clone(true),animations:asset.animations};forestAsset.scene.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});
- function makeZone(id){return id==='forest'?buildForest(forestAsset,story?.locationKey||'wizardry.forest.test'):id==='lokinRoad'?buildLokinRoad():id?buildInterior(id):buildOutdoor()}
+ function makeZone(id){return id==='forest'?buildForest(forestAsset,story?.locationKey||'wizardry.forest.test'):id==='lokinRoad'?buildLokinRoad(forestAsset,story?.locationKey||'wizardry.lokinroad.test'):id?buildInterior(id):buildOutdoor()}
  if(isWild(inside)){scene.remove(zone.root);zone.root.traverse(n=>{if(n.isMesh)n.geometry.dispose()});zone=makeZone(inside);scene.add(zone.root);roomLighting();el('title').textContent=zone.title;bindFlickers()}
  const dai=createDaiDiara(asset);scene.add(dai.root);let daiTalking=false,daiLine=0;
  function placeDai(){
@@ -136,7 +136,8 @@ try{
  }
  function beginEncounter(rogue,remote=null){
   if(encounter||!story||!worldVitals||worldVitals.hp<=0||(!remote&&partyBattle?.status==='active'))return;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';
-  const center=remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp((player.position.x+rogue.actor.position.x)/2,rogue.corrupt?-29:-1,rogue.corrupt?-13:1),0,T.MathUtils.clamp((player.position.z+rogue.actor.position.z)/2,-11,13));
+  const routeII=inside==='lokinRoad',mx=(player.position.x+rogue.actor.position.x)/2,mz=(player.position.z+rogue.actor.position.z)/2;
+  const center=remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp(mx,routeII?-19:rogue.corrupt?-29:-1,routeII?19:rogue.corrupt?-13:1),0,T.MathUtils.clamp(mz,routeII?-22:-11,routeII?16:13));
   // Pull the orthographic camera back along the same sightline. Its projected slots stay identical,
   // but near-plane clipping can no longer slice trees and the ground at the bottom of a tall screen.
   const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);
@@ -157,7 +158,7 @@ try{
   const fit=Math.max(.001,Math.min(w/1000,h/(w<700?1080:890)))*1.12,ox=(w-1000*fit)/2,oy=Math.max(0,Math.min(20,(h-730*fit)*.04));
   const blend=t>=1?1:Math.min(1,dt*5);
   camera.position.lerp(e.bc.position,blend);camera.lookAt(e.center);camera.far=200;
-  const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);const darkness=corruption(e.center.x);scene.fog.near=31-darkness*9+Math.max(0,fogOffset);scene.fog.far=66-darkness*20+Math.max(0,fogOffset);
+  const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);const darkness=inside==='lokinRoad'?1:corruption(e.center.x);scene.fog.near=31-darkness*9+Math.max(0,fogOffset);scene.fog.far=66-darkness*20+Math.max(0,fogOffset);
   camera.left=T.MathUtils.lerp(camera.left,-9.5-ox/fit*.019,blend);
   camera.right=T.MathUtils.lerp(camera.right,-9.5+(w-ox)/fit*.019,blend);
   camera.top=T.MathUtils.lerp(camera.top,6.935+oy/fit*.019,blend);
@@ -210,10 +211,10 @@ try{
   player.visible=true;zone.actors.visible=true;e.slots.visible=true;
   for(const r of zone.rogues){r.actor.visible=false;r.cone.visible=false}
   // Same camera and player location at the handoff. A loss returns to the safe entrance.
-  if(!won){player.position.set(0,0,-19);player.rotation.y=0}
+  if(!won){player.position.set(zone.spawn[0],0,zone.spawn[1]);player.rotation.y=inside==='lokinRoad'?Math.PI:0}
   else if(Number.isInteger(slotIndex)&&e.alliedGoals?.[slotIndex]&&walkable(e.alliedGoals[slotIndex].x,e.alliedGoals[slotIndex].z)){player.position.copy(e.alliedGoals[slotIndex]);}
   else if(!walkable(player.position.x,player.position.z)){player.position.copy(e.from[0]);player.position.y=groundY(player.position.x,player.position.z)}
-  if(Array.isArray(rogueKeys))for(const k of rogueKeys)if(/^(rogue|corrupt)[0-2]$/.test(k))e.joined.add(k);
+  if(Array.isArray(rogueKeys))for(const k of rogueKeys)if(/^(?:rogue[0-2]|corrupt[0-8])$/.test(k))e.joined.add(k);
   e.returning=true;e.won=!!won;e.returnTime=0;e.returnYaw=player.rotation.y;e.startCam=camera.position.clone();e.startQuat=camera.quaternion.clone();e.startFrustum=[camera.left,camera.right,camera.top,camera.bottom];
   e.victoryClip=T.AnimationClip.findByName(asset.animations,'Victory')||T.AnimationClip.findByName(asset.animations,'Dance')||asset.animations.find(c=>/victory|dance|celebrat/i.test(c.name));
   e.celebrate=won?(e.victoryClip?e.victoryClip.duration:1.9):0;
@@ -235,12 +236,12 @@ try{
   }
   player.position.y=e.baseY;player.rotation.z=0;player.rotation.y=e.returnYaw;play('Idle');
   const t=Math.min(1,(e.returnTime-e.celebrate)/.95),ease=t*t*(3-2*t),w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
-  const destFocus=player.position.clone();destFocus.x=T.MathUtils.clamp(destFocus.x,-29,9);destFocus.z=T.MathUtils.clamp(destFocus.z,-20,20);
+  const destFocus=player.position.clone();destFocus.x=T.MathUtils.clamp(destFocus.x,inside==='lokinRoad'?-27:-29,inside==='lokinRoad'?27:9);destFocus.z=T.MathUtils.clamp(destFocus.z,inside==='lokinRoad'?-25:-20,inside==='lokinRoad'?28:20);
   const destPos=destFocus.clone().add(new T.Vector3(0,14,20)),targetCam=camera.clone();targetCam.position.copy(destPos);targetCam.lookAt(destFocus);
   camera.position.lerpVectors(e.startCam,destPos,ease);camera.quaternion.copy(e.startQuat).slerp(targetCam.quaternion,ease);
   const v=Math.min(17*h/w,Math.max(6.7,5.25*h/w)),fr=[-v*w/h,v*w/h,v,-v];
   [camera.left,camera.right,camera.top,camera.bottom]=fr.map((n,i)=>T.MathUtils.lerp(e.startFrustum[i],n,ease));camera.updateProjectionMatrix();
-  scene.fog.near=T.MathUtils.lerp(e.startFog[0],31,ease);scene.fog.far=T.MathUtils.lerp(e.startFog[1],66,ease);
+  scene.fog.near=T.MathUtils.lerp(e.startFog[0],inside==='lokinRoad'?22:31,ease);scene.fog.far=T.MathUtils.lerp(e.startFog[1],inside==='lokinRoad'?46:66,ease);
   e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=.9*(1-ease)});ringFade(e.boundary,1-ease);zone.fadeBattle?.(1-ease);
   if(t<1)return;
   scene.remove(e.boundary);e.boundary.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
@@ -248,7 +249,7 @@ try{
   el('controls').style.visibility='';el('openSettings').hidden=false;hint.hidden=false;safeUntil=performance.now()+5000;regenAt=performance.now()+1000;manaAt=performance.now()+20000;saveWorldLocation();
  }
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- async function switchZone(id){if(transitioning)return;transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
+ async function switchZone(id){if(transitioning)return;if(id==='lokinRoad'&&partyCode){toast='Leave your party before entering Route II for now.';toastUntil=performance.now()+3500;return;}transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
   if(!inside)outdoorReturn=[player.position.x,player.position.z];
   const from=inside;if(from==='library'&&id==='libraryBasement')libraryReturn=[player.position.x,player.position.z];
   const previous=zone;scene.remove(previous.root);previous.dispose?.();previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
@@ -275,7 +276,7 @@ try{
    else if(inside==='lokinRoad'&&player.position.z>=29.55&&Math.abs(player.position.x-LOKIN_RETURN[0])<1.65&&vec.y>0)void switchZone('lokinReturn');
   }
   el('skipCinematic').hidden=!(cinematic==='wake'||cinematic==='depart');
-  const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!encounter?.returning)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.95:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.9:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(inside==='forest'&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('info').open,beginEncounter,now/1000);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter?.returning)returnEncounterTick(dt);else if(encounter)encounterTick(dt);else updateCamera(dt);
+  const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!encounter?.returning)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.95:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.9:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(isWild(inside)&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('info').open,beginEncounter,now/1000);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter?.returning)returnEncounterTick(dt);else if(encounter)encounterTick(dt);else updateCamera(dt);
   near=null;let best=Infinity;if(!encounter&&!transitioning&&!cinematic)for(const q of zone.points){if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
   if(!encounter&&!transitioning&&!cinematic&&inside==='forest'&&partyBattle?.status==='active'&&Math.hypot(player.position.x-partyBattle.center.x,player.position.z-partyBattle.center.z)<6.7)near={id:'partyEncounter',label:'Join your party’s battle'};
   interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.id==='partyEncounter'?'Join Battle':near.blocked?'Inspect':near.loot?'Collect':near.id==='footExit'?'Leave Sanctuary':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=encounter?(encounter.returning?'':'Rogue Wizard · entering battle'):now<toastUntil?toast:cinematic==='wake'?'Regaining consciousness…':near?near.label:'';renderer.render(scene,camera);

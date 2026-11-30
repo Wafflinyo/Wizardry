@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.145';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.145';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.146';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.146';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.145';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.146';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.145';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.145';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.146';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.146';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -100,8 +100,10 @@ try{
  function beginEncounter(rogue){
   if(encounter||!story)return;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';
   const center=new T.Vector3(T.MathUtils.clamp((player.position.x+rogue.actor.position.x)/2,-1,1),0,T.MathUtils.clamp((player.position.z+rogue.actor.position.z)/2,-11,13));
-  const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.5,80);
-  bc.position.set(center.x,11,center.z+21);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
+  // Pull the orthographic camera back along the same sightline. Its projected slots stay identical,
+  // but near-plane clipping can no longer slice trees and the ground at the bottom of a tall screen.
+  const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);
+  bc.position.set(center.x,33,center.z+63);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[];
   for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.44,.57,32),new T.MeshBasicMaterial({color:side?0xe78966:0x83c9f1,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.075;slots.add(ring)}
   zone.prepareBattle(center);for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
@@ -116,7 +118,8 @@ try{
   const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
   const fit=Math.max(.001,Math.min(w/1000,h/(w<700?1080:890))),ox=(w-1000*fit)/2,oy=Math.max(0,Math.min(20,(h-730*fit)*.04));
   const blend=t>=1?1:Math.min(1,dt*5);
-  camera.position.lerp(e.bc.position,blend);camera.lookAt(e.center);
+  camera.position.lerp(e.bc.position,blend);camera.lookAt(e.center);camera.far=200;
+  const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);scene.fog.near=31+Math.max(0,fogOffset);scene.fog.far=66+Math.max(0,fogOffset);
   camera.left=T.MathUtils.lerp(camera.left,-9.5-ox/fit*.019,blend);
   camera.right=T.MathUtils.lerp(camera.right,-9.5+(w-ox)/fit*.019,blend);
   camera.top=T.MathUtils.lerp(camera.top,6.935+oy/fit*.019,blend);
@@ -125,11 +128,10 @@ try{
   if(e.time<1.75)return;e.sent=true;hint.hidden=true;el('openSettings').hidden=true;
   // Capture the actual road at this encounter, without actors; the battle engine
   // projects the same eight slots and the same customized models over this view.
-  const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio();
   player.visible=false;zone.actors.visible=false;e.slots.visible=false;
-  renderer.setPixelRatio(1);renderer.setSize(1000,730,false);renderer.render(scene,e.bc);
+  // Capture a full-viewport fallback, not a cropped 1000x730 arena image.
+  renderer.setPixelRatio(1);renderer.setSize(w,h,false);renderer.render(scene,camera);
   let image='';try{image=renderer.domElement.toDataURL('image/jpeg',.86)}catch{}
-  renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);player.visible=true;zone.actors.visible=true;e.slots.visible=true;
   // Keep the original world alive. The parent battle canvas requests a live
   // terrain layer from this exact camera, using the same world-to-screen transform
   // as its spell effects and slots. No per-frame JPEG encoding or scene rebuild.
@@ -142,9 +144,10 @@ try{
     const k=[Math.round(w),Math.round(h),scale,ox,oy].join(':');
     if(k===lastKey&&time-lastDraw<80)return buffer;
     const density=Math.min(1.25,1050/Math.max(w,h)),rw=Math.max(1,Math.round(w*density)),rh=Math.max(1,Math.round(h*density));
-    if(buffer.width!==rw||buffer.height!==rh){buffer.width=rw;buffer.height=rh;renderer.setPixelRatio(1);renderer.setSize(rw,rh,false)}
+    if(buffer.width!==rw||buffer.height!==rh||lastKey===''){buffer.width=rw;buffer.height=rh;renderer.setPixelRatio(1);renderer.setSize(rw,rh,false)}
     liveCamera.left=-9.5-ox/scale*.019;liveCamera.right=-9.5+(w-ox)/scale*.019;
     liveCamera.top=6.935+oy/scale*.019;liveCamera.bottom=6.935-(h-oy)/scale*.019;liveCamera.updateProjectionMatrix();
+    renderer.setViewport(0,0,rw,rh);renderer.setScissorTest(false);
     for(const flicker of flickers)flicker(time/1000);
     renderer.render(scene,liveCamera);ctx.clearRect(0,0,rw,rh);ctx.drawImage(renderer.domElement,0,0,rw,rh);
     lastKey=k;lastDraw=time;return buffer;

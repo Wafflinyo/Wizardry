@@ -68,8 +68,8 @@
 .customize-menu{position:static!important;margin-top:7px;clear:both}
 @media(orientation:landscape) and (max-height:620px){.hand-assist{gap:4px;padding-top:4px}#confirmTarget,#passTurn{font-size:9px;min-height:30px;padding:5px 8px}}
 </style>
-<link rel="stylesheet" href="./assets/wizard-home-v135.css?v=0.355.145">
-<link rel="stylesheet" href="./assets/sanctuary-preview.css?v=0.355.145">
+<link rel="stylesheet" href="./assets/wizard-home-v135.css?v=0.355.146">
+<link rel="stylesheet" href="./assets/sanctuary-preview.css?v=0.355.146">
 <link rel="stylesheet" href="./assets/cards-readable-v145.css?v=0.350.0">
 <style>
 #floor21Intro{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;padding:clamp(6px,1.5vw,18px);pointer-events:auto;background:transparent;}
@@ -158,108 +158,97 @@ body[data-screen="home"][data-portal-view="home"] #portal{padding-bottom:calc(42
 }
 </style>
 <style>
-/* Field encounters keep the exploration iframe and its 64px header.
-   The battle canvas occupies exactly the original world viewport.
-   Selection controls are independent of the battlefield layout. */
+/* Independent transparent field HUD, never participating in scene sizing. */
+#fieldVitals{display:none}
 body[data-screen=battle][data-field-battle="1"] #portal{display:block!important;opacity:1;pointer-events:auto;z-index:0;overflow:hidden;padding:0;background:none}
 body[data-screen=battle][data-field-battle="1"] #game.game{
- --field-tray:clamp(205px,29dvh,260px);
- position:fixed!important;inset:64px 0 0!important;z-index:1;
- display:block!important;width:100%!important;height:calc(100dvh - 64px)!important;
- max-width:none!important;max-height:none!important;margin:0!important;padding:0!important;gap:0!important;
- overflow:hidden;background:transparent;
+ --vital-side:clamp(52px,15vw,93px);--field-card-height:clamp(124px,25dvh,195px);--field-card-width:calc(var(--field-card-height)*.66);
+ position:fixed!important;inset:64px 0 0!important;z-index:1;display:block!important;
+ width:100%!important;height:auto!important;min-height:0!important;max-width:none!important;max-height:none!important;
+ margin:0!important;padding:0!important;gap:0!important;overflow:hidden;background:none!important;
 }
-body[data-screen=battle][data-field-battle="1"] #game .mast{display:none!important}
-body[data-screen=battle][data-field-battle="1"] #game .battle{
- position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
- min-height:0!important;padding:0!important;margin:0!important;border:0!important;border-radius:0!important;background:transparent!important;
-}
-body[data-screen=battle][data-field-battle="1"] #game .arena{
- position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;
- margin:0!important;border:0!important;border-radius:0!important;aspect-ratio:auto!important;background:transparent!important;
-}
-body[data-screen=battle][data-field-battle="1"] #game #battleCanvas{
- position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:fill!important;
-}
+body[data-screen=battle][data-field-battle="1"] #game .mast,
 body[data-screen=battle][data-field-battle="1"] #game .arena-bug,
-body[data-screen=battle][data-field-battle="1"] #game .turnbar{display:none!important}
+body[data-screen=battle][data-field-battle="1"] #game .turnbar,
+body[data-screen=battle][data-field-battle="1"] #game .hand-head,
+body[data-screen=battle][data-field-battle="1"] #game .spell-choice-info{display:none!important}
+body[data-screen=battle][data-field-battle="1"] #game .battle,
+body[data-screen=battle][data-field-battle="1"] #game .battle .arena,
+body[data-screen=battle][data-field-battle="1"] #game .battle #battleCanvas{
+ position:absolute!important;inset:0!important;display:block!important;width:100%!important;height:100%!important;
+ min-height:0!important;max-width:none!important;max-height:none!important;padding:0!important;margin:0!important;
+ border:0!important;border-radius:0!important;box-shadow:none!important;aspect-ratio:auto!important;background:none!important;
+}
+body[data-screen=battle][data-field-battle="1"] #game .battle #battleCanvas{object-fit:fill!important}
 body[data-screen=battle][data-field-battle="1"] #game .battle-top{top:8px;right:8px;z-index:4}
 body[data-screen=battle][data-field-battle="1"] #game .hand{
- position:absolute!important;inset:auto 0 max(5px,env(safe-area-inset-bottom))!important;z-index:8;
- width:100%!important;height:var(--field-tray)!important;min-height:0!important;max-height:none!important;
- display:grid!important;grid-template-columns:minmax(0,1fr)!important;
- grid-template-rows:25px minmax(0,1fr) auto!important;gap:3px!important;
- padding:0 8px!important;margin:0!important;border:0!important;border-radius:0!important;
- background:transparent!important;box-shadow:none!important;overflow:visible!important;
- transform:translateY(110%);opacity:0;visibility:hidden;pointer-events:none!important;
- transition:transform .20s ease,opacity .15s ease,visibility 0s linear .20s;
+ position:absolute!important;inset:auto 0 max(9px,env(safe-area-inset-bottom))!important;z-index:8;
+ display:block!important;width:100%!important;height:calc(var(--field-card-height) + 49px)!important;
+ min-height:0!important;max-height:none!important;padding:0!important;margin:0!important;
+ border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;overflow:visible!important;
+ transform:none!important;opacity:0;visibility:hidden;pointer-events:none!important;transition:opacity .16s ease;
 }
-body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game .hand{
- transform:translateY(0);opacity:1;visibility:visible;transition:transform .20s ease,opacity .15s ease,visibility 0s;
-}
-body[data-screen=battle][data-field-battle="1"] #game .hand-head{
- grid-column:1!important;grid-row:1!important;display:flex!important;justify-content:center!important;align-items:center!important;
- height:25px!important;min-height:25px!important;max-height:25px!important;
- background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;overflow:visible!important;
-}
-body[data-screen=battle][data-field-battle="1"] #game .hand-head>div:first-child{display:none!important}
-body[data-screen=battle][data-field-battle="1"] #game .hand-resources{
- flex:0 0 auto!important;gap:10px!important;display:flex!important;
- background:#0a2029c9;border:1px solid #91b4b480;border-radius:6px;padding:2px 8px;box-shadow:0 2px 5px #0003;
-}
-body[data-screen=battle][data-field-battle="1"] #game #selectedMana,
-body[data-screen=battle][data-field-battle="1"] #game #battleDeckCount{
- color:#eaf9f5!important;font-size:11px!important;line-height:1.2!important;background:none!important;border:0!important;
- padding:2px 0!important;min-height:0!important;max-height:none!important;text-shadow:0 1px 2px #000;
-}
+body[data-screen=battle][data-field-battle="1"] #game .hand::before,
+body[data-screen=battle][data-field-battle="1"] #game .hand::after,
+body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards::before,
+body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards::after{content:none!important;display:none!important}
+body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game .hand{opacity:1;visibility:visible}
 body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards{
- grid-column:1!important;grid-row:2!important;width:100%!important;height:100%!important;
- min-height:0!important;max-height:none!important;overflow:visible!important;background:transparent!important;
- border:0!important;box-shadow:none!important;margin:0!important;padding:0!important;
- --card-height:clamp(105px,18dvh,185px);--card-width:calc(var(--card-height)*.65);--fan-step:clamp(30px,8vw,70px);
+ position:absolute!important;left:var(--vital-side)!important;right:var(--vital-side)!important;top:0!important;bottom:45px!important;
+ width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
+ overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;margin:0!important;padding:0!important;
+ --card-height:var(--field-card-height);--card-width:var(--field-card-width);--fan-step:clamp(17px,5.1vw,54px);
 }
 body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game #cardHand.cards{pointer-events:auto!important}
 body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards>button.spell.card-ornate:not(.browsed){
- top:50%!important;bottom:auto!important;height:min(var(--card-height),calc(100% - 6px))!important;
- transform:translate(-50%,-50%) rotate(calc(var(--fan-index)*3deg))!important;transform-origin:50% 50%!important;
+ top:auto!important;bottom:5px!important;height:var(--field-card-height)!important;width:var(--field-card-width)!important;
+ max-height:none!important;transform:translateX(-50%) rotate(calc(var(--fan-index)*3deg))!important;transform-origin:50% 85%!important;
+ grid-template-rows:0 minmax(25px,1fr) 23px 27px 34px!important;
 }
-body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards>button.spell.card-ornate.browsed{
- top:auto!important;bottom:0!important;max-height:min(260px,41dvh)!important;
-}
+body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards>button.spell.card-ornate:not(.browsed) .spell-name{font-size:clamp(10px,2.7vw,14px)!important}
+body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards>button.spell.card-ornate:not(.browsed) .spell-effect{font-size:clamp(9px,2.4vw,12px)!important}
+body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards>button.spell.card-ornate.browsed{top:auto!important;bottom:0!important;max-height:min(270px,43dvh)!important}
 body[data-screen=battle][data-field-battle="1"] #game .hand-assist,
 body[data-screen=battle][data-field-battle="1"] #game .hand-assist:has(#confirmTarget[hidden]),
 body[data-screen=battle][data-field-battle="1"] #game .hand-assist:has(#zenRunePicker:not([hidden])),
 body[data-screen=battle][data-field-battle="1"] #game .hand-assist:has(#zenRunePicker:not([hidden])):has(#confirmTarget[hidden]){
- grid-column:1!important;grid-row:3!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
- justify-content:center!important;align-items:center!important;gap:5px!important;width:100%!important;
- height:auto!important;min-height:0!important;max-height:none!important;
- background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0!important;
- overflow:visible!important;pointer-events:none!important;
+ position:absolute!important;inset:auto 4px 0!important;display:flex!important;flex-direction:row!important;flex-wrap:wrap!important;
+ justify-content:center!important;align-items:center!important;gap:5px!important;width:auto!important;height:auto!important;
+ min-height:0!important;max-height:none!important;background:none!important;border:0!important;box-shadow:none!important;
+ padding:0!important;margin:0!important;overflow:visible!important;pointer-events:none!important;
 }
-body[data-screen=battle][data-field-battle="1"] #game .spell-choice-info{display:none!important}
 body[data-screen=battle][data-field-battle="1"] #game .hand-assist>[hidden]{display:none!important}
 body[data-screen=battle][data-field-battle="1"] #game .hand-assist>button{
- flex:0 1 auto!important;width:auto!important;min-width:0!important;min-height:34px!important;
- height:auto!important;padding:6px 12px!important;margin:0!important;white-space:nowrap!important;
- font-size:clamp(10px,2.8vw,13px)!important;border-radius:6px!important;
- background:#102b37ed!important;border:1px solid #799a9a!important;color:#eef5ed!important;
- box-shadow:0 2px 6px #0005!important;
+ flex:0 1 auto!important;width:auto!important;min-width:0!important;min-height:34px!important;height:auto!important;
+ padding:6px 11px!important;margin:0!important;white-space:nowrap!important;font-size:clamp(10px,2.8vw,13px)!important;
+ border-radius:6px!important;background:#102b37ed!important;border:1px solid #799a9a!important;color:#eef5ed!important;box-shadow:0 2px 5px #0005!important;
 }
 body[data-screen=battle][data-field-battle="1"] #game #confirmTarget{background:#426354ed!important;border-color:#b6d7ae!important}
 body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game .hand-assist>button,
 body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game #zenRunePicker{pointer-events:auto!important}
-body[data-screen=battle][data-field-battle="1"] #game #zenRunePicker{flex:0 0 100%;max-width:240px;margin:0 auto}
+body[data-screen=battle][data-field-battle="1"] #game #zenRunePicker{flex:0 0 100%;max-width:220px;margin:0 auto}
+body[data-screen=battle][data-field-battle="1"] #fieldVitals{display:block;position:absolute;inset:0;z-index:9;pointer-events:none}
+#fieldVitals .field-vital{position:absolute;bottom:calc(max(9px,env(safe-area-inset-bottom)) + 48px);width:var(--vital-side);display:flex;flex-direction:column;align-items:center;gap:1px;filter:drop-shadow(0 2px 3px #0008)}
+#fieldVitals .field-hp{left:0}
+#fieldVitals .field-mana{right:0}
+#fieldVitals svg{display:block;overflow:visible;max-width:100%;height:auto}
+#fieldVitals .field-hp svg{width:clamp(51px,13.5vw,85px)}
+#fieldVitals .field-mana svg{width:clamp(30px,8vw,48px)}
+#fieldVitals text{font:800 18px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#14202e;stroke-width:3px;stroke-linejoin:round;text-anchor:middle}
+#fieldVitals .vial-level{transition:y .23s ease,height .23s ease}
+#fieldVitals .vial-label,#fieldDeckReadout{color:#fff;font:700 clamp(9px,2.4vw,12px)/1.15 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 1px 3px #000;white-space:nowrap}
+#fieldVitals .vial-label{letter-spacing:.08em}
 @media(orientation:landscape) and (max-height:620px){
- body[data-screen=battle][data-field-battle="1"] #game.game{--field-tray:clamp(125px,43dvh,200px)}
- body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards{--card-height:clamp(70px,25dvh,132px);--fan-step:clamp(25px,5vw,54px)}
- body[data-screen=battle][data-field-battle="1"] #game .hand-assist>button{min-height:27px!important;padding:4px 9px!important}
+ body[data-screen=battle][data-field-battle="1"] #game.game{--field-card-height:clamp(85px,33dvh,145px);--vital-side:clamp(55px,10vw,85px)}
+ body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards{--fan-step:clamp(24px,5vw,55px)}
+ #fieldVitals .field-hp svg{width:51px}#fieldVitals .field-mana svg{width:29px}
 }
-@media(prefers-reduced-motion:reduce){body[data-screen=battle][data-field-battle="1"] #game .hand{transition:none}}
+@media(prefers-reduced-motion:reduce){#fieldVitals .vial-level,body[data-screen=battle][data-field-battle="1"] #game .hand{transition:none}}
 </style>
 </head>
 <body data-screen="home">
 <section id="portal" aria-label="Wizardry home"></section>
-<div id="mainMenuVersion" aria-label="Game version 0.355.145">v0.355.145</div>
+<div id="mainMenuVersion" aria-label="Game version 0.355.146">v0.355.146</div>
 <main class="game" id="game">
   <header class="mast">
     <div class="brand">
@@ -370,6 +359,35 @@ body[data-screen=battle][data-field-battle="1"] #game #zenRunePicker{flex:0 0 10
       </div>
     </details>
   </section>
+  <div id="fieldVitals" aria-label="Your wizard's health and mana">
+    <div class="field-vital field-hp" id="fieldHpVial">
+      <svg viewBox="0 0 94 118" aria-hidden="true">
+        <defs><clipPath id="fieldHpClip"><path d="M34 23H60V37C80 44 88 57 88 77C88 100 71 113 47 113S6 100 6 77C6 57 14 44 34 37Z"/></clipPath>
+        <linearGradient id="fieldRed" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#750b20"/><stop offset=".58" stop-color="#d32b3b"/><stop offset="1" stop-color="#ff8275"/></linearGradient>
+        <linearGradient id="fieldGlass" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#e9f6f4" stop-opacity=".45"/><stop offset=".45" stop-color="#26384a" stop-opacity=".16"/><stop offset="1" stop-color="#bfd7df" stop-opacity=".32"/></linearGradient></defs>
+        <path d="M34 23H60V37C80 44 88 57 88 77C88 100 71 113 47 113S6 100 6 77C6 57 14 44 34 37Z" fill="#17232c" fill-opacity=".62"/>
+        <rect id="fieldHpLiquid" class="vial-level" x="5" y="23" width="84" height="90" fill="url(#fieldRed)" clip-path="url(#fieldHpClip)"/>
+        <path d="M34 23H60V37C80 44 88 57 88 77C88 100 71 113 47 113S6 100 6 77C6 57 14 44 34 37Z" fill="url(#fieldGlass)" stroke="#d9e7df" stroke-width="2.5"/>
+        <path d="M25 51Q13 61 15 78M23 91Q28 101 39 104" fill="none" stroke="#fff" stroke-opacity=".58" stroke-width="4" stroke-linecap="round"/>
+        <path d="M32 21V12Q47 7 62 12V21Z" fill="#9f7049" stroke="#e2ba7d" stroke-width="2"/>
+        <rect x="30" y="21" width="34" height="8" rx="3" fill="#b89d66" stroke="#f3d99b" stroke-width="1.3"/>
+        <text id="fieldHpNumber" x="47" y="83">1550</text>
+      </svg><span class="vial-label">HP</span>
+    </div>
+    <div class="field-vital field-mana" id="fieldManaVial">
+      <svg viewBox="0 0 48 118" aria-hidden="true">
+        <defs><clipPath id="fieldManaClip"><rect x="9" y="24" width="30" height="89" rx="13"/></clipPath>
+        <linearGradient id="fieldBlue" x1="0" y1="1" x2="0" y2="0"><stop stop-color="#143988"/><stop offset=".60" stop-color="#167fe2"/><stop offset="1" stop-color="#7adeff"/></linearGradient></defs>
+        <rect x="9" y="24" width="30" height="89" rx="13" fill="#182d3c" fill-opacity=".65"/>
+        <rect id="fieldManaLiquid" class="vial-level" x="9" y="24" width="30" height="89" fill="url(#fieldBlue)" clip-path="url(#fieldManaClip)"/>
+        <rect x="9" y="24" width="30" height="89" rx="13" fill="url(#fieldGlass)" stroke="#d9e7df" stroke-width="2.5"/>
+        <path d="M15 34V69M15 91V97" stroke="#fff" stroke-opacity=".65" stroke-width="3" stroke-linecap="round"/>
+        <path d="M11 23V12Q24 8 37 12V23Z" fill="#9f7049" stroke="#e2ba7d" stroke-width="2"/>
+        <rect x="7" y="21" width="34" height="8" rx="3" fill="#b89d66" stroke="#f3d99b" stroke-width="1.3"/>
+        <text id="fieldManaNumber" x="24" y="76">13</text>
+      </svg><span class="vial-label">MANA</span><span id="fieldDeckReadout">19/24</span>
+    </div>
+  </div>
   <footer class="footer">
     <span id="status">You control one wizard; other fighters are CPU-controlled.</span>
     <button id="resetButton" class="reset" type="button">↺ New battle</button>
@@ -499,7 +517,7 @@ body[data-screen=battle][data-field-battle="1"] #game #zenRunePicker{flex:0 0 10
 <script src="./assets/wind-fist-v123.js?v=0.147.0" defer></script>
 <script src="./assets/jack-v129.js?v=0.147.0" defer></script>
 <script src="./assets/croc-v134.js?v=0.147.0" defer></script>
-<script src="./assets/wizard-system-v135.js?v=0.355.145" defer></script>
+<script src="./assets/wizard-system-v135.js?v=0.355.146" defer></script>
 <script src="./assets/electrical-charge.js?v=0.151.0" defer></script>
 <script src="./assets/grill-master.js?v=0.153.0" defer></script>
 <script src="./assets/decay-strength.js?v=0.180.0" defer></script>
@@ -587,36 +605,36 @@ body[data-screen=battle][data-field-battle="1"] #game #zenRunePicker{flex:0 0 10
 <script src="./assets/photosynthesis.js?v=4" defer></script>
 <script src="./assets/petrify.js?v=0.354.93" defer></script>
 <script src="./assets/giant-armadillo.js?v=5" defer></script>
-<script src="./assets/shatterpoint.js?v=0.355.145" defer></script>
-<script src="./assets/permafrost.js?v=0.355.145" defer></script>
-<script src="./assets/eye-of-the-storm.js?v=0.355.145" defer></script>
-<script src="./assets/ice-mammoth-charge.js?v=0.355.145" defer></script>
+<script src="./assets/shatterpoint.js?v=0.355.146" defer></script>
+<script src="./assets/permafrost.js?v=0.355.146" defer></script>
+<script src="./assets/eye-of-the-storm.js?v=0.355.146" defer></script>
+<script src="./assets/ice-mammoth-charge.js?v=0.355.146" defer></script>
 <script src="./assets/stampede.js?v=2" defer></script>
 <script src="./assets/guardian-roots.js?v=4" defer></script>
 <script src="./assets/crystal-cavern.js?v=0.354.93" defer></script>
 <script src="./assets/quicksilver.js?v=0.354.93" defer></script>
-<script src="./assets/tidal-exchange.js?v=0.355.145" defer></script>
-<script src="./assets/undertow.js?v=0.355.145" defer></script>
-<script src="./assets/hydro-serpent.js?v=0.355.145" defer></script>
+<script src="./assets/tidal-exchange.js?v=0.355.146" defer></script>
+<script src="./assets/undertow.js?v=0.355.146" defer></script>
+<script src="./assets/hydro-serpent.js?v=0.355.146" defer></script>
 <script src="./assets/fountain-youth.js?v=0.354.93" defer></script>
 <script src="./assets/hydro-cannon.js?v=0.354.93" defer></script>
 <script src="./assets/tectonic-crush.js?v=0.354.93" defer></script>
-<script src="./assets/frostbound-colossus.js?v=0.355.145" defer></script>
-<script src="./assets/winters-embrace.js?v=0.355.145" defer></script>
-<script src="./assets/tailwind.js?v=0.355.145" defer></script>
-<script src="./assets/gravekeeper.js?v=0.355.145" defer></script>
-<script src="./assets/shadow-puppeteer.js?v=0.355.145" defer></script>
-<script src="./assets/phantom-cavalry.js?v=0.355.145" defer></script>
-<script src="./assets/soul-exchange.js?v=0.355.145" defer></script>
-<script src="./assets/abyssal-devourer.js?v=0.355.145" defer></script>
-<script src="./assets/gale-griffin.js?v=0.355.145" defer></script>
-<script src="./assets/vacuum-burst.js?v=0.355.145" defer></script>
-<script src="./assets/sky-serpent.js?v=0.355.145" defer></script>
-<script src="./arena.js?v=0.355.145" defer></script>
+<script src="./assets/frostbound-colossus.js?v=0.355.146" defer></script>
+<script src="./assets/winters-embrace.js?v=0.355.146" defer></script>
+<script src="./assets/tailwind.js?v=0.355.146" defer></script>
+<script src="./assets/gravekeeper.js?v=0.355.146" defer></script>
+<script src="./assets/shadow-puppeteer.js?v=0.355.146" defer></script>
+<script src="./assets/phantom-cavalry.js?v=0.355.146" defer></script>
+<script src="./assets/soul-exchange.js?v=0.355.146" defer></script>
+<script src="./assets/abyssal-devourer.js?v=0.355.146" defer></script>
+<script src="./assets/gale-griffin.js?v=0.355.146" defer></script>
+<script src="./assets/vacuum-burst.js?v=0.355.146" defer></script>
+<script src="./assets/sky-serpent.js?v=0.355.146" defer></script>
+<script src="./arena.js?v=0.355.146" defer></script>
 <script src="./assets/menu-music.js?v=0.341.0" defer></script>
-<script src="./assets/sanctuary-preview.js?v=0.355.145" defer></script>
-<script src="./assets/wizard-mastery-quiz.js?v=0.355.145" defer></script>
-<script src="./assets/wizard-home-v135.js?v=0.355.145" defer></script>
+<script src="./assets/sanctuary-preview.js?v=0.355.146" defer></script>
+<script src="./assets/wizard-mastery-quiz.js?v=0.355.146" defer></script>
+<script src="./assets/wizard-home-v135.js?v=0.355.146" defer></script>
 <script src="./assets/audio-settings.js?v=0.341.0" defer></script>
 <dialog id="battleLogPanel" aria-labelledby="battleLogTitle">
   <header><strong id="battleLogTitle">Battle Log</strong><form method="dialog"><button type="submit" autofocus>Close</button></form></header>

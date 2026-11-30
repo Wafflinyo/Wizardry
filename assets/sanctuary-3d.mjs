@@ -9,11 +9,11 @@ import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.170';
-import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.171';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.172';
+import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.172';
 const isWild=id=>id==='forest'||id==='lokinRoad';
-import {createFieldRing,ringFade} from './sanctuary-3d-field.mjs?v=0.355.159';
-import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.170';
+import {createFieldRing,ringFade,FIELD_MARK_Y} from './sanctuary-3d-field.mjs?v=0.355.172';
+import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.172';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement);
@@ -128,7 +128,7 @@ try{
    const inFight=active&&partyBattle.members?.[id];e.root.visible=!inFight&&!cinematic;const dest=new T.Vector3(peer.pos.x,groundY(peer.pos.x,peer.pos.z),peer.pos.z);e.root.position.lerp(dest,Math.min(1,dt*8));const delta=Math.atan2(Math.sin(peer.pos.yaw-e.root.rotation.y),Math.cos(peer.pos.yaw-e.root.rotation.y));e.root.rotation.y+=delta*Math.min(1,dt*9);const name=peer.pos.walking?(peer.pos.running?'Run':'Walk'):'Idle';if(e.clip!==name){const next=e.mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().play();if(e.action)e.action.crossFadeTo(next,.16,false);e.action=next;e.clip=name}e.mixer.update(dt);
   }
   for(const [id,e] of remoteActors)if(!seen.has(id)){e.root.visible=false;if(!partyPeers[id]){scene.remove(e.root);e.mixer.stopAllAction();e.rig.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()});remoteActors.delete(id)}}
-  circle.visible=!!(active&&inside==='forest'&&!encounter);if(circle.visible)circle.position.set(partyBattle.center.x,.19,partyBattle.center.z+4.7);
+  circle.visible=!!(active&&inside==='forest'&&!encounter);if(circle.visible)circle.position.set(partyBattle.center.x,FIELD_MARK_Y,partyBattle.center.z+4.7);
  }
  let worldVitals=null,regenAt=performance.now()+1000,manaAt=performance.now()+20000;
  function syncWorldVitals(next=null){if(!story)return;try{worldVitals=next||parent.WizardryReadWorldVitals?.()||worldVitals}catch{}if(worldVitals){el('worldVitals').hidden=false;el('worldLevel').hidden=false;window.WizardryWorldVitals.draw(worldVitals)}}
@@ -148,7 +148,7 @@ try{
   const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);
   bc.position.set(center.x,33,center.z+63);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[],alliedGoals=[];
-  for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(side===0)alliedGoals[i]=v.clone();if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.44,.57,32),new T.MeshBasicMaterial({color:side?0xe78966:0x83c9f1,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.075;slots.add(ring)}
+  for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(side===0)alliedGoals[i]=v.clone();if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.49,.55,48),new T.MeshBasicMaterial({color:side?0xd9a389:0x9bc6dc,side:T.DoubleSide,transparent:true,opacity:.48,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.079;ring.userData.baseOpacity=.48;slots.add(ring)}
   const boundary=createFieldRing(scene,center);zone.prepareBattle(center,bc,slots.children.map(n=>n.position.clone()));for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
   if(remote){const own=remote.state?.units?.find(u=>u.peerId===partySelf)||remote.state?.fieldJoinQueue?.find(u=>u.peerId===partySelf);goals[0]=alliedGoals[own?.index??Math.min(3,Math.max(1,Object.keys(remote.members||{}).length-1))]||goals[0];}
   encounter={rogue,center,bc,slots,boundary,goals,alliedGoals,time:0,remote:remote?.id||null,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
@@ -247,7 +247,7 @@ try{
   const v=Math.min(17*h/w,Math.max(6.7,5.25*h/w)),fr=[-v*w/h,v*w/h,v,-v];
   [camera.left,camera.right,camera.top,camera.bottom]=fr.map((n,i)=>T.MathUtils.lerp(e.startFrustum[i],n,ease));camera.updateProjectionMatrix();
   scene.fog.near=T.MathUtils.lerp(e.startFog[0],inside==='lokinRoad'?29:31,ease);scene.fog.far=T.MathUtils.lerp(e.startFog[1],inside==='lokinRoad'?58:66,ease);
-  e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=.9*(1-ease)});ringFade(e.boundary,1-ease);zone.fadeBattle?.(1-ease);
+  e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=(n.userData.baseOpacity??.48)*(1-ease)});ringFade(e.boundary,1-ease);zone.fadeBattle?.(1-ease);
   if(t<1)return;
   scene.remove(e.boundary);e.boundary.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
   zone.restoreBattle(e.rogue,e.won,e.joined);camera.far=100;focus.copy(destFocus);encounter=null;resize();updateCamera(1);

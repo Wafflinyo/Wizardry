@@ -2,9 +2,37 @@ import * as T from 'three';
 // These axes enclose the projected eight-slot layout, including the slot radii.
 export const FIELD_RX=8.6,FIELD_RZ=8.6,FIELD_Z=4.7;
 export function insideField(x,z,center,pad=0){return ((x-center.x)/(FIELD_RX+pad))**2+((z-center.z-FIELD_Z)/(FIELD_RZ+pad))**2<=1}
-export function createFieldRing(parent,center){const root=new T.Group();root.position.set(center.x,.19,center.z+FIELD_Z);parent.add(root);
- for(const [inner,outer,color,opacity] of [[.965,1,0xe5c58c,.85],[.935,.965,0xcda35f,.16],[.997,1.013,0xf8dfae,.16]]){const m=new T.Mesh(new T.RingGeometry(inner,outer,112),new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity:0,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3}));m.rotation.x=-Math.PI/2;m.scale.set(FIELD_RX,FIELD_RZ,1);m.renderOrder=4;m.userData.baseOpacity=opacity;root.add(m)}
- return root}
+// A ground decal, not a raised arena wall. The footprint remains exactly
+// the same as insideField, while the visible mark looks weathered into soil.
+export const FIELD_MARK_Y=.074;
+function markNoise(i,salt=0){const v=Math.sin(i*127.1+salt*311.7)*43758.5453;return v-Math.floor(v)}
+export function createFieldRing(parent,center){
+ const root=new T.Group();root.position.set(center.x,FIELD_MARK_Y,center.z+FIELD_Z);parent.add(root);
+ const n=320,vertices=[],colors=[],indices=[];
+ // Feathered dark scuff, narrow ochre trace, and eroded outer shoulder.
+ // Alpha is per-vertex so actual dirt texture, grass and stones show through.
+ const bands=[[-.34,0x544330,0],[-.19,0x51402c,.17],[-.075,0x876b43,.22],[-.025,0xc3a678,.54],[.035,0xb39a71,.43],[.11,0x7b6241,.16],[.22,0x51402c,0]];
+ const palette=bands.map(b=>new T.Color(b[1]));
+ for(let i=0;i<=n;i++){
+  const k=i%n,a=k/n*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a);
+  const wobble=.045*Math.sin(a*19+.6)+.025*Math.sin(a*47)+.035*(markNoise(k,3)-.5);
+  const wear=.47+.34*(.5+.5*Math.sin(a*13+1.7))+.19*markNoise(k,7);
+  const gap=markNoise(Math.floor(k/3),9)<.15?.30:1;
+  for(let j=0;j<bands.length;j++){
+   const [off,,alpha]=bands[j],c=palette[j],r=off+wobble;
+   vertices.push((FIELD_RX+r)*cs,0,(FIELD_RZ+r)*sn);
+   const grain=.88+.12*markNoise(k,11+j);
+   colors.push(c.r*grain,c.g*grain,c.b*grain,alpha*wear*(j===3||j===4?gap:1));
+  }
+ }
+ for(let i=0;i<n;i++)for(let j=0;j<bands.length-1;j++){
+  const a=i*bands.length+j,b=a+bands.length;indices.push(a,b,a+1,a+1,b,b+1);
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,4));geo.setIndex(indices);geo.computeVertexNormals();
+ const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:0,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ const mark=new T.Mesh(geo,material);mark.name='Weathered battlefield ground marking';mark.userData.baseOpacity=1;mark.renderOrder=4;root.add(mark);
+ return root
+}
 export function ringFade(ring,amount){if(ring)ring.traverse(n=>{if(n.isMesh)n.material.opacity=n.userData.baseOpacity*amount})}
 // Only objects close enough to an encounter need individual batches. All distant
 // woodland remains combined into the ordinary low-draw-call scenery batches.
@@ -24,4 +52,4 @@ export function sceneClearer(root,grassUniforms,loot){
  return {begin,fade,finish,contains};
 }
 export function fieldGrassMaterial(uniforms){const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true});
- m.onBeforeCompile=s=>{s.uniforms.fieldCenter=uniforms.center;s.uniforms.fieldFade=uniforms.fade;s.vertexShader='varying vec2 vFieldGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFieldGround=(modelMatrix*vec4(position,1.0)).xz;');s.fragmentShader='varying vec2 vFieldGround; uniform vec2 fieldCenter; uniform float fieldFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec2 fieldP=(vFieldGround-fieldCenter)/vec2(8.6,8.6); float fieldInside=1.0-smoothstep(0.94,1.02,length(fieldP)); float fieldNoise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(fieldNoise<fieldInside*fieldFade) discard;')};m.customProgramCacheKey=()=> 'wizardry-field-grass-v1';return m}
+ m.onBeforeCompile=s=>{s.uniforms.fieldCenter=uniforms.center;s.uniforms.fieldFade=uniforms.fade;s.vertexShader='varying vec2 vFieldGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFieldGround=(modelMatrix*vec4(position,1.0)).xz;');s.fragmentShader='varying vec2 vFieldGround; uniform vec2 fieldCenter; uniform float fieldFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec2 fieldP=(vFieldGround-fieldCenter)/vec2(8.6,8.6); float fieldInside=1.0-smoothstep(0.86,1.02,length(fieldP)); float fieldNoise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(fieldNoise<fieldInside*fieldFade) discard;')};m.customProgramCacheKey=()=> 'wizardry-field-grass-v1';return m}

@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {mesh,group,rock,tree,lantern,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.170';
+import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.172';
 import {earthMaterial,FOREST_OFFSET} from './sanctuary-3d-road.mjs?v=0.355.170';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
-import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.159';
+import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.172';
 
 // Keep the authored map and its terrain UVs in local space, then rotate
 // the entire scenery 90 degrees about Y: (x,z) -> (z,-x).

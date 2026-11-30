@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mesh,box,cyl,group,rock,tree,lantern,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {fieldProp} from './sanctuary-3d-field.mjs?v=0.355.157';
+import {fieldProp} from './sanctuary-3d-field.mjs?v=0.355.172';
 import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,packedDirtColor,earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.170';
 const smooth=(a,b,x)=>{const t=T.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export const corruption=x=>smooth(9,26,-x);

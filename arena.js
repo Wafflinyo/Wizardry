@@ -1064,7 +1064,7 @@
   let model3DBattle=null,model3DLoading=null,model3DFailed=false;
   function loadTester3D(){
     if(model3DBattle||model3DLoading||model3DFailed)return;
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.121").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.122").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
   }
   function switchTesterOpponentMode(mode){
     if(state?.mode!=="tester"||state.phase!=="planning"||testerTargetType==="wood"||
@@ -5803,12 +5803,12 @@
       if(model3DBattle&&!model3DFailed){
         const a=!frozen&&!stasis&&state.animation?.source===u.id?state.animation:null;
         const clamp01=v=>Math.max(0,Math.min(1,v));
-        let pose={kind:"Idle",time:time+u.index*235+u.team*437,progress:0};
+        let pose={kind:"BattleIdle",time:time+u.index*235+u.team*437,progress:0};
         if(u.hp<=0)pose={kind:"Defeat",progress:clamp01((u.defeatElapsedMs||0)/2450)};
-        else if(a?.stage==="raising")pose={kind:"Cast",progress:.12*clamp01(a.elapsed/Math.max(1,a.duration))};
-        else if(a?.stage==="tracing-auto")pose={kind:"Cast",progress:.12+.70*clamp01(a.elapsed/Math.max(1,a.duration))};
-        else if(a&&Number.isFinite(a.visualRecoveryMs)&&a.visualRecoveryMs<WIZARD_RECOVERY_MS)pose={kind:"Cast",progress:.82+.18*clamp01(a.visualRecoveryMs/WIZARD_RECOVERY_MS)};
-        if(frozen||stasis)pose={kind:"Idle",time:0,progress:0};
+        else if(a?.stage==="raising")pose={kind:"BattleCast",progress:.24*clamp01(a.elapsed/Math.max(1,a.duration))};
+        else if(a?.stage==="tracing-auto")pose={kind:"BattleCast",progress:.24+.53*clamp01(a.elapsed/Math.max(1,a.duration))};
+        else if(a&&Number.isFinite(a.visualRecoveryMs)&&a.visualRecoveryMs<WIZARD_RECOVERY_MS)pose={kind:"BattleCast",progress:.77+.23*clamp01(a.visualRecoveryMs/WIZARD_RECOVERY_MS)};
+        if(frozen||stasis)pose={kind:"BattleIdle",time:0,progress:0};
         try{
           const frame=model3DBattle.frame(u,pose);
           if(frame){

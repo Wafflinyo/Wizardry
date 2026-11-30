@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.121';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.122';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.122';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 export function randomWizardLook(){
  return {
@@ -20,7 +21,8 @@ export function randomWizardLook(){
  };
 }
 export async function createBattleRenderer(){
- const asset=await new GLTFLoader().loadAsync(new URL('./wizard-base-v1.gltf?v=0.355.121',import.meta.url).href);
+ const asset=await new GLTFLoader().loadAsync(new URL('./wizard-base-v1.gltf?v=0.355.122',import.meta.url).href);
+ addBattleAnimations(T,asset.animations);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
  renderer.setClearColor(0x000000,0);renderer.setPixelRatio(1);renderer.setSize(224,224,false);
  const scene=new T.Scene();
@@ -61,7 +63,7 @@ export async function createBattleRenderer(){
   const now=performance.now(),kind=pose.kind;
   const clip=T.AnimationClip.findByName(asset.animations,kind);
   if(!clip)return null;
-  const t=kind==='Idle'?((Math.max(0,pose.time)/1000)%clip.duration):Math.max(0,Math.min(clip.duration-.0001,pose.progress*clip.duration));
+  const t=kind==='Idle'||kind==='BattleIdle'?((Math.max(0,pose.time)/1000)%clip.duration):Math.max(0,Math.min(clip.duration-.0001,pose.progress*clip.duration));
   const poseKey=kind+':'+Math.floor(t*18);
   if(e.poseKey===poseKey||now-e.stamp<55&&e.kind===kind)return {canvas:e.buffer,ground:e.ground};
   if(e.kind!==kind){

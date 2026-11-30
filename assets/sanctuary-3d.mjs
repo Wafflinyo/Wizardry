@@ -227,7 +227,8 @@ try{
   if(remote){const own=remote.state?.units?.find(u=>u.peerId===partySelf)||remote.state?.fieldJoinQueue?.find(u=>u.peerId===partySelf);goals[0]=alliedGoals[own?.index??Math.min(3,Math.max(1,Object.keys(remote.members||{}).length-1))]||goals[0];}
   encounter={rogue,center,bc,slots,boundary,goals,alliedGoals,time:0,remote:remote?.id||null,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
   const pending=encounter;pending.modelsReady=false;
-  Promise.resolve(typeof parent.WizardryPreloadBattle3D==='function'?parent.WizardryPreloadBattle3D():true).then(ok=>{if(encounter===pending){pending.modelsReady=true;if(!ok){toast='3D battle models could not load.';toastUntil=performance.now()+4000;}}},()=>{if(encounter===pending)pending.modelsReady=true;});
+  let timeout;const waitForModels=Promise.resolve().then(()=>typeof parent.WizardryPreloadBattle3D==='function'?parent.WizardryPreloadBattle3D():false);
+  Promise.race([waitForModels,new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),15000)})]).then(ok=>{if(encounter===pending){pending.modelsReady=!!ok;pending.modelLoadFailed=!ok}},()=>{if(encounter===pending)pending.modelLoadFailed=true}).finally(()=>clearTimeout(timeout));
   el('controls').style.visibility='hidden';
  }
  function encounterTick(dt){
@@ -245,6 +246,7 @@ try{
   camera.top=T.MathUtils.lerp(camera.top,6.935+oy/fit*.019,blend);
   camera.bottom=T.MathUtils.lerp(camera.bottom,6.935-(h-oy)/fit*.019,blend);
   camera.updateProjectionMatrix();
+  if(e.modelLoadFailed){e.sent=true;window.WizardryResumeField(false,worldVitals);player.position.copy(e.from[0]);player.position.y=groundY(player.position.x,player.position.z);focus.copy(player.position);toast='3D battle models could not load. Move into the encounter to retry.';toastUntil=performance.now()+6000;return;}
   if(e.time<1.75||!e.modelsReady)return;e.sent=true;el('worldVitals').hidden=true;hint.hidden=true;el('openSettings').hidden=true;
   // Capture the actual road at this encounter, without actors; the battle engine
   // projects the same eight slots and the same customized models over this view.

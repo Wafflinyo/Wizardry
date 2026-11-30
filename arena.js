@@ -1100,7 +1100,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.186").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.187").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -4994,11 +4994,11 @@
   function syncTesterTools(){
     if(!state)return;
     const testing=state.mode==="tester",ready=state.phase==="planning"&&!floorIntro;
-    const target=alive(1).find(u=>unitSprite(u));
-    const boss=target&&(Object.hasOwn(guardianModels,target.bossId)||['corruptedWizard','corruptedBeast','rogueWizard','rogueWizardFemale'].includes(target.minionId));
+    const target=alive(1).find(u=>unitSprite(u)||u.model3D);
+    const boss=target&&(target.model3D||Object.hasOwn(guardianModels,target.bossId)||['corruptedWizard','corruptedBeast','rogueWizard','rogueWizardFemale'].includes(target.minionId));
     const config=[
       ["testerMinionPreview",!!target,"Select a living minion or boss to preview its cast."],
-      ["testerDefeatPreview",!!boss,"Select a living guardian, Grelus or Corrupted Wizard to preview defeat."],
+      ["testerDefeatPreview",!!boss,"Select a living guardian, boss or 3D wizard to preview defeat."],
       ["testerFloor21Preview",true,"Preview the floor 21 introduction."],
       ["testerDebtFixture",!!bloodDebtTesterTarget(),"Requires a target marked by Blood Debt."],
       ["testerBriarFixture",currentCard()?.kind==="briarremedy","Select Briar Remedy to apply test effects."]

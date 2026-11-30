@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs'),path=require('node:path');
+const read=p=>fs.readFileSync(path.join(__dirname,'..',p),'utf8');
+const arena=read('arena.js'),world=read('assets/sanctuary-3d.mjs'),home=read('assets/wizard-home-v135.js'),renderer=read('assets/wizard-3d-battle.mjs');
+const section=arena.slice(arena.indexOf('// A 3D actor must never'),arena.indexOf('// Legacy 2D modes still use'));
+assert(section.includes('if(u.model3D)'));
+assert(section.trim().endsWith('g.restore();return;\n    }'));
+assert(world.includes('if(e.time<1.75||!e.modelsReady)return'));
+assert(world.includes('if(e.modelLoadFailed)'));
+assert(home.includes('void api.preloadBattle3D()'));
+assert(renderer.includes('if(yelvin)applyYelvinModel'));
+assert(read('arena.html').includes('value="yelvin"'));
+assert(read('wizard-3d-preview.html').includes("==='yelvin'"));
+for(const old of ['wizard-rig-v31.js','wizard-rig-v32.js','wizard-top-idle-v30.png'])assert(!fs.existsSync(path.join(__dirname,'../assets',old)));
+console.log('3D field handoff and Yelvin integration checks passed');

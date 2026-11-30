@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.150';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.150';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.151';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.151';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.150';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.151';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.150';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.150';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.151';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.151';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -121,10 +121,11 @@ try{
   // but near-plane clipping can no longer slice trees and the ground at the bottom of a tall screen.
   const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);
   bc.position.set(center.x,33,center.z+63);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
-  const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[];
-  for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.44,.57,32),new T.MeshBasicMaterial({color:side?0xe78966:0x83c9f1,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.075;slots.add(ring)}
+  const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[],alliedGoals=[];
+  for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(side===0)alliedGoals[i]=v.clone();if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.44,.57,32),new T.MeshBasicMaterial({color:side?0xe78966:0x83c9f1,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.075;slots.add(ring)}
   zone.prepareBattle(center);for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
-  encounter={rogue,center,bc,slots,goals,time:0,remote:remote?.id||null,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
+  if(remote){const own=remote.state?.units?.find(u=>u.peerId===partySelf)||remote.state?.fieldJoinQueue?.find(u=>u.peerId===partySelf);goals[0]=alliedGoals[own?.index??Math.min(3,Math.max(1,Object.keys(remote.members||{}).length-1))]||goals[0];}
+  encounter={rogue,center,bc,slots,goals,alliedGoals,time:0,remote:remote?.id||null,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
   el('controls').style.visibility='hidden';
  }
  function encounterTick(dt){
@@ -181,7 +182,7 @@ try{
  }
  // Return to the original scene instead of replacing the iframe/map.
  window.WizardryJoinRemoteField=b=>{if(inside!=='forest'||encounter||!b||!worldVitals||worldVitals.hp<=0)return false;const rogue=zone.rogues.find(r=>r.id===b.rogue);if(!rogue)return false;beginEncounter(rogue,b);return !!encounter};
- window.WizardryResumeField=(won,vitals,rogueKeys)=>{
+ window.WizardryResumeField=(won,vitals,rogueKeys,slotIndex)=>{
   const e=encounter;if(!e||!e.sent||e.returning)return false;
   delete window.WizardryFieldBackdrop;syncWorldVitals(vitals);regenAt=performance.now()+1000;
   const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
@@ -190,6 +191,7 @@ try{
   for(const r of zone.rogues){r.actor.visible=false;r.cone.visible=false}
   // Same camera and player location at the handoff. A loss returns to the safe entrance.
   if(!won){player.position.set(0,0,-19);player.rotation.y=0}
+  else if(Number.isInteger(slotIndex)&&e.alliedGoals?.[slotIndex]&&walkable(e.alliedGoals[slotIndex].x,e.alliedGoals[slotIndex].z)){player.position.copy(e.alliedGoals[slotIndex]);}
   else if(!walkable(player.position.x,player.position.z)){player.position.copy(e.from[0]);player.position.y=groundY(player.position.x,player.position.z)}
   if(Array.isArray(rogueKeys))for(const k of rogueKeys)if(/^rogue[0-2]$/.test(k))e.joined.add(k);
   e.returning=true;e.won=!!won;e.returnTime=0;e.returnYaw=player.rotation.y;e.startCam=camera.position.clone();e.startQuat=camera.quaternion.clone();e.startFrustum=[camera.left,camera.right,camera.top,camera.bottom];
@@ -249,7 +251,7 @@ try{
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
   const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!encounter?.returning)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(inside==='forest'&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('info').open,beginEncounter,now/1000);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter?.returning)returnEncounterTick(dt);else if(encounter)encounterTick(dt);else updateCamera(dt);
   near=null;let best=Infinity;if(!encounter&&!transitioning&&!cinematic)for(const q of zone.points){if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
-  if(!encounter&&!transitioning&&!cinematic&&inside==='forest'&&partyBattle?.status==='active'&&!partyBattle.members?.[partySelf]&&Math.hypot(player.position.x-partyBattle.center.x,player.position.z-partyBattle.center.z)<6.7)near={id:'partyEncounter',label:'Join your party’s battle'};
+  if(!encounter&&!transitioning&&!cinematic&&inside==='forest'&&partyBattle?.status==='active'&&Math.hypot(player.position.x-partyBattle.center.x,player.position.z-partyBattle.center.z)<6.7)near={id:'partyEncounter',label:'Join your party’s battle'};
   interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.id==='partyEncounter'?'Join Battle':near.loot?'Collect':near.id==='footExit'?'Leave Sanctuary':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=encounter?(encounter.returning?'':'Rogue Wizard · entering battle'):now<toastUntil?toast:cinematic==='wake'?'Regaining consciousness…':near?near.label:inside==='forest'?'Road to Lokin · avoid rogue vision cones':inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
  });el('loading').hidden=true;
 }catch(err){el('loading').textContent='3D Sanctuary could not load: '+err.message;console.error(err)}

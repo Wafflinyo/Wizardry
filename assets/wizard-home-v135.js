@@ -283,7 +283,7 @@ function launchTownBattlePreview(){
  let battlePartyHudAt=0;
  function partyDisplay(data){try{const frame=storyFrame();frame?.WizardryPartyUpdate?.(data);if(view==='battle'&&(!data||performance.now()-battlePartyHudAt>=450)){battlePartyHudAt=performance.now();window.WizardryPartyHud.draw(el('battlePartyHud'),data,(id,look)=>frame?.WizardryPartyPortrait?.(id,look),p=>B.stats(p));}}catch(e){console.warn('Party HUD:',e)}}
  let bossPrompt=null,bossEntering=null,bossPromptId=null;
- window.WizardryBossPromptOpen=()=>!!bossPrompt?.open;
+ window.WizardryBossPromptOpen=()=>!!bossPrompt?.open||storyParty?.data?.encounter?.status==='vote';
  function yelvinDialogue(portrait,lines){
   return new Promise(resolve=>{const d=document.createElement('dialog');d.className='world-inventory';d.style.cssText='width:min(720px,92vw);max-height:85dvh;padding:24px;';document.body.append(d);bossPrompt=d;d.oncancel=e=>e.preventDefault();let i=0;
    function paint(){d.replaceChildren();if(portrait){const img=document.createElement('img');img.src=portrait;img.alt='Corrupt Yelvin';img.style.cssText='width:150px;height:150px;object-fit:contain;float:left;margin:0 18px 8px 0;';d.append(img);}const name=document.createElement('h2');name.textContent='Corrupt Yelvin';const line=document.createElement('p');line.textContent=lines[i];line.style.cssText='font:19px Georgia;line-height:1.5;min-height:90px';const b=document.createElement('button');b.textContent='Continue';b.className='portal-btn primary';b.onclick=()=>{if(++i<lines.length)paint();else{d.close();d.remove();if(bossPrompt===d)bossPrompt=null;resolve();}};d.append(name,line,b);}
@@ -291,7 +291,7 @@ function launchTownBattlePreview(){
  }
  window.WizardryRequestYelvin=async()=>{
   if(view!=='story3d'||fieldEncounter||bossEntering||bossPrompt?.open)return;
-  if(!storyParty){bossEntering='solo';await storyFrame()?.WizardryEnterYelvin?.(null);return;}
+  if(!storyParty){bossEntering='solo';if(!await storyFrame()?.WizardryEnterYelvin?.(null))bossEntering=null;return;}
   const data=await partyRequest('bossvote',{pos:storyPos()});applyParty(data);
  };
  function handleBossVote(data){
@@ -300,7 +300,10 @@ function launchTownBattlePreview(){
    bossPromptId=b.id;const d=document.createElement('dialog');bossPrompt=d;d.className='world-inventory';document.body.append(d);const names=Object.values(data.members||{}).map(m=>m.profile?.name).filter(Boolean).join(', ');const p=document.createElement('h2');p.textContent='Join '+names+' Boss Fight?';d.append(p);d.oncancel=e=>e.preventDefault();
    for(const [label,accept] of [['Accept',true],['Deny',false]]){const button=document.createElement('button');button.textContent=label;button.onclick=async()=>{button.disabled=true;try{const next=await partyRequest('bossreply',{accept,pos:storyPos()});d.close();d.remove();if(bossPrompt===d)bossPrompt=null;applyParty(next);}catch(e){button.disabled=false;p.textContent=e.message;}};d.append(button);}d.showModal();
   }
-  if(b.status==='active'&&b.members?.[data.peer]&&view==='story3d'&&!fieldEncounter&&bossEntering!==b.id){if(bossPromptId){bossPrompt?.close();bossPrompt?.remove();bossPrompt=null;bossPromptId=null;}bossEntering=b.id;void storyFrame()?.WizardryEnterYelvin?.(b);}
+  if(b.status==='vote'&&b.accepted?.[data.peer]&&!bossPrompt?.open&&view==='story3d'){
+   bossPromptId=b.id;const d=document.createElement('dialog');bossPrompt=d;d.className='world-inventory';document.body.append(d);const p=document.createElement('p');p.textContent='Waiting for the rest of your party to accept the boss fight…';const cancel=document.createElement('button');cancel.textContent='Cancel';cancel.onclick=async()=>{try{applyParty(await partyRequest('bossreply',{accept:false,pos:storyPos()}));}catch(e){p.textContent=e.message;}};d.oncancel=e=>e.preventDefault();d.append(p,cancel);d.showModal();
+  }
+  if(b.status==='active'&&b.members?.[data.peer]&&view==='story3d'&&!fieldEncounter&&bossEntering!==b.id){if(bossPromptId){bossPrompt?.close();bossPrompt?.remove();bossPrompt=null;bossPromptId=null;}bossEntering=b.id;void Promise.resolve(storyFrame()?.WizardryEnterYelvin?.(b)).then(ok=>{if(!ok&&bossEntering===b.id)bossEntering=null;}).catch(()=>{bossEntering=null;});}
  }
  function applyParty(data,party=storyParty){if(!party||party!==storyParty||(data.clientSerial||0)<(party.appliedSerial||0))return false;party.appliedSerial=data.clientSerial||0;party.room=data.room;party.peer=data.peer;party.data=data;partyDisplay(data);handleBossVote(data);return true}
  function stopStoryParty(){const old=storyParty;if(!old)return;storyParty=null;storyPartyAcks={};partyDisplay(null);void partyRequest('leave',{},old).catch(()=>{});}
@@ -338,7 +341,7 @@ function launchTownBattlePreview(){
   window.WizardrySession=transport;return transport;
  }
  function handleStoryCombat(data){
-  const party=storyParty,b=data.encounter,entry=fieldEncounter;if(!entry?.partyId||!party)return;
+  const party=storyParty,b=data.encounter,entry=fieldEncounter;if(!entry?.partyId||!party||entry.bossIntro)return;
   const transport=window.WizardrySession;if(!transport?.active)return;
   if(!b||b.id!==entry.partyId){lastResult=api.getState();leaveMatch();return}
   if(!transport.isHost){if(b.state){const key=b.state.fieldSnapshotSerial;if(key==null||transport.lastSnapshot!==key||b.status==='finished'){transport.lastSnapshot=key;api.receiveSnapshot(b.state);}if(b.status==='finished'&&b.state.phase==='finished')showMatchResults(b.state);}return;}
@@ -359,7 +362,7 @@ function launchTownBattlePreview(){
   const party=storyParty,entry=fieldEncounter,transport=window.WizardrySession;
   if(entry?.finishing)return;storyPartyBusy=true;
   try{
-   const host=entry?.partyId&&transport?.active&&transport.isHost;
+   const host=view==='battle'&&entry?.partyId&&transport?.active&&transport.isHost;
    const ack=storyPartyAcks, payload=host?{pos:storyPos(),state:{...api.onlineSnapshot(),fieldSnapshotSerial:++transport.snapshotSerial},acks:ack}:{pos:storyPos()};
    if(host)storyPartyAcks={};
    const data=await partyRequest(host?'sync':'tick',payload,party);
@@ -385,9 +388,9 @@ function launchTownBattlePreview(){
     makeStoryBattleSession(party,b,b.host===party.peer);
    }catch(e){try{source.WizardryResumeField?.(false,readWorldVitals())}catch{}return}
   }
-  fieldEncounter=entry;if(entry.boss)await yelvinDialogue(entry.portrait,["You shouldn't have come... Grelus is hunting us down... Lupen Sanctuary will be next...","Aghh! AHHH! Run before it's too late!...","...","It's too late, there's no escaping now..."]);towerLobby=false;api.configureProfile(active);api.startFieldBattle(entry);
-  if(b&&b.host!==party.peer){api.prepareRemoteField();if(b.state)api.receiveSnapshot(b.state);}
-  if(b&&b.host===party.peer)handleStoryCombat({...party.data,encounter:b});
+  fieldEncounter=entry;if(entry.boss){entry.bossIntro=true;void api.preloadBattle3D();await yelvinDialogue(entry.portrait,["You shouldn't have come... Grelus is hunting us down... Lupen Sanctuary will be next...","Aghh! AHHH! Run before it's too late!...","...","It's too late, there's no escaping now..."]);entry.bossIntro=false;if(party&&party!==storyParty){fieldEncounter=null;bossEntering=null;source.WizardryResumeField?.(false,readWorldVitals());return;}}towerLobby=false;api.configureProfile(active);api.startFieldBattle(entry);
+  if(b&&b.host!==party.peer){api.prepareRemoteField();const latest=party.data?.encounter?.id===b.id?party.data.encounter:b;if(latest.state)api.receiveSnapshot(latest.state);}
+  if(b&&b.host===party.peer)handleStoryCombat({...party.data,encounter:party.data?.encounter?.id===b.id?party.data.encounter:b});
   showBattle();if(b?.state?.phase==='finished')showMatchResults(b.state);else if(b&&b.host===party.peer)void pollStoryParty();
  }
 
@@ -501,12 +504,12 @@ window.addEventListener('message',e=>{
 
 function render(){
  clearTimeout(sanctuaryRestockTimer);cancelAnimationFrame(sanctuaryTravelFrame);if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.fadeIn){portal.querySelector('.san-hub-page')?.classList.add('san-story-fade');sanctuaryPreview.fadeIn=false;}if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);if(sanctuaryPreview.page==='map'&&sanctuaryPreview.travel)runSanctuaryTravel();if(sanctuaryPreview.page==='library'){requestAnimationFrame(()=>api.drawCardArts());const {next}=window.WizardrySanctuary.libraryRotation(cards);sanctuaryRestockTimer=setTimeout(()=>{if(view==='sanctuaryPreview'&&sanctuaryPreview?.page==='library')render();},Math.max(1,next-Date.now()+50));}return;}
- if(view==='story3d'){portal.innerHTML='<iframe id="story3dFrame" title="Wizardry story" style="position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:1000;background:#101822" src="'+(townBattlePreview?'./sanctuary-3d.html?v=0.355.196&battlePreview=1':JSON.parse(sessionStorage.getItem('wizardry.story3d.session')).phase==='appearance'?'./wizard-3d-preview.html?v=0.355.159&create=story':'./sanctuary-3d.html?v=0.355.196&story=1')+'"></iframe>';const frame=el('story3dFrame');frame?.addEventListener('load',()=>{if(view==='story3d')try{frame.contentWindow.focus()}catch{}},{once:true});return;}
+ if(view==='story3d'){portal.innerHTML='<iframe id="story3dFrame" title="Wizardry story" style="position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:1000;background:#101822" src="'+(townBattlePreview?'./sanctuary-3d.html?v=0.355.197&battlePreview=1':JSON.parse(sessionStorage.getItem('wizardry.story3d.session')).phase==='appearance'?'./wizard-3d-preview.html?v=0.355.159&create=story':'./sanctuary-3d.html?v=0.355.197&story=1')+'"></iframe>';const frame=el('story3dFrame');frame?.addEventListener('load',()=>{if(view==='story3d')try{frame.contentWindow.focus()}catch{}},{once:true});return;}
  if(view==='home')shell(`<section class="portal-hero game-menu"><h1>Wizardry : <span>The Fall of Lupen’s Kingdom</span></h1><nav class="menu-stack" aria-label="Main menu">${account?btn('Account · '+escape(account.username),'cloudAccount'):btn('Log In','cloudLogin','primary')+btn('Create Account','cloudSignup')}${btn('New Wizard','create',account?'primary':'')}${btn('Load Wizard','load')}${saved.some(p=>p.towerCleared)?btn('Weilei’s Library of Spells','librarySelect'):''}${btn('Test Mode','tests')}</nav>${!account?'<p class="portal-note">Guest mode · progress stays in this browser until imported into an account.</p>':''}${joinCode?'<p class="network-notice">Load or create a wizard to use your lobby invite.</p>':''}</section>`);
  if(view==='accountLoading')shell('<section class="portal-hero"><h1>Loading account…</h1></section>');
  if(view==='account'&&account)renderAccount();
  if(view==='login'||view==='signup')renderAccountLogin(view==='signup');
- if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}<a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159">3D Wizard Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159&enemy=corrupt">Corrupted Wizards · 3D Tester</a><a class="portal-btn" href="./shadowling-3d-preview.html?v=0.355.166">Shadowling · 3D Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.196&enemy=yelvin">Corrupt Yelvin · 3D Tester</a>${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}<a class="portal-btn" href="./sanctuary-3d.html?v=0.355.196">3D Sanctuary Tester</a><a class="portal-btn" href="./sanctuary-3d.html?v=0.355.196&start=lokin">Lokin Route II · 3D Tester</a><a class="portal-btn" href="./arena.html?v=0.355.196&tester=lokin-town">Lokin Town · Combat Tester</a>${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
+ if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}<a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159">3D Wizard Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159&enemy=corrupt">Corrupted Wizards · 3D Tester</a><a class="portal-btn" href="./shadowling-3d-preview.html?v=0.355.166">Shadowling · 3D Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.197&enemy=yelvin">Corrupt Yelvin · 3D Tester</a>${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}<a class="portal-btn" href="./sanctuary-3d.html?v=0.355.197">3D Sanctuary Tester</a><a class="portal-btn" href="./sanctuary-3d.html?v=0.355.197&start=lokin">Lokin Route II · 3D Tester</a><a class="portal-btn" href="./arena.html?v=0.355.197&tester=lokin-town">Lokin Town · Combat Tester</a>${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
  if(view==='load'){shell(`<div class="portal-heading"><div><p class="portal-eyebrow">YOUR WIZARDS</p><h1>Load a wizard</h1></div>${btn('Back','home','subtle')}</div><div class="saved-list">${saved.length?saved.map(p=>`<article class="portal-panel saved-card"><p class="portal-eyebrow">${p.masteries.map(title).join(' + ')} MASTER</p><h2>${escape(p.name)}</h2>${summary(p)}<p class="portal-note">${p.deck.length} cards · ${B.baseline(p.level).points-B.stats(p).remaining} skill points allocated</p><div class="portal-actions"><button class="portal-btn primary" data-load="${escape(p.id)}">Load</button><button class="portal-btn subtle" data-edit="${escape(p.id)}">Edit build</button><button class="portal-btn subtle" data-delete-wizard="${escape(p.id)}">Delete</button></div>${deleteId===p.id?`<div class="network-notice"><p>Delete ${escape(p.name)} ${account?'from your account on all devices':'from this browser'}?</p><div class="portal-actions"><button class="portal-btn" data-confirm-wizard="${escape(p.id)}">Delete wizard</button><button class="portal-btn subtle" data-cancel-delete>Cancel</button></div></div>`:''}</article>`).join(''):'<p>No saved wizards yet. Create your first wizard to begin.</p>'}</div>`);}
  if(view==='create'||view==='wizardTester')renderCreator();
  if(view==='hub'&&active){

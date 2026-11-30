@@ -1108,7 +1108,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.196").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.197").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -1142,6 +1142,7 @@
     delete u.minionPreview;
     delete u.defeatPreview;
     delete u.bossId;
+    delete u.staggerMax;delete u.stagger;delete u.staggerBreak;
     if(type==="yelvin"){u.name="Corrupt Yelvin";u.worldLook={variant:"yelvin"};u.stagger=0;u.staggerMax=300;u.staggerBreak=false;u.masteries=enemyMasteries("dark");u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);return;}
     if(u.minionId){u.name=minionModels[type].name;if(minionModels[type].rogue)assignRogue(u,'wind');else{delete u.roguePalette;u.masteries=enemyMasteries(['corruptedWizard','corruptedBeast'].includes(type)?'dark':eliteSchools[type]);}return;}
     const boss=testerBoss(type);
@@ -2803,7 +2804,7 @@
     return u?.hp>0?u.statuses.filter(st=>st.kind!=="electrical_charge"&&st.kind!=="raging_waters"&&DEBUFFS.has(st.kind)):[];
   }
   function runeCount(u){
-    return u.statuses.length+(state.auras?.[u.team]?1:0);
+    return u.statuses.filter(st=>!['death_ray','yelvin_barrier'].includes(st.kind)).length+(state.auras?.[u.team]?1:0);
   }
   // All personal runes share one cap, regardless of polarity or barrier
   // priority. Reapplication does not need a new slot.
@@ -5835,6 +5836,7 @@
     g.save();g.translate(u.x,u.y);
     drawGroundMarker(g,u,scale);
     const slotScale=scale*unitSlotFactor(u);
+    if(u.hp>0&&u.statuses.some(st=>st.kind==='yelvin_barrier')){const radius=83*(1+Math.min(.65,.075*(u.yelvinGrowth||0)));g.save();g.globalAlpha=.82;const grad=g.createRadialGradient(0,-110,15,0,-110,radius*1.5);grad.addColorStop(0,'#3d1d5a00');grad.addColorStop(.65,'#59328b12');grad.addColorStop(1,'#9f64e67a');g.fillStyle=grad;g.strokeStyle='#b080de';g.lineWidth=2.2;g.beginPath();g.ellipse(0,-105,radius,radius*1.47,0,0,Math.PI*2);g.fill();g.stroke();g.restore();}
     // Keep the collapsed pose readable instead of fading it nearly away.
     if(u.hp<=0)g.globalAlpha=.85;
     if(state.auras[u.team]){
@@ -6055,7 +6057,7 @@
   }
   function plateAlpha(){return 1;}
   function unitStatuses(u){
-    const rank=st=>(DEBUFFS.has(st.kind)||st.kind==="decay_mark")?10:(st.kind==="wind_dome"||st.kind==="reflective_ice"||st.kind==="sand_warrior"||st.kind==="faultline_bulwark")?4:0;
+    const rank=st=>['death_ray','yelvin_barrier'].includes(st.kind)?20:(DEBUFFS.has(st.kind)||st.kind==="decay_mark")?10:(st.kind==="wind_dome"||st.kind==="reflective_ice"||st.kind==="sand_warrior"||st.kind==="faultline_bulwark")?4:0;
     const list=[...u.statuses].sort((a,b)=>rank(b)-rank(a));
     if(state.auras[u.team])list.push({kind:"aura",icon:"◎",value:state.auras[u.team].value});
     return list;

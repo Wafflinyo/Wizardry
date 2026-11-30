@@ -164,8 +164,18 @@ export function createShadowling(T){
   const lead=l.s===castingSide;
   solveLeg(l,{z:z0+(lead?.31*step.extent:0)-pelvis.position.z,lift:lead?step.lift:0,pitch:lead?step.pitch:0},ground,.045*(1-step.extent));
  }
+ // Match arena.js: 300ms raise, 2200ms rune trace, 520ms recovery.
+ // Preserve the authored pose keyframes but allocate real time per phase.
+ const castRaise=.30,castTrace=2.20,castRecovery=.52;
+ const castDuration=castRaise+castTrace+castRecovery;
+ function castProgress(time){
+  const t=clamp(time,0,castDuration);
+  if(t<=castRaise)return lerp(0,.23,t/castRaise);
+  if(t<=castRaise+castTrace)return lerp(.23,.79,(t-castRaise)/castTrace);
+  return lerp(.79,1,(t-castRaise-castTrace)/castRecovery);
+ }
  function pose(kind,time){
-  const w=time*3.2,cast=kind==='Cast'||kind==='BattleCast',walk=kind==='Walk'||kind==='Run',defeat=kind==='Defeat',p=Math.min(1,Math.max(0,time/(defeat?1.65:1.45))),wind=cast?Math.sin(Math.PI*p):0,strike=cast?Math.sin(Math.PI*Math.max(0,(p-.34)/.66)):0,fall=defeat?p*p*(3-2*p):0;
+  const w=time*3.2,cast=kind==='Cast'||kind==='BattleCast',walk=kind==='Walk'||kind==='Run',defeat=kind==='Defeat',p=cast?castProgress(time):clamp(time/1.65,0,1),wind=cast?Math.sin(Math.PI*p):0,strike=cast?Math.sin(Math.PI*Math.max(0,(p-.34)/.66)):0,fall=defeat?p*p*(3-2*p):0;
   const run=kind==='Run',period=run?.72:1.08,cycle=time/period*2*Math.PI;
   root.position.y=0;root.rotation.set(0,0,0);
   const idleY=.96+.018*Math.sin(w),step=cast?castingStep(p):null;
@@ -237,5 +247,5 @@ export function createShadowling(T){
   if(defeat){root.rotation.z=fall*.65;root.position.y=-.02*fall}
  }
  pose('Idle',0);
- return {root,pose,clips:['Idle','Walk','Run','Cast','Defeat'],durations:{Cast:1.45,Defeat:1.65}};
+ return {root,pose,clips:['Idle','Walk','Run','Cast','Defeat'],durations:{Cast:castDuration,BattleCast:castDuration,Defeat:1.65}};
 }

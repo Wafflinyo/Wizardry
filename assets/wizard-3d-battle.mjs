@@ -4,7 +4,7 @@ import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {corruptVariant,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.158';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
-import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.189';
+import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 export function randomWizardLook(){
  return {
@@ -70,7 +70,7 @@ export async function createBattleRenderer(){
   if(e.model){
    const k=/defeat/i.test(kind)?'Defeat':/idle/i.test(kind)?'Idle':'Cast',t=k==='Idle'?Math.max(0,pose.time)/1000:Math.max(0,Math.min(1,pose.progress||0))*(e.model.durations[k]||3.02);
    const key=k+':'+Math.floor(t*(idle?12:24));if(e.poseKey===key||now-e.stamp<interval&&e.kind===k)return {canvas:e.buffer,ground:e.ground};
-   e.model.pose(k,t);camera.position.set(unit.team?5:-5,3.2,3.0);camera.lookAt(0,1.1,0);camera.updateMatrixWorld(true);e.ground=(1-new T.Vector3(0,0,0).project(camera).y)*.5;
+   e.model.pose(k,t);camera.left=-extent/2;camera.right=extent/2;camera.top=extent/2;camera.bottom=-extent/2;camera.updateProjectionMatrix();camera.position.set(unit.team?5:-5,3.2,3.0);camera.lookAt(0,1.1,0);camera.updateMatrixWorld(true);e.ground=(1-new T.Vector3(0,0,0).project(camera).y)*.5;
    scene.add(e.root);try{renderer.render(scene,camera);e.ctx.clearRect(0,0,224,224);e.ctx.drawImage(renderer.domElement,0,0)}finally{scene.remove(e.root)}
    e.stamp=now;e.kind=k;e.poseKey=key;return {canvas:e.buffer,ground:e.ground};
   }
@@ -84,6 +84,7 @@ export async function createBattleRenderer(){
   }
   e.action.time=t;e.mixer.update(0);
   if(e.staff)e.staff.visible=true;
+  const extentFor=e.look?.variant==='yelvin'?4.05:extent;camera.left=-extentFor/2;camera.right=extentFor/2;camera.top=extentFor/2;camera.bottom=-extentFor/2;camera.updateProjectionMatrix();
   camera.position.set(unit.team?5:-5,3.2,3.0);camera.lookAt(0,1.1,0);camera.updateMatrixWorld(true);
   const p=new T.Vector3(0,0,0).project(camera);e.ground=(1-p.y)*.5;
   scene.add(e.root);try{renderer.render(scene,camera);e.ctx.clearRect(0,0,224,224);e.ctx.drawImage(renderer.domElement,0,0)}finally{scene.remove(e.root)}

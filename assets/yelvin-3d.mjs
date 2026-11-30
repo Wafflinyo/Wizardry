@@ -46,6 +46,17 @@ export function applyYelvinModel(T,root,staff){
    panel(anchor,[[sign*.20,-.14,-.18],[sign*.08,-.98,-.43],[sign*.02,-.76,-.37]],plum,'cape_fold');
    panel(anchor,[[sign*.34,-.22,-.19],[sign*.52,-1.03,-.35],[sign*.39,-1.30,-.44],[sign*.34,-.22,-.19],[sign*.39,-1.30,-.44],[sign*.26,-1.11,-.46]],sign===1?plum:wine,'ragged_cape_extension');
   }
+  // Low-poly shadow wings attached to the animated spine.
+  const wingDark=mat(0x1b1428),wingPurple=mat(0x372444),wingEdge=mat(0x614179);
+  for(const sign of [-1,1]){
+   const wing=new T.Group();wing.name='Yelvin_shadow_wing_'+sign;wing.position.set(sign*.17,-.27,-.24);anchor.add(wing);
+   const P=(x,y,z)=>[x*sign,y,z];
+   const a=P(0,0,0),b=P(.38,.40,-.15),c=P(.77,.87,-.25),d=P(1.12,.55,-.40),e=P(.87,.10,-.30),j=P(.68,-.40,-.25),k=P(.39,-.22,-.14),m=P(.18,-.64,-.13);
+   panel(wing,[a,b,c,a,c,d,a,d,e,a,e,j,a,j,k,a,k,m],wingDark,'wing_membrane');
+   panel(wing,[a,b,e,b,c,d,b,d,e,a,e,k,e,j,k].map(([x,y,z])=>[x,y,z+.006]),wingPurple,'wing_facets');
+   for(const [u,v] of [[a,b],[b,c],[b,d],[a,e],[a,j],[a,m]])rod(wing,u,v,.023,.008,wingEdge,'wing_rib');
+   for(const [u,v] of [[c,d],[d,e],[e,j],[k,m]])rod(wing,u,v,.009,.004,obsidian,'wing_torn_edge');
+  }
   const chest=mesh(anchor,new T.OctahedronGeometry(.145,0),gold,'chest_setting',0,-.36,.24);chest.scale.set(1,1.18,.40);
   jewel(anchor,0,-.36,.315,.095,1.40,'chest_crystal');
   for(const sign of [-1,1]){

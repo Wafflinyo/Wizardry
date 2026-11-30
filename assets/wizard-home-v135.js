@@ -384,7 +384,7 @@ function launchTownBattlePreview(){
  const strengthKey=()=>worldVitalsKey(storyOwner,storyWizardId)+'.strength';
  window.WizardryReadShop=()=>{const c=inventoryContext();if(!c||view!=='story3d')return null;const S=window.WizardrySanctuary;return {level:active.level,gold:c.data.gold,stock:S.potionStock.map(p=>({...p,unlock:S.potionUnlockLevel(p.id),owned:c.data.items[p.id]||0,recipe:Object.entries(p.ingredients).map(([id,n])=>({name:S.items.find(i=>i.id===id)?.name||id,need:n,have:c.data.items[id]||0}))}))}};
  window.WizardryShopPurchase=(id,mode)=>{const c=inventoryContext();if(!c||view!=='story3d')return {ok:false,message:'Return to Elora.'};try{return window.WizardrySanctuary.shopPurchase(c,id,mode)}catch(e){return {ok:false,message:e.message}}};
- window.WizardryReadInventory=()=>{const c=inventoryContext();if(!c)return null;return {gold:c.data.gold,items:window.WizardrySanctuary.items.filter(i=>c.data.items[i.id]>0).map(i=>({...i,quantity:c.data.items[i.id]})),strength:localStorage.getItem(strengthKey())==='1'}};
+ window.WizardryReadInventory=()=>{const c=inventoryContext();if(!c)return null;return {gold:c.data.gold,items:[...window.WizardrySanctuary.items.filter(i=>c.data.items[i.id]>0).map(i=>({...i,quantity:c.data.items[i.id]})),...cards.filter(card=>active.rogue?.owned[card.id]>0).map(card=>({id:card.id,type:'cards',name:card.name,quantity:active.rogue.owned[card.id],desc:'Tier '+card.tier+' · '+title(card.school)+(active.masteries.includes(card.school)?' · Grimoire eligible':' · Off-affinity (cannot equip)')}))],strength:localStorage.getItem(strengthKey())==='1'}};
  window.WizardryConsumePotion=(id,mode)=>{
   const c=inventoryContext(),effect=potionValues[id];if(!c||!effect||!(mode==='battle'?view==='battle'&&fieldEncounter&&!fieldEncounter.partyId:view==='story3d'))return null;
   if(effect.strength&&localStorage.getItem(strengthKey())==='1')return null;
@@ -404,7 +404,7 @@ function launchTownBattlePreview(){
   return {id:profile.id,name:profile.name,masteries:profile.masteries,phase:'upstairs',help:true,look:{robe:hex(profile.robeColor,'#514885'),trim:'#d9ac58',crystal:'#5ab8da',boots:'#614b39',staffColor:'#735138',sculptColor:'#d9ac58',skin:hex(profile.skinColor,'#e0b18b'),hairColor:'#554033',beardColor:'#554033',hairStyle:({none:'None',medium:'Medium',long:'Long',curlyMedium:'CurlyMedium',curlyLong:'CurlyLong'})[profile.headHair]||'Medium',beardStyle:profile.facialHair==='none'?'None':'Short',hatStyle:({hood:'Hood',top:'Top',pointed:'Pointed'})[profile.hat]||'Pointed',staffSculpt:'none'}};
  }
  function loadWorld(){
-  sanctuaryPreview=null;launch3DStory(true);
+  sanctuaryPreview=null;launch3DStory(true);if(active?.rogue?.pending)showFieldGrimoire();
  }
  function returnToWorld(){
   if(sanctuaryPreview?.data.current!=='sanctuary'){sanctuaryPreview.page='destination';screen('sanctuaryPreview');return}
@@ -452,12 +452,12 @@ window.addEventListener('message',e=>{
 
 function render(){
  clearTimeout(sanctuaryRestockTimer);cancelAnimationFrame(sanctuaryTravelFrame);if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.fadeIn){portal.querySelector('.san-hub-page')?.classList.add('san-story-fade');sanctuaryPreview.fadeIn=false;}if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);if(sanctuaryPreview.page==='map'&&sanctuaryPreview.travel)runSanctuaryTravel();if(sanctuaryPreview.page==='library'){requestAnimationFrame(()=>api.drawCardArts());const {next}=window.WizardrySanctuary.libraryRotation(cards);sanctuaryRestockTimer=setTimeout(()=>{if(view==='sanctuaryPreview'&&sanctuaryPreview?.page==='library')render();},Math.max(1,next-Date.now()+50));}return;}
- if(view==='story3d'){portal.innerHTML='<iframe id="story3dFrame" title="Wizardry story" style="position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:1000;background:#101822" src="'+(townBattlePreview?'./sanctuary-3d.html?v=0.355.192&battlePreview=1':JSON.parse(sessionStorage.getItem('wizardry.story3d.session')).phase==='appearance'?'./wizard-3d-preview.html?v=0.355.159&create=story':'./sanctuary-3d.html?v=0.355.192&story=1')+'"></iframe>';const frame=el('story3dFrame');frame?.addEventListener('load',()=>{if(view==='story3d')try{frame.contentWindow.focus()}catch{}},{once:true});return;}
+ if(view==='story3d'){portal.innerHTML='<iframe id="story3dFrame" title="Wizardry story" style="position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:1000;background:#101822" src="'+(townBattlePreview?'./sanctuary-3d.html?v=0.355.193&battlePreview=1':JSON.parse(sessionStorage.getItem('wizardry.story3d.session')).phase==='appearance'?'./wizard-3d-preview.html?v=0.355.159&create=story':'./sanctuary-3d.html?v=0.355.193&story=1')+'"></iframe>';const frame=el('story3dFrame');frame?.addEventListener('load',()=>{if(view==='story3d')try{frame.contentWindow.focus()}catch{}},{once:true});return;}
  if(view==='home')shell(`<section class="portal-hero game-menu"><h1>Wizardry : <span>The Fall of Lupen’s Kingdom</span></h1><nav class="menu-stack" aria-label="Main menu">${account?btn('Account · '+escape(account.username),'cloudAccount'):btn('Log In','cloudLogin','primary')+btn('Create Account','cloudSignup')}${btn('New Wizard','create',account?'primary':'')}${btn('Load Wizard','load')}${saved.some(p=>p.towerCleared)?btn('Weilei’s Library of Spells','librarySelect'):''}${btn('Test Mode','tests')}</nav>${!account?'<p class="portal-note">Guest mode · progress stays in this browser until imported into an account.</p>':''}${joinCode?'<p class="network-notice">Load or create a wizard to use your lobby invite.</p>':''}</section>`);
  if(view==='accountLoading')shell('<section class="portal-hero"><h1>Loading account…</h1></section>');
  if(view==='account'&&account)renderAccount();
  if(view==='login'||view==='signup')renderAccountLogin(view==='signup');
- if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}<a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159">3D Wizard Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159&enemy=corrupt">Corrupted Wizards · 3D Tester</a><a class="portal-btn" href="./shadowling-3d-preview.html?v=0.355.166">Shadowling · 3D Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.192&enemy=yelvin">Corrupt Yelvin · 3D Tester</a>${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}<a class="portal-btn" href="./sanctuary-3d.html?v=0.355.192">3D Sanctuary Tester</a><a class="portal-btn" href="./sanctuary-3d.html?v=0.355.192&start=lokin">Lokin Route II · 3D Tester</a><a class="portal-btn" href="./arena.html?v=0.355.192&tester=lokin-town">Lokin Town · Combat Tester</a>${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
+ if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}<a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159">3D Wizard Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159&enemy=corrupt">Corrupted Wizards · 3D Tester</a><a class="portal-btn" href="./shadowling-3d-preview.html?v=0.355.166">Shadowling · 3D Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.193&enemy=yelvin">Corrupt Yelvin · 3D Tester</a>${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}<a class="portal-btn" href="./sanctuary-3d.html?v=0.355.193">3D Sanctuary Tester</a><a class="portal-btn" href="./sanctuary-3d.html?v=0.355.193&start=lokin">Lokin Route II · 3D Tester</a><a class="portal-btn" href="./arena.html?v=0.355.193&tester=lokin-town">Lokin Town · Combat Tester</a>${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
  if(view==='load'){shell(`<div class="portal-heading"><div><p class="portal-eyebrow">YOUR WIZARDS</p><h1>Load a wizard</h1></div>${btn('Back','home','subtle')}</div><div class="saved-list">${saved.length?saved.map(p=>`<article class="portal-panel saved-card"><p class="portal-eyebrow">${p.masteries.map(title).join(' + ')} MASTER</p><h2>${escape(p.name)}</h2>${summary(p)}<p class="portal-note">${p.deck.length} cards · ${p.level-B.stats(p).remaining} skill points allocated</p><div class="portal-actions"><button class="portal-btn primary" data-load="${escape(p.id)}">Load</button><button class="portal-btn subtle" data-edit="${escape(p.id)}">Edit build</button><button class="portal-btn subtle" data-delete-wizard="${escape(p.id)}">Delete</button></div>${deleteId===p.id?`<div class="network-notice"><p>Delete ${escape(p.name)} ${account?'from your account on all devices':'from this browser'}?</p><div class="portal-actions"><button class="portal-btn" data-confirm-wizard="${escape(p.id)}">Delete wizard</button><button class="portal-btn subtle" data-cancel-delete>Cancel</button></div></div>`:''}</article>`).join(''):'<p>No saved wizards yet. Create your first wizard to begin.</p>'}</div>`);}
  if(view==='create'||view==='wizardTester')renderCreator();
  if(view==='hub'&&active){
@@ -593,7 +593,7 @@ function binderFace(card,profile,expanded=false){
  const amount=card.heal?`${B.healing(card,profile).toLocaleString()} healing`:range?`${range.low.toLocaleString()}–${range.high.toLocaleString()} damage`:'';
  const effect=info.effect===info.target?'':info.effect;
  const name=expanded?`<h2 id="binderCardTitle">${escape(card.name)}</h2>`:`<strong>${escape(card.name)}</strong>`;
- return `<span class="binder-card-top"><span class="binder-rune" aria-hidden="true">${window.WIZARDRY_ELEMENT_TRACE_V45.svgFor(card.school)}</span><span>${card.cost} mana</span></span><span class="binder-art" data-binder-art data-card="${card.id}"><canvas class="spell-art-canvas" width="240" height="196" aria-hidden="true"></canvas></span>${name}<span class="binder-meta">${escape(info.accuracy)}</span><span class="binder-effect"><b>${amount?amount+' · ':''}${target}</b>${effect?`<span>${escape(effect)}</span>`:''}</span>`;
+ return `<span class="binder-card-top"><span class="binder-rune" aria-hidden="true">${window.WIZARDRY_ELEMENT_TRACE_V45.svgFor(card.school)}</span><span>Tier ${card.tier} · ${card.cost} mana</span></span><span class="binder-art" data-binder-art data-card="${card.id}"><canvas class="spell-art-canvas" width="240" height="196" aria-hidden="true"></canvas></span>${name}<span class="binder-meta">${escape(info.accuracy)}</span><span class="binder-effect"><b>${amount?amount+' · ':''}${target}</b>${effect?`<span>${escape(effect)}</span>`:''}</span>`;
 }
 function renderBinder(profile){
  if(!B.elements.includes(binderElement))binderElement=profile.masteries[0]||B.elements[0];
@@ -637,8 +637,56 @@ function openSpellDraft(destination){draftReturn=destination;offerChoices={};scr
 function renderSpellDraft(){
  const pending=active.rogue?.pending;if(!pending){screen(draftReturn);return;}
  const groups=pending.groups;
- shell(`<section class="portal-panel tower-draft"><p class="portal-eyebrow">LEVEL ${pending.level} · SPELL REWARD</p><h1>Choose your new spells</h1><p>Choose one spell from each offered element. Each grants three copies. Your deck stays at 24 cards.</p>${groups.map(g=>`<h2>${title(g.school)}</h2><div class="binder-grid draft-options">${g.ids.map(id=>{const card=cards.find(c=>c.id===id);return `<button type="button" class="binder-card school-${card.school} ${offerChoices[g.school]===id?'draft-picked':''}" data-draft-card="${id}" aria-pressed="${offerChoices[g.school]===id}">${binderFace(card,active)}<span class="draft-pick-label">${offerChoices[g.school]===id?'Selected':'Choose spell'}</span></button>`;}).join('')}</div>`).join('')}<div class="portal-actions"><button class="portal-btn primary" data-action="claimDraft" ${groups.every(g=>g.ids.includes(offerChoices[g.school]))?'':'disabled'}>Claim spells & edit deck</button></div></section>`);requestAnimationFrame(()=>api.drawCardArts());
+ shell(`<section class="portal-panel tower-draft"><p class="portal-eyebrow">LEVEL ${pending.level} · TIER ${B.levelTier(pending.level)} · GRIMOIRE AWAKENS</p><h1>Your grimoire is writing new spells</h1><p>Choose one spell from each offered element. Each grants three copies. Your deck stays at 24 cards.</p>${groups.map(g=>`<h2>${title(g.school)}</h2><div class="binder-grid draft-options">${g.ids.map(id=>{const card=cards.find(c=>c.id===id);return `<button type="button" class="binder-card school-${card.school} ${offerChoices[g.school]===id?'draft-picked':''}" data-draft-card="${id}" aria-pressed="${offerChoices[g.school]===id}">${binderFace(card,active)}<span class="draft-pick-label">${offerChoices[g.school]===id?'Selected':'Choose spell'}</span></button>`;}).join('')}</div>`).join('')}<div class="portal-actions"><button class="portal-btn primary" data-action="claimDraft" ${groups.every(g=>g.ids.includes(offerChoices[g.school]))?'':'disabled'}>Claim spells & edit deck</button></div></section>`);requestAnimationFrame(()=>api.drawCardArts());
 }
+function grimoireDialog(){
+ let d=el('liveGrimoireDialog');if(!d){d=document.createElement('dialog');d.id='liveGrimoireDialog';d.style.cssText='width:min(900px,94vw);max-height:88dvh;overflow:auto;background:#152332;color:#f4e5c5;border:1px solid #ac8c55;border-radius:14px;padding:18px;';document.body.append(d);}return d;
+}
+function showFieldGrimoire(){
+ const pending=active?.rogue?.pending;if(!pending||townBattlePreview)return;
+ const d=grimoireDialog(),choices={};d.oncancel=e=>e.preventDefault();
+ const draw=()=>{d.innerHTML='<div style="text-align:center;animation:grimoireInk .65s ease-out"><span style="font-size:28px">✦</span><p>LEVEL '+pending.level+' · TIER '+B.levelTier(pending.level)+'</p><h1>Your grimoire is writing new spells</h1><p>Choose one spell per affinity. Three copies are added to your collection.</p></div>'+pending.groups.map(g=>'<h2>'+title(g.school)+'</h2><div class="binder-grid draft-options">'+g.ids.map(id=>{const card=cards.find(c=>c.id===id);return '<button class="binder-card school-'+card.school+' '+(choices[g.school]===id?'draft-picked':'')+'" data-live-choice="'+id+'" aria-pressed="'+(choices[g.school]===id)+'">'+binderFace(card,active)+'</button>'}).join('')+'</div>').join('')+'<p role="status" id="liveGrimoireError"></p><button class="portal-btn primary" id="liveGrimoireClaim" '+(pending.groups.every(g=>g.ids.includes(choices[g.school]))?'':'disabled')+'>Inscribe spells</button>';
+ d.querySelectorAll('[data-live-choice]').forEach(btn=>btn.onclick=()=>{const card=cards.find(c=>c.id===btn.dataset.liveChoice);choices[card.school]=card.id;draw()});
+ d.querySelector('#liveGrimoireClaim').onclick=()=>{try{persistProfile(B.normalize(B.chooseOffer(cards,active,choices),cards,true));api.configureProfile(active);if(active.rogue.pending)showFieldGrimoire();else{d.close();storyFrame()?.focus();}}catch(e){d.querySelector('#liveGrimoireError').textContent=e.message;}};
+ requestAnimationFrame(()=>api.drawCardArts());};draw();if(!d.open)d.showModal();
+}
+const TRANSFER_FEE=50;
+function liveCollectionDialog(mode){
+ if(view!=='story3d'||townBattlePreview||!active?.rogue)return false;
+ const d=grimoireDialog();d.oncancel=null;
+ function paint(message=''){
+  const ctx=inventoryContext();if(!ctx)return;
+  const stock=window.WizardrySanctuary.libraryRotation(cards).stock,transfer=mode==='transfer',others=saved.filter(p=>p.id!==active.id);
+  d.replaceChildren();const heading=document.createElement('h2');heading.textContent=transfer?'Dai-diara · Transfer spell cards':'Sanctuary Library';d.append(heading);
+  const info=document.createElement('p');info.textContent=ctx.data.gold+' gold · '+(transfer?'Transfer fee: '+TRANSFER_FEE+' gold per card. Cards in your equipped grimoire cannot be transferred.':'Rotating stock · Buy a card from any affinity.');d.append(info);
+  const list=document.createElement('div');list.style.cssText='display:grid;gap:10px';d.append(list);
+  const available=transfer?cards.filter(c=>(active.rogue.owned[c.id]||0)>active.deck.filter(id=>id===c.id).length):stock;
+  if(!available.length)list.textContent='No cards available.';
+  for(const card of available){
+   const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #665b4c;padding:8px 0';
+   const label=document.createElement('span');label.style.flex='1 1 180px';label.textContent=card.name+' · Tier '+card.tier+' · '+title(card.school)+' · Owned '+(active.rogue.owned[card.id]||0);row.append(label);
+   const select=document.createElement('select');if(transfer){for(const p of others){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;select.append(o);}row.append(select);}
+   const buy=document.createElement('button');buy.className='portal-btn';const cost=transfer?TRANSFER_FEE:Math.ceil(B.libraryPrice(card)/3);buy.textContent=(transfer?'Transfer':'Buy 1')+' · '+cost+'g';buy.disabled=ctx.data.gold<cost||(transfer?!others.length:(active.rogue.owned[card.id]||0)>=4);
+   buy.onclick=()=>{try{
+    const c=inventoryContext();if(!c||c.data.gold<cost)throw Error('Not enough gold.');
+    let next,rows;
+    if(transfer){const recipient=saved.find(p=>p.id===select.value&&p.id!==active.id);if(!recipient||(recipient.rogue.owned[card.id]||0)>=4)throw Error('Recipient already owns four copies or is unavailable.');
+     if((active.rogue.owned[card.id]||0)<=active.deck.filter(id=>id===card.id).length)throw Error('Remove a copy from your grimoire first.');
+     next=B.normalize({...active,rogue:{...active.rogue,owned:{...active.rogue.owned,[card.id]:active.rogue.owned[card.id]-1}}},cards,true);
+     const target=B.normalize(B.grantSpell(cards,recipient,card.id),cards,true);
+     rows=saved.map(p=>p.id===active.id?next:p.id===target.id?target:p);
+    }else{if(!window.WizardrySanctuary.libraryRotation(cards).stock.some(x=>x.id===card.id)||(active.rogue.owned[card.id]||0)>=4)throw Error('This card is not available.');
+     next=B.normalize(B.grantSpell(cards,active,card.id),cards,true);rows=saved.map(p=>p.id===active.id?next:p);}
+    const old=c.storage.getItem(c.key);c.storage.setItem(c.key,JSON.stringify(window.WizardrySanctuary.normalize({...c.data,gold:c.data.gold-cost})));
+    try{saveCollection(rows);}catch(e){if(old===null)c.storage.removeItem(c.key);else c.storage.setItem(c.key,old);throw e;}active=next;api.configureProfile(active);paint((transfer?'Transferred ':'Purchased ')+card.name+'.');storyFrame()?.WizardryRefreshGold?.();
+   }catch(e){paint(e.message);}};row.append(buy);list.append(row);
+  }
+  const msg=document.createElement('p');msg.setAttribute('role','status');msg.textContent=message;d.append(msg);const close=document.createElement('button');close.className='portal-btn';close.textContent='Close';close.onclick=()=>{d.close();storyFrame()?.focus()};d.append(close);
+ }
+ paint();if(!d.open)d.showModal();return true;
+}
+window.WizardryOpenSpellLibrary=()=>liveCollectionDialog('library');
+window.WizardryOpenCardTransfer=()=>liveCollectionDialog('transfer');
 function renderLibrarySelect(){
  const eligible=saved.filter(p=>p.towerCleared);
  shell(`<section class="portal-panel"><h1>Weilei’s Library of Spells</h1><p>Choose a wizard who has defeated Grelus.</p><div class="menu-stack">${eligible.map(p=>`<button class="portal-btn" data-library-wizard="${escape(p.id)}">${escape(p.name)} · ${p.rogue.gold} gold</button>`).join('')}${btn('Back','home','subtle')}</div></section>`);
@@ -706,7 +754,7 @@ function recordTowerResult(state){
  if(tower.online&&!state.units.some(u=>u.peerId===session.peerId&&u.team===0))return;
 
  const wasCleared=active.towerCleared;
- try{persistProfile(B.normalize(B.awardFloor(cards,active,tower.floor,tower.id),cards,true));onlineProfile=null;
+ try{let next=B.awardFloor(cards,active,tower.floor,tower.id);for(const u of state.units.filter(u=>u.team===1&&u.hp<=0)){const id=B.rollCardDrop(cards,next,u.level||tower.floor,!!u.bossId);if(id)next=B.grantSpell(cards,next,id);}persistProfile(B.normalize(next,cards,true));onlineProfile=null;
  towerMessage='Floor '+tower.floor+' cleared · +'+B.goldReward(tower.floor)+' gold'+(!wasCleared&&active.towerCleared?' · Weilei’s Library is now open.':active.rogue.pending?' · Choose your new spells.':'');
  }catch(err){error(err.message);}
 }
@@ -756,13 +804,13 @@ function leaveMatch(){
   const transport=window.WizardrySession,partyField=!!fieldEncounter.partyId,combat=api.getState();
   const fighter=combat?.units.find(u=>u.team===0&&(partyField?u.peerId===transport?.peerId:u.index===0));if(fighter)window.WizardryStoreFieldVitals({hp:fighter.hp,mana:fighter.mana});
   const rogueKeys=combat?.units.filter(u=>u.team===1).map(u=>u.fieldJoinKey).filter(Boolean)||[];
-  let reward=null;if(win&&fighter&&!fieldEncounter.rewarded){fieldEncounter.rewarded=true;try{const defeated=combat.units.filter(u=>u.team===1&&u.hp<=0),total=defeated.reduce((r,u)=>{const gain=B.fieldReward(u.level,u.worldLook?.variant);return {xp:r.xp+gain.xp,gold:r.gold+gain.gold}},{xp:0,gold:0}),oldLevel=active.level,prior=readWorldVitals(),next=B.awardFieldXp(cards,{...active,xp:active.xp??prior?.xp??0},total.xp);persistProfile(B.normalize(next,cards,true));onlineProfile=null;api.configureProfile(active);const c=inventoryContext();if(c)window.WizardrySanctuary.addWorldGold(c,total.gold);window.WizardryStoreFieldVitals({xp:active.xp,xpToNext:B.fieldXpToNext(active.level),hp:Math.min(B.stats(active).hp,(prior?.hp??fighter.hp)+Math.max(0,B.stats(active).hp-(prior?.maxHp??fighter.maxHp))),mana:Math.min(B.stats(active).mana,(prior?.mana??fighter.mana)+Math.max(0,B.stats(active).mana-(prior?.maxMana??fighter.maxMana)))});reward={...total,level:active.level,levels:active.level-oldLevel};}catch(e){console.warn('Field reward:',e)}}
+  let reward=null;if(win&&fighter&&!fieldEncounter.rewarded){fieldEncounter.rewarded=true;try{const defeated=combat.units.filter(u=>u.team===1&&u.hp<=0),total=defeated.reduce((r,u)=>{const gain=B.fieldReward(u.level,u.worldLook?.variant);return {xp:r.xp+gain.xp,gold:r.gold+gain.gold}},{xp:0,gold:0}),oldLevel=active.level,prior=readWorldVitals(),next=B.awardFieldXp(cards,{...active,xp:active.xp??prior?.xp??0},total.xp);const drops=[];let awarded=next;for(const u of defeated){const id=B.rollCardDrop(cards,awarded,u.level,!!u.bossId||u.worldLook?.variant==='yelvin');if(id){awarded=B.grantSpell(cards,awarded,id);drops.push(cards.find(c=>c.id===id).name);}}persistProfile(B.normalize(awarded,cards,true));onlineProfile=null;api.configureProfile(active);const c=inventoryContext();if(c)window.WizardrySanctuary.addWorldGold(c,total.gold);window.WizardryStoreFieldVitals({xp:active.xp,xpToNext:B.fieldXpToNext(active.level),hp:Math.min(B.stats(active).hp,(prior?.hp??fighter.hp)+Math.max(0,B.stats(active).hp-(prior?.maxHp??fighter.maxHp))),mana:Math.min(B.stats(active).mana,(prior?.mana??fighter.mana)+Math.max(0,B.stats(active).mana-(prior?.maxMana??fighter.maxMana)))});reward={...total,level:active.level,levels:active.level-oldLevel,drops};}catch(e){console.warn('Field reward:',e)}}
   if(partyField){window.WizardrySession=session;if(lastResult?.phase!=='finished')stopStoryParty();}
   try{resumed=frame?.contentWindow?.WizardryResumeField?.(win,readWorldVitals(),rogueKeys,fighter?.index)===true}catch(e){console.warn('Field return fallback:',e)}
   fieldEncounter=null;api.clearFieldBattle();
-  if(resumed){lastResult=null;view='story3d';document.body.dataset.portalView='story3d';document.body.dataset.screen='home';try{frame.contentWindow.focus();if(reward)frame.contentWindow.WizardryShowFieldReward?.(reward)}catch{}return;}
+  if(resumed){lastResult=null;view='story3d';document.body.dataset.portalView='story3d';document.body.dataset.screen='home';try{frame.contentWindow.focus();if(reward)frame.contentWindow.WizardryShowFieldReward?.(reward)}catch{}if(active?.rogue?.pending)showFieldGrimoire();return;}
   if(!win){const loc=stored(key,null);if(loc?.inside==='forest'||loc?.inside==='lokinRoad')localStorage.setItem(key,JSON.stringify({...loc,...(loc.inside==='lokinRoad'?{x:26.5,z:-2.45,yaw:-Math.PI/2,lokinLayout:2}:{x:0,z:-19,yaw:0})}))}
-  launch3DStory(true);return;
+  launch3DStory(true);if(active?.rogue?.pending)showFieldGrimoire();return;
  }
  if(lastResult?.sanctuaryBattle&&sanctuaryPreview){if(sanctuaryEncounter){sanctuaryEncounter=false;window.WizardrySanctuary.act(sanctuaryPreview,lastResult.phase==='finished'&&lastResult.winner===0?'resumeTravel':'travelLost');}else sanctuaryPreview.page='battles';screen('sanctuaryPreview');return;}
  screen(lastResult?.tower?'tower':lastResult?.mode==='tester'?'tests':active?'hub':'home');
@@ -1010,7 +1058,7 @@ portal.addEventListener('click',async e=>{if(busyAccount)return;const button=e.t
  if(action==='libraryDeck'){if(view==='libraryTester'){deckReturn='libraryTester';deckDraft=structuredClone(libraryTestProfile);binderElement=deckDraft.masteries[0];screen('towerDeck');}else editTowerDeck('library');return;}
  if(action==='librarySelect'){screen('librarySelect');return;}
  if(action==='library'){binderElement=active.masteries[0];screen('library');return;}
- if(action==='claimDraft'){persistProfile(B.normalize(B.chooseOffer(cards,active,offerChoices),cards,true));offerChoices={};editTowerDeck(draftReturn);return;}
+ if(action==='claimDraft'){persistProfile(B.normalize(B.chooseOffer(cards,active,offerChoices),cards,true));offerChoices={};if(active.rogue.pending){render();return;}editTowerDeck(draftReturn);return;}
  if(action==='saveTowerDeck'){saveTowerDeck();return;}
  if(action==='cancelTowerDeck'){deckDraft=null;screen(deckReturn);return;}
  if(view==='towerDeck'&&action==='allCards'){deckDraft.deck=B.fillOwned(cards,deckDraft);render();return;}

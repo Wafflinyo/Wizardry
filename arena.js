@@ -315,6 +315,7 @@
   const TEST_ONLY_CARDS=[...ICE_TEST_CARDS];
   function testSpellArt(card){return card.id==="gravekeeper"?window.Gravekeeper:card.id==="shadowpuppeteer"?window.ShadowPuppeteer:card.id==="phantomcavalry"?window.PhantomCavalry:card.id==="soulexchange"?window.SoulExchange:card.id==="abyssaldevourer"?window.AbyssalDevourer:card.id==="galegriffin"?window.GaleGriffin:card.id==="vacuumburst"?window.VacuumBurst:card.id==="eyeofthestorm"?window.EyeOfTheStorm:card.id==="tailwind"?window.Tailwind:card.id==="skyserpent"?window.SkySerpent:card.id==="wintersembrace"?window.WintersEmbrace:card.id==="frostboundcolossus"?window.FrostboundColossus:card.id==="shatterpoint"?window.Shatterpoint:card.id==="permafrost"?window.Permafrost:card.id==="mammothiceshard"?window.IceMammoth:card.id==="tidalexchange"?window.TidalExchange:card.id==="undertow"?window.Undertow:card.id==="hydroserpent"?window.HydroSerpent:card.id==="fountainofyouth"?window.FountainYouth:card.id==="hydrocannon"?window.HydroCannon:card.id==="tectoniccrush"?window.TectonicCrush:card.id==="quicksilver"?window.Quicksilver:card.id==="crystalcavern"?window.CrystalCavern:card.id==="petrify"?window.Petrify:card.id==="giantarmadillo"?window.GiantArmadillo:card.id==="stampede"?window.Stampede:card.id==="guardianroots"?window.GuardianRoots:card.id==="photosynthesis"?window.Photosynthesis:card.id==="mothernature"?window.MotherNature:card.id==="killerbees"?window.KillerBees:card.id==="infernotitan"?window.InfernoTitan:card.id==="hellhound"?window.HellhoundArt:card.id==="thunderbirds"?window.Thunderbirds:card.id==="thundergoddrums"?window.ThunderGodDrums:card.id==="magneticpulse"?window.MagneticPulse:card.id==="shortcircuit"?window.ShortCircuit:card.id==="thundermine"?window.ThunderMine:window.FireTestArt?.[card.id];}
   const HELLHOUND_WINDOWS=[[.42,.70],[.42,.70],[.42,.70]];
+  for(const card of [...CARDS,...TEST_ONLY_CARDS]){card.tier=Builds.spellTier(CARDS,card);card.stagger=Builds.staggerAmount(card);}
   const BY_ID=Object.fromEntries([...CARDS,...TEST_ONLY_CARDS].map(x=>[x.id,x]));
   const CARD_EFFECTS={
     gravekeeper:"420 damage; Grave Mark (3 rounds): on marked enemy defeat, all living allies of the caster recover 250 HP.",
@@ -430,7 +431,7 @@
     const delayed=["static","soul"].includes(card.id);
     const base=card.manaRestore?`${card.manaRestore} mana restored`:card.heal?`${card.heal.toLocaleString()} base healing`:
       damage&&!delayed?`${damage.toLocaleString()} base damage`:"";
-    return {target,base,effect:CARD_EFFECTS[card.id]||target,
+    return {target,base,tier:card.tier,stagger:card.stagger,effect:(CARD_EFFECTS[card.id]||target)+(card.stagger?' · '+card.stagger+' stagger':''),
       accuracy:card.id==="volcaniceruption"?"100 / 80 / 60 / 40% accuracy":Math.round(card.accuracy*100)+"% accuracy"};
   }
   const MAX_HAND_SIZE=5;
@@ -1107,7 +1108,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.189").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.193").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -1141,7 +1142,7 @@
     delete u.minionPreview;
     delete u.defeatPreview;
     delete u.bossId;
-    if(type==="yelvin"){u.name="Corrupt Yelvin";u.worldLook={variant:"yelvin"};u.masteries=enemyMasteries("dark");u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);return;}
+    if(type==="yelvin"){u.name="Corrupt Yelvin";u.worldLook={variant:"yelvin"};u.stagger=0;u.staggerMax=300;u.staggerBreak=false;u.masteries=enemyMasteries("dark");u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);return;}
     if(u.minionId){u.name=minionModels[type].name;if(minionModels[type].rogue)assignRogue(u,'wind');else{delete u.roguePalette;u.masteries=enemyMasteries(['corruptedWizard','corruptedBeast'].includes(type)?'dark':eliteSchools[type]);}return;}
     const boss=testerBoss(type);
     if(boss){
@@ -2618,6 +2619,7 @@
       const action=state.sequence[state.queueAt++],c=getUnit(action.casterId),card=BY_ID[action.cardId];
       if(checkBattleEnd())return;
       if(!c||c.hp<=0)continue;
+      if(c.staggerBreak){c.staggerBreak=false;c.stagger=0;flash(c,"STAGGER · SKIPPED","#d5a8ff");recordBattleEvent(c.name+" loses an action to stagger.");continue;}
       if(petrified(c)){c.passedRound=state.round;flash(c,"PETRIFIED · SKIP","#c4b5a4");recordBattleEvent(c.name+" cannot act while petrified.");continue;}
       if(action.potion){
         const effect=window.WizardryConsumePotion?.(action.potion,'battle');
@@ -3442,6 +3444,14 @@
       if(base>0&&source.team!==target.team&&(card?.id!=="frostboundcolossus"||(amount>0&&!preventsHitEffects(spell,target))))
         attemptMarkedFreeze(target,card,spell,card?.id==="frostboundcolossus"?Math.random():undefined);
       const directDamage=oldHp-target.hp;
+      if(directDamage>0&&target.hp>0&&target.staggerMax&&source.team!==target.team&&card?.stagger){
+        const scored=spell?(spell.staggerTargets??={}):null;
+        if(!scored||!scored[target.id]){
+          if(scored)scored[target.id]=true;
+          if(!target.staggerBreak){target.stagger=Math.min(target.staggerMax,(target.stagger||0)+card.stagger);
+            if(target.stagger>=target.staggerMax){target.staggerBreak=true;flash(target,"STAGGERED","#d5a8ff");recordBattleEvent(target.name+" is staggered and will lose the next action.");}}
+        }
+      }
       if(spell?.puppetCurseMark&&source.team!==target.team&&source.id===spell.puppetCurseCaster)spell.puppetCurseTotal=(spell.puppetCurseTotal||0)+Math.max(0,directDamage);
       healFromLightningRod(rodOwners,redirected,recipient);
       triggerGuardianRoots(source,target,directDamage,spell);
@@ -5211,7 +5221,7 @@
           '<span class="spell-mana-cost" aria-label="'+k.cost+' mana">'+k.cost+'</span>'+
           '<span class="spell-art-shell"><canvas class="spell-art-canvas" width="240" height="196" aria-hidden="true"></canvas></span>'+
           '<span class="spell-name">'+escapeHtml(k.name)+'</span>'+
-          '<span class="spell-combat"><b>'+escapeHtml(info.base||info.target)+'</b><b>'+escapeHtml(info.accuracy)+'</b></span>'+
+          '<span class="spell-combat"><b>'+escapeHtml(info.base||info.target)+'</b><b>'+escapeHtml(info.accuracy)+' · T'+info.tier+'</b></span>'+
           '<span class="spell-effect"><span>'+escapeHtml(info.effect)+'</span></span>';
         b.setAttribute("aria-label",[k.name,k.cost+" mana",info.base,info.target,info.accuracy,k.description].filter(Boolean).join(". "));
         b.onclick=()=>selectFanCard(k.id,copy);
@@ -5954,7 +5964,7 @@
           let frame=state.fieldBattle&&fieldActorFrame?fieldActorFrame(u,pose):null;
           if(!frame){loadBattle3D();if(model3DBattle&&!model3DFailed)frame=model3DBattle.frame(u,pose);}
           if(frame){
-            const size=300,rect={x:-size/2,y:-size*frame.ground,w:size,h:size};
+            const size=u.worldLook?.variant==='yelvin'?374:300,rect={x:-size/2,y:-size*frame.ground,w:size,h:size};
             paintBody(g,ctx=>ctx.drawImage(frame.canvas,rect.x,rect.y,rect.w,rect.h),rect,u.hp>0);
             g.restore();return;
           }
@@ -6041,7 +6051,7 @@
   }
   function statusRuneRect(u,index){
     const p=unitPlateRect(u);
-    return {x:p.x+18+index*36,y:p.above?p.y-24:p.y+74,r:17,hitRadius:30};
+    return {x:p.x+18+index*36,y:p.above?p.y-24:p.y+74+(u.staggerMax?22:0),r:17,hitRadius:30};
   }
   function describeStatus(u,st){
     switch(st.kind){
@@ -6319,6 +6329,11 @@
     g.strokeText(hpText,x+w/2,y+50,w-4);
     g.fillText(hpText,x+w/2,y+50,w-4);
     g.restore();
+    if(u.staggerMax){
+      const sy=y+58;rounded(g,x+2,sy,w-4,10,4,"#1c1327");
+      if(u.stagger>0)rounded(g,x+3,sy+1,(w-6)*clamp(u.stagger/u.staggerMax,0,1),8,3,u.staggerBreak?"#f4bcff":"#a76be2");
+      g.font="700 12px system-ui";g.fillStyle="#f0d6ff";g.fillText(u.staggerBreak?"STAGGERED":"STAGGER "+(u.stagger||0)+" / "+u.staggerMax,x+w/2,sy+16,w-4);
+    }
     // Persistent magic runes sit BELOW the HP plate, never over the
     // fighter's face. Each rune is independently tappable for details.
     const symbols=displayedStatusSlots(u);

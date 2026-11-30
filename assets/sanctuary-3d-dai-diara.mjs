@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.133';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.134';
 // A fixed portrait-matched character, independent of randomized player looks.
 export const DAI_DIALOGUE=[
  'Welcome to Lupen Sanctuary. I am Dai-diara, the leader of this refuge.',
@@ -68,7 +68,7 @@ export function createDaiDiara(asset){
  const mixer=new T.AnimationMixer(rig);let current=null,clipName='';function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).play();if(current)current.crossFadeTo(next,.13,false);current=next;clipName=name;}play('Idle');
  // Subtle gesture during conversation; apply after the animated idle pose.
  const arm=find('Shoulder_1'),elbow=find('Elbow_1');let gesture=0,phase=0;
- const hand=find('Hand_1');return {root,hand,update(dt,player,talking,walking=false,scripted=false,reach=0){play(walking?'Walk':'Idle');mixer.update(dt);phase+=dt;gesture=T.MathUtils.lerp(gesture,talking?1:0,Math.min(1,dt*5));
+ const hand=find('Hand_1');return {root,hand,update(dt,player,talking,walking=false,scripted=false,reach=0,walkRate=1){play(walking?'Walk':'Idle');current.setEffectiveTimeScale(walking?walkRate:1);mixer.update(dt);phase+=dt;gesture=T.MathUtils.lerp(gesture,talking?1:0,Math.min(1,dt*5));
   const yaw=Math.atan2(player.x-root.position.x,player.z-root.position.z),delta=Math.atan2(Math.sin(yaw-root.rotation.y),Math.cos(yaw-root.rotation.y));if(!scripted&&(talking||Math.hypot(player.x-root.position.x,player.z-root.position.z)<2.2))root.rotation.y+=delta*Math.min(1,dt*6);
   if(arm)arm.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(-.26*gesture-.65*reach,0,.34*gesture)));if(elbow)elbow.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(-(.64+.10*Math.sin(phase*2))*gesture-.48*reach,0,0)));
  }};

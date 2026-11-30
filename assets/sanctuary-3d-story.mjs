@@ -1,4 +1,4 @@
-import {nameLists} from './wizard-story-names.mjs?v=0.355.133';
+import {nameLists} from './wizard-story-names.mjs?v=0.355.134';
 export const KEY='wizardry.story3d.session';
 export const QUEST={name:'Lost Contact',description:'Travel to Lokin Sanctuary and investigate what happened after communication was lost. Return to Dai-diara with what you discover.',xp:100,gold:150,health:2,mana:2};
 const elements=['fire','water','earth','wind','ice','lightning','nature','dark'],title=s=>s[0].toUpperCase()+s.slice(1);

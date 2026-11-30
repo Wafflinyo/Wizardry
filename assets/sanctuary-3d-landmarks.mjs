@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {mesh,box,cyl,group,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.133';
+import {mesh,box,cyl,group,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.134';
 function ring(p,r,t,color,y,glow=false){const m=mesh(p,new T.TorusGeometry(r,t,4,48),color,0,y,0,glow);m.rotation.x=-Math.PI/2;return m}
 function radial(p,r,a,y,w,h,d,color,glow=false){const m=box(p,w,h,d,color,Math.sin(a)*r,y,Math.cos(a)*r,glow);m.rotation.y=a;return m}
 function rune(p,x,y,z,a,c){const g=group(p,x,y,z);g.rotation.y=a;const b=box(g,.055,.018,.30,c,0,0,0,true);b.rotation.y=.45;const q=box(g,.055,.018,.30,c,0,0,0,true);q.rotation.y=-.45;box(g,.19,.019,.044,c,0,0,.11,true);}

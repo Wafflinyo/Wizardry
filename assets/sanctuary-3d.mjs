@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.143';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.143';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.144';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.144';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.143';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.144';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.143';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.143';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.144';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.144';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -112,8 +112,17 @@ try{
   const e=encounter;if(!e||e.sent)return;e.time+=dt;const t=Math.min(1,e.time/1.35),ease=t*t*(3-2*t);
   player.position.lerpVectors(e.from[0],e.goals[0],ease);e.rogue.actor.position.lerpVectors(e.from[1],e.goals[1],ease);
   player.rotation.y=Math.PI/2;e.rogue.actor.rotation.y=-Math.PI/2;play(t<1?'Walk':'Idle');e.rogue.play(t<1?'Walk':'Idle');e.rogue.mixer.update(dt);
-  camera.position.lerp(e.bc.position,Math.min(1,dt*5));camera.lookAt(e.center);const aspect=view.clientWidth/Math.max(1,view.clientHeight),half=Math.max(6.935,9.5/Math.max(.1,aspect));camera.top=half;camera.bottom=-half;camera.left=-half*aspect;camera.right=half*aspect;camera.updateProjectionMatrix();
-  if(e.time<1.75)return;e.sent=true;
+  // Use exactly the same projection as the combat canvas before handing over.
+  const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
+  const fit=Math.max(.001,Math.min(w/1000,h/(w<700?1080:890))),ox=(w-1000*fit)/2,oy=Math.max(0,Math.min(20,(h-730*fit)*.04));
+  const blend=t>=1?1:Math.min(1,dt*5);
+  camera.position.lerp(e.bc.position,blend);camera.lookAt(e.center);
+  camera.left=T.MathUtils.lerp(camera.left,-9.5-ox/fit*.019,blend);
+  camera.right=T.MathUtils.lerp(camera.right,-9.5+(w-ox)/fit*.019,blend);
+  camera.top=T.MathUtils.lerp(camera.top,6.935+oy/fit*.019,blend);
+  camera.bottom=T.MathUtils.lerp(camera.bottom,6.935-(h-oy)/fit*.019,blend);
+  camera.updateProjectionMatrix();
+  if(e.time<1.75)return;e.sent=true;hint.hidden=true;el('openSettings').hidden=true;
   // Capture the actual road at this encounter, without actors; the battle engine
   // projects the same eight slots and the same customized models over this view.
   const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio();

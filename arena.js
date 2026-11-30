@@ -515,7 +515,7 @@
     if(battle.fieldBattle){
       // The hand floats over the bottom of a fixed camera; it never resizes it.
       const fit=Math.max(.001,Math.min(vw/W,vh/(vw<700?1080:890)));
-      return {scale:fit,x:(vw-W*fit)/2,y:Math.max(0,Math.min(34,(vh-730*fit)*.10))};
+      return {scale:fit,x:(vw-W*fit)/2,y:Math.max(0,Math.min(20,(vh-730*fit)*.04))};
     }
     const fieldHeight=Math.max(1,vh-30),sceneHeight=battle.size>1?730:H;
     const worldWidth=W+(battle.mode==="online"?2*ONLINE_ARENA_MARGIN:0);
@@ -4994,8 +4994,8 @@
     ui.handTitle.textContent=(c?c.name:"Your wizard")+" · "+(c?.hand?.length||0)+"/5";
     ui.mana.textContent=(c?c.mana:0)+" / "+(c?.maxMana||MAX_MANA)+" MANA";
     const passGain=2+(c?.passedRound===state.round-1?(c.passStreak||0):0)+(c?.statuses.some(st=>st.kind==="flow_state"&&st.remaining>0)?1:0);
-    const discard=$("discardCard");if(discard){discard.hidden=!planning||!c;discard.disabled=!card||!!state.plans[c.id]||(!testing&&c.discardedRound===state.round);discard.textContent=testing?"Swap for Next Card":"Discard selected";}
-    const pass=$("passTurn");if(pass){pass.hidden=!planning||!c;pass.disabled=!planning||!c||!!state.plans[c.id];pass.textContent=testing?"Pass Turn":"Pass Turn · +"+passGain+" Mana";pass.title=testing?"Advance one round.":"Save your cards and regenerate "+passGain+" mana next turn (up to your build’s mana capacity).";}
+    const discard=$("discardCard");if(discard){discard.hidden=!planning||!c;discard.disabled=!card||!!state.plans[c.id]||(!testing&&c.discardedRound===state.round);discard.textContent=field?"Discard":testing?"Swap for Next Card":"Discard selected";}
+    const pass=$("passTurn");if(pass){pass.hidden=!planning||!c;pass.disabled=!planning||!c||!!state.plans[c.id];pass.textContent=field?"Skip Turn":testing?"Pass Turn":"Pass Turn · +"+passGain+" Mana";pass.title=testing?"Advance one round.":"Save your cards and regenerate "+passGain+" mana next turn (up to your build’s mana capacity).";}
     // Dress-up controls affect the selected wizard immediately on Canvas.
     const canDress=planning&&!!c&&(c.team===0||state.mode==="pvp");
     ui.hat.disabled=ui.robe.disabled=ui.robeColor.disabled=

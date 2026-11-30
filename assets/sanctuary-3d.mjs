@@ -1,13 +1,13 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.132';
-import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.132';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.132';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.132';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.132';
-import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.132';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.132';
-import {potion} from './sanctuary-3d-props.mjs?v=0.355.132';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.133';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.133';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.133';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.133';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.133';
+import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.133';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.133';
+import {potion} from './sanctuary-3d-props.mjs?v=0.355.133';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -23,7 +23,7 @@ try{
  const settings=el('settings'),runOption=el('alwaysRun');runOption.checked=alwaysRun;
  el('openSettings').onclick=()=>{if(!intro||!cinematic)settings.showModal()};el('closeSettings').onclick=()=>settings.close();
  runOption.onchange=()=>{alwaysRun=runOption.checked;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};
- const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.132');addBattleAnimations(T,asset.animations);
+ const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.133');addBattleAnimations(T,asset.animations);
  const dai=createDaiDiara(asset);scene.add(dai.root);let daiTalking=false,daiLine=0;
  function placeDai(){
   dai.root.visible=story?(story.phase==='intro'?inside==='libraryBasement':inside==='library'):inside==='libraryBasement';daiTalking=false;
@@ -42,7 +42,8 @@ try{
  const dose=potion(scene,1.31,1.13,-3.35,0xc64c50);dose.visible=inside==='libraryBasement';dose.scale.setScalar(.8);
  if(intro){player.position.set(-2.65,.85,-.27);player.rotation.set(-Math.PI/2,0,0);shadow.visible=false;if(playerCfg.staffNode)playerCfg.staffNode.visible=false;dai.root.position.set(.48,0,1.17);el('controls').style.visibility='hidden';el('blink').style.opacity='1';dai.root.rotation.y=Math.PI;}
  function sendStory(type){return new Promise((resolve,reject)=>{const request=crypto.randomUUID();const timeout=setTimeout(()=>{window.removeEventListener('message',receive);reject(Error('Save connection timed out.'))},12000);function receive(e){if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='wizardry-story-ack'||e.data.request!==request)return;clearTimeout(timeout);window.removeEventListener('message',receive);e.data.ok?resolve():reject(Error(e.data.error||'Save failed.'))}window.addEventListener('message',receive);parent.postMessage({type,frame:story.frame,state:story,request},location.origin)})}
- const uiStory=story?storyUI(story,{save:()=>sendStory('wizardry-story-save'),accept:()=>sendStory('wizardry-story-quest'),travel:()=>parent.postMessage({type:'wizardry-story-travel',frame:story.frame},location.origin),depart:()=>{cinematic='depart';departIndex=0;cinTime=0;daiTalking=false;player.rotation.set(0,Math.PI,0);spawn(zone.wakeSpawn);shadow.visible=true;if(playerCfg.staffNode)playerCfg.staffNode.visible=true;resize()},close:()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''}}):null;
+ let giftTime=0;const giftProps=new T.Group();giftProps.visible=false;if(dai.hand){dai.hand.add(giftProps);potion(giftProps,-.05,-.045,.08,0xc64c50).scale.setScalar(.38);potion(giftProps,.075,-.045,.08,0x548fc5).scale.setScalar(.38);}
+ const uiStory=story?storyUI(story,{gift:()=>{giftTime=1.45;giftProps.visible=true},save:()=>sendStory('wizardry-story-save'),accept:()=>sendStory('wizardry-story-quest'),travel:()=>parent.postMessage({type:'wizardry-story-travel',frame:story.frame},location.origin),depart:()=>{cinematic='depart';departIndex=0;cinTime=0;daiTalking=false;player.rotation.set(0,Math.PI,0);spawn(zone.wakeSpawn);shadow.visible=true;if(playerCfg.staffNode)playerCfg.staffNode.visible=true;resize()},close:()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''}}):null;
  if(story){el('storyBack').hidden=false;el('normalBack').hidden=true;el('storyBack').onclick=()=>{if(story.phase==='intro'&&!confirm('Leave character creation?'))return;parent.postMessage({type:'wizardry-story-exit',frame:story.frame},location.origin)}}
  function faceToward(target){dai.root.rotation.y=Math.atan2(target[0]-dai.root.position.x,target[1]-dai.root.position.z)}
  function walkDai(target,dt){const dx=target[0]-dai.root.position.x,dz=target[1]-dai.root.position.z,d=Math.hypot(dx,dz);if(d<.035)return true;faceToward(target);const step=Math.min(d,dt*1.20);dai.root.position.x+=dx/d*step;dai.root.position.z+=dz/d*step;return false}
@@ -93,7 +94,7 @@ try{
   const run=alwaysRun||keys.has('shift'),speed=run?2.85:1.02;
   let traveled=0;
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
-  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible)dai.update(dt,player.position,daiTalking);zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
+  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
   near=null;let best=Infinity;if(!transitioning&&!cinematic)for(const q of zone.points){const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
   interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.id==='dai'?'Talk':'Interact'):'Interact';hint.textContent=cinematic==='wake'?'Regaining consciousness…':near?near.label:inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
  });el('loading').hidden=true;

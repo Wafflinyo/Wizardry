@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.132';
-import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.132';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.133';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.133';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 export function randomWizardLook(){
  return {
@@ -21,7 +21,7 @@ export function randomWizardLook(){
  };
 }
 export async function createBattleRenderer(){
- const asset=await new GLTFLoader().loadAsync(new URL('./wizard-base-v1.gltf?v=0.355.132',import.meta.url).href);
+ const asset=await new GLTFLoader().loadAsync(new URL('./wizard-base-v1.gltf?v=0.355.133',import.meta.url).href);
  addBattleAnimations(T,asset.animations);
  const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
  renderer.setClearColor(0x000000,0);renderer.setPixelRatio(1);renderer.setSize(224,224,false);

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.132';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.133';
 // A fixed portrait-matched character, independent of randomized player looks.
 export const DAI_DIALOGUE=[
  'Welcome to Lupen Sanctuary. I am Dai-diara, the leader of this refuge.',

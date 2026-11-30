@@ -1,10 +1,10 @@
-import {nameLists} from './wizard-story-names.mjs?v=0.355.132';
+import {nameLists} from './wizard-story-names.mjs?v=0.355.133';
 export const KEY='wizardry.story3d.session';
 export const QUEST={name:'Lost Contact',description:'Travel to Lokin Sanctuary and investigate what happened after communication was lost. Return to Dai-diara with what you discover.',xp:100,gold:150,health:2,mana:2};
 const elements=['fire','water','earth','wind','ice','lightning','nature','dark'],title=s=>s[0].toUpperCase()+s.slice(1);
 export function readStory(){try{return JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{return null}}
 export function writeStory(s){sessionStorage.setItem(KEY,JSON.stringify(s))}
-export function storyUI(state,{save,accept,travel,depart,close}){
+export function storyUI(state,{save,accept,travel,depart,close,gift}){
  const d=document.getElementById('storyDialog'),words=document.getElementById('storyWords'),opts=document.getElementById('storyChoices'),heading=document.getElementById('storyHeading'),Q=window.WizardryMasteryQuiz;
  let stage='',parts=['','',''],mode='',count=0,selected=[],answers=[],ties=[],quiz=[],busy=false;
  function say(s){heading.textContent='Dai-diara';words.textContent=s;opts.replaceChildren();if(!d.open)d.showModal()}
@@ -24,7 +24,7 @@ export function storyUI(state,{save,accept,travel,depart,close}){
  else if(s==='yes'||s==='maybe'){say(s==='yes'?'That’s great to hear! Once you’re all healed up head upstairs to the library and I’ll give you your first quest.':'Well once you heal up head on up and let me know if you’re willing to help.');button('Continue',()=>{d.close();depart()})}
  else if(s==='upstairs'){if(state.quest==='accepted'){say('Be careful on your way to Lokin, '+state.name+'. Return to me with what you discover.');button('Close',()=>d.close());button('Open travel map',travel)}else if(!state.help){say('Are you willing to help us, '+state.name+'?');button('Yes',()=>decide(true,true));button('I’ll think about it',()=>d.close())}else render('questLine')}
  else if(s==='questLine'){say('Our other Sanctuary in Lokin has gone silent. I fear the corrupt have gotten to them. I need you to head to Lokin and investigate what happened. You’ll be rewarded of course.');next('View quest','quest')}
- else if(s==='quest'){say(QUEST.description);heading.textContent=QUEST.name;const r=document.createElement('div');r.className='story-rewards';r.textContent=QUEST.xp+' XP · '+QUEST.gold+' Gold · '+QUEST.health+' × Minor Health Potion · '+QUEST.mana+' × Minor Mana Potion';opts.append(r);button('Accept quest',async()=>{if(busy)return;busy=true;try{await accept();state.quest='accepted';writeStory(state);say('Lost Contact accepted.');button('Continue',()=>d.close())}catch(e){say(e.message);next('Try again','quest')}finally{busy=false}});button('Decline',()=>{state.quest='declined';writeStory(state);d.close()})}
+ else if(s==='quest'){say(QUEST.description);heading.textContent=QUEST.name;const r=document.createElement('div');r.className='story-rewards';r.textContent=QUEST.xp+' XP · '+QUEST.gold+' Gold · '+QUEST.health+' × Minor Health Potion · '+QUEST.mana+' × Minor Mana Potion';opts.append(r);button('Accept quest',async()=>{if(busy)return;busy=true;try{await accept();state.quest='accepted';writeStory(state);say('Here you may need these for your journey');const supplies=document.createElement('div');supplies.className='story-rewards';supplies.textContent='Received: 3 × Minor Health Potion · 3 × Minor Mana Potion';opts.append(supplies);gift?.();button('Continue',()=>d.close())}catch(e){say(e.message);next('Try again','quest')}finally{busy=false}});button('Decline',()=>{state.quest='declined';writeStory(state);d.close()})}
  }
  d.addEventListener('cancel',e=>{if(state.phase==='intro'||['yes','maybe'].includes(stage))e.preventDefault()});d.addEventListener('close',close);
  return {start:()=>render('wake1'),upstairs:()=>render('upstairs'),get open(){return d.open}};

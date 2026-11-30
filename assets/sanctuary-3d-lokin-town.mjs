@@ -2,7 +2,7 @@ import * as T from 'three';
 import {mesh,box,cyl,group,rock,lantern,roof,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {deadTree,forestGrass} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
-import {fieldProp,sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.355.174';
+import {fieldProp,sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.355.192';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
@@ -63,7 +63,7 @@ function ruin(p,x,z,w,d,h,yaw,seed,cathedral=false,style='cottage'){
  if(cathedral){for(const s of [-1,1]){box(g,2.8,8,3.1,0x6d7073,s*w*.39,4,-d*.25);cyl(g,0,2.1,4.3,0x343943,s*w*.39,10.15,-d*.25,5)}mesh(g,new T.TorusGeometry(1.03,.16,5,18),0x969081,0,h*.76,front+.14);mesh(g,new T.CircleGeometry(.86,12),0x222837,0,h*.76,front+.16)}
  return g;
 }
-export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test'){
+export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test',preview=false){
  const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],rogues=[],loot=[],lamps=[],points=[{id:'townReturn',label:'Return to the road',x:0,z:-38,r:1.6,door:true},{id:'cathedral',label:'Lokin Chapel',x:CHAPEL_DOOR.x,z:CHAPEL_DOOR.z,r:1.8}],uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
  const anchors=[[-7,-24],[9,-12],[-8,5],[11,21]],shadowAnchors=[[-8,-9],[10,2],[-8,25],[6,-31]];
  const land=new T.PlaneGeometry(150,170,100,110);land.rotateX(-Math.PI/2);const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const c=forestGrass(pos.getX(i)-45,pos.getZ(i),1);colors.push(c.r,c.g,c.b)}land.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(land,earthMaterial(land)));
@@ -88,8 +88,8 @@ export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test'){
  batchStatic(scenery);
  for(const [x,z] of [[6,-35],[-6,-25],[6,-14],[-6,-6],[-8,2],[11,11],[-6,24],[6,24],[-7,36],[7,36]]){if(roadAt(x,z,.9)||!clearPlace(x,z))continue;const g=fieldProp(root,x,z),l=lantern(g,x,z);lamps.push(l);const glow=l.children.find(n=>n.isMesh&&n.material?.blending===T.AdditiveBlending);if(glow){glow.position.y=.14;glow.renderOrder=2;glow.material.depthWrite=false}colliders.push({x,z,w:.43,d:.43})}
  const bases=new Set();asset.scene.traverse(n=>{if(n.isMesh)bases.add(n.geometry)});
- const readCooldown=id=>{try{return Number(localStorage.getItem(storageKey+'.'+id))||0}catch{return 0}};
- const setCooldown=(id,ms)=>{try{localStorage.setItem(storageKey+'.'+id,String(Date.now()+ms))}catch{}};
+ const readCooldown=id=>{if(preview)return 0;try{return Number(localStorage.getItem(storageKey+'.'+id))||0}catch{return 0}};
+ const setCooldown=(id,ms)=>{if(preview)return;try{localStorage.setItem(storageKey+'.'+id,String(Date.now()+ms))}catch{}};
  const clear=(x,z)=>townWalkable(x,z)&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.4&&Math.abs(z-c.z)<c.d+.4);
  const lineClear=(a,b)=>!colliders.some(c=>{for(let i=1;i<12;i++){const t=i/12;if(Math.abs(a.x+(b.x-a.x)*t-c.x)<c.w&&Math.abs(a.z+(b.z-a.z)*t-c.z)<c.d)return true}return false});
  function spawnCorrupt(i,anchor){

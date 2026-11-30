@@ -13,7 +13,13 @@ const specs=[
 const trails=specs.filter(s=>s.points).map(s=>{const curve=new T.CatmullRomCurve3(s.points.map(([x,z])=>new T.Vector3(x,0,z)),false,'centripetal');return {...s,samples:curve.getSpacedPoints(Math.ceil(curve.getLength()*4))}});
 export function branchDistance(x,z){let best=Infinity;for(const t of trails)for(const p of t.samples)best=Math.min(best,(p.x-x)**2+(p.z-z)**2);return Math.sqrt(best)}
 export const trailClearance=(x,z)=>branchDistance(x,z)<2.9;
-export function forestGrass(x,z){return grassColor(x,z+FOREST_OFFSET).lerp(new T.Color(0x37393b).lerp(new T.Color(0x292e32),.5+.45*Math.sin(x*.61+z*.43)),corruption(x)*.93)}
+export function forestGrass(x,z,decay=corruption(x)){return grassColor(x,z+FOREST_OFFSET).lerp(new T.Color(0x37393b).lerp(new T.Color(0x292e32),.5+.45*Math.sin(x*.61+z*.43)),decay*.93)}
+// Shared earth palette and shoulder blend for both sections of the Lokin road.
+export function forestDirtColor(x,z,d,decay,ground,coverage=1){
+ const edge=smooth(-.75,.10,d),alpha=coverage*(1-smooth(-.23,.45,d));
+ const c=new T.Color(0x806347).lerp(new T.Color(0x433b38),decay).lerp(new T.Color(0xa58c65).lerp(new T.Color(0x68635a),decay),edge*.70);
+ c.multiplyScalar(.96+.045*Math.sin(x*5.2+z*2.3)+.035*Math.cos(z*3.1-x*1.6));return c.lerp(ground,1-alpha);
+}
 // One signed-distance road surface: a smooth union rounds the shoulders at
 // all junctions, so there are no overlapping rectangles or exposed end caps.
 const softMin=(a,b,k)=>Math.min(a,b)-Math.max(0,k-Math.abs(a-b))**2/(4*k);
@@ -23,8 +29,8 @@ export function addUnifiedForestRoad(root){
  for(let z=-21;z<=72;z+=.5)reserve(roadCenter(z+FOREST_OFFSET),z,roadWidth(z+FOREST_OFFSET)+.85);
  for(const t of trails)for(const v of t.samples)reserve(v.x,v.z,2.85);
  const dist=(x,z)=>{const wz=z+FOREST_OFFSET,main=Math.abs(x-roadCenter(wz))-roadWidth(wz),branch=branchDistance(x,z)-(1.95+.08*Math.sin(x*.81+z*.51));return softMin(main,branch,1.25)};
- function vertex(ix,iz){const k=ix+','+iz;if(cache.has(k))return cache.get(k);const x=ix*step,z=iz*step,wz=z+FOREST_OFFSET,d=dist(x,z),decay=corruption(x),edge=smooth(-.75,.10,d),alpha=smooth(12,17,wz)*(1-smooth(-.23,.45,d));
-  const c=new T.Color(0x806347).lerp(new T.Color(0x433b38),decay).lerp(new T.Color(0xa58c65).lerp(new T.Color(0x68635a),decay),edge*.70);c.multiplyScalar(.96+.045*Math.sin(x*5.2+z*2.3)+.035*Math.cos(z*3.1-x*1.6));c.lerp(forestGrass(x,z),1-alpha);
+ function vertex(ix,iz){const k=ix+','+iz;if(cache.has(k))return cache.get(k);const x=ix*step,z=iz*step,wz=z+FOREST_OFFSET,d=dist(x,z),decay=corruption(x);
+  const c=forestDirtColor(x,z,d,decay,forestGrass(x,z),smooth(12,17,wz));
   const i=vertices.length/3;vertices.push(x,.059,z);colors.push(c.r,c.g,c.b);cache.set(k,i);return i;
  }
  for(const k of cells){const [x,z]=k.split(',').map(Number);if(dist((x+.5)*step,(z+.5)*step)>.64)continue;const a=vertex(x,z),b=vertex(x,z+1),c=vertex(x+1,z+1),d=vertex(x+1,z);indices.push(a,b,c,a,c,d)}

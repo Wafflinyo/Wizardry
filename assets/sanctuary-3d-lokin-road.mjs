@@ -1,6 +1,6 @@
 import * as T from 'three';
-import {group,rock,tree,lantern,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {deadTree} from './sanctuary-3d-routes.mjs?v=0.355.167';
+import {mesh,group,rock,tree,lantern,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
+import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.169';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.159';
@@ -19,21 +19,36 @@ const softMin=(a,b,k)=>Math.min(a,b)-Math.max(0,k-Math.abs(a-b))**2/(4*k);
 export function lokinRoadDistance(x,z){
  const a=pathDistance(x,z,stem)-(2.15+.10*Math.sin(z*.27));
  const b=pathDistance(x,z,cross)-(2.75+.12*Math.sin(x*.24));
- return softMin(a,b,1.55);
+ return softMin(a,b,1.55)+.045*Math.sin(x*3.7+z*2.6)+.035*Math.cos(x*5.3-z*3.8);
 }
 export function lokinWalkable(x,z){return Math.abs(x)<=28.5&&z>=-27&&z<=30}
-function grassColor(x,z){const n=.5+.25*Math.sin(x*.31+z*.67)+.22*Math.cos(x*.71-z*.21);return new T.Color(0x282b2f).lerp(new T.Color(0x46413d),clamp(n,0,1))}
-function roadColor(x,z,d){const c=new T.Color(0x433a36).lerp(new T.Color(0x766a58),smooth(-.8,.15,d)*.75);c.multiplyScalar(.96+.04*Math.sin(x*5.2+z*2.3)+.035*Math.cos(z*3.1-x*1.6));return c.lerp(grassColor(x,z),smooth(-.19,.52,d))}
+// Rotate the previous westbound route's world coordinates into this northbound
+// map so the palette and mottling continue across the shared entrance.
+const worldX=z=>-30.05+(z-29.3),worldZ=x=>3.85-(x-2.6);
+function grassColor(x,z){return forestGrass(worldX(z),worldZ(x),1)}
+function roadColor(x,z,d){return forestDirtColor(worldX(z),worldZ(x),d,1,grassColor(x,z))}
+const hash=(x,z,n=0)=>{const v=Math.sin(x*127.1+z*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 function addRoad(root){
- const step=.30,verts=[],colors=[],indices=[],cache=new Map();
- function vertex(ix,iz){const key=ix+','+iz;if(cache.has(key))return cache.get(key);const x=ix*step,z=iz*step,d=lokinRoadDistance(x,z),c=roadColor(x,z,d),i=verts.length/3;verts.push(x,.055,z);colors.push(c.r,c.g,c.b);cache.set(key,i);return i}
+ const step=.25,verts=[],colors=[],indices=[],cache=new Map();
+ function vertex(ix,iz){const key=ix+','+iz;if(cache.has(key))return cache.get(key);const x=ix*step,z=iz*step,d=lokinRoadDistance(x,z),c=roadColor(x,z,d),i=verts.length/3;verts.push(x,.059,z);colors.push(c.r,c.g,c.b);cache.set(key,i);return i}
  // One triangulated surface, not overlapping road rectangles at the T.
- for(let iz=-112;iz<151;iz++)for(let ix=-183;ix<183;ix++){
-  if(lokinRoadDistance((ix+.5)*step,(iz+.5)*step)>.72)continue;
+ for(let iz=-112;iz<184;iz++)for(let ix=-222;ix<222;ix++){
+  if(lokinRoadDistance((ix+.5)*step,(iz+.5)*step)>.64)continue;
   const a=vertex(ix,iz),b=vertex(ix,iz+1),c=vertex(ix+1,iz+1),d=vertex(ix+1,iz);indices.push(a,b,c,a,c,d);
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
  root.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})));
+ // The original route has real low-poly dirt pebbles. Add the same details
+ // on the continuous road surface without creating collectible nodes.
+ const pebbles=group(root);
+ for(let iz=-111;iz<183;iz++)for(let ix=-222;ix<222;ix++){
+  if(hash(ix,iz,1)>.019)continue;
+  const x=(ix+hash(ix,iz,2))*step,z=(iz+hash(ix,iz,3))*step,d=lokinRoadDistance(x,z);
+  if(d>-.15||d<-2.6)continue;
+  const r=.035+.065*hash(ix,iz,4),m=mesh(pebbles,new T.DodecahedronGeometry(r,0),[0x9b8c72,0x716d60,0xb1a084,0x826b4d][Math.floor(hash(ix,iz,5)*4)],x,.086,z);
+  m.scale.set(1.4,.38,.9);m.rotation.y=hash(ix,iz,6)*6.28;
+ }
+ batchStatic(pebbles);
 }
 export function buildLokinRoad(asset,storageKey='wizardry.lokinroad.test'){
  const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],points=[{id:'lokinReturn',label:'Return to the Withered Woods',x:LOKIN_RETURN[0],z:LOKIN_RETURN[1],r:1.55,door:true}];
@@ -47,10 +62,16 @@ export function buildLokinRoad(asset,storageKey='wizardry.lokinroad.test'){
  ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));addRoad(root);
  // Sparse dead grass and scattered rocks, leaving the road shoulders clear.
  const blades=[],bladeColors=[];
- for(let i=0;i<7600;i++){const x=-54+rand()*108,z=-45+rand()*98;if(lokinRoadDistance(x,z)<.40)continue;
-  const c=new T.Color(i%3===0?0x62574b:0x474842),a=rand()*Math.PI*2,h=.09+rand()*.17,w=.035+rand()*.035,dx=Math.cos(a),dz=Math.sin(a);
-  blades.push(x-dz*w,.012,z+dx*w,x+dz*w,.012,z-dx*w,x+dx*h*.5,h,z+dz*h*.5);for(let j=0;j<3;j++)bladeColors.push(c.r,c.g,c.b);
+ // Separate decoration RNG so the approved tree and patrol placements stay put.
+ let grassSeed=39071;const gr=()=>{grassSeed=(Math.imul(grassSeed,1664525)+1013904223)>>>0;return grassSeed/4294967296};
+ for(let i=0;i<15500;i++){const x=-54+gr()*108,z=-45+gr()*98;if(lokinRoadDistance(x,z)<.10||gr()<.70)continue;
+  const n=3+Math.floor(gr()*4),c=new T.Color([0x4b7750,0x628953,0x375f4b,0x74985c,0x517e60][Math.floor(gr()*5)]).lerp(new T.Color(0x62574b),.9);
+  for(let j=0;j<n;j++){const a=gr()*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a),h=.10+gr()*.26,w=.035+gr()*.035,bx=x+(gr()-.5)*.20,bz=z+(gr()-.5)*.20;
+   blades.push(bx-dz*w,.014,bz+dx*w,bx+dz*w,.014,bz-dx*w,bx+dx*h*.30,h,bz+dz*h*.30);for(let k=0;k<3;k++)bladeColors.push(c.r,c.g,c.b);
+  }
  }
+ // Consume the former grass sequence to preserve existing tree/rock RNG.
+ for(let i=0;i<7600;i++){const x=-54+rand()*108,z=-45+rand()*98;const a=pathDistance(x,z,stem)-(2.15+.10*Math.sin(z*.27)),b=pathDistance(x,z,cross)-(2.75+.12*Math.sin(x*.24));if(softMin(a,b,1.55)<.40)continue;rand();rand();rand()}
  const grass=new T.BufferGeometry();grass.setAttribute('position',new T.Float32BufferAttribute(blades,3));grass.setAttribute('color',new T.Float32BufferAttribute(bladeColors,3));grass.computeVertexNormals();root.add(new T.Mesh(grass,fieldGrassMaterial(uniforms)));
  // Open dead woodland with scattered trees, not a road-shaped movement corridor.
  const trunks=[];
@@ -66,7 +87,10 @@ export function buildLokinRoad(asset,storageKey='wizardry.lokinroad.test'){
  for(const [x,z] of [[5.9,24],[-1,15],[4.65,5],[-3.3,-5],[1.1,-14],[-13,-24.8],[12,-17.7],[-24,-17],[24,-24.2]]){
   if(lokinRoadDistance(x,z)<.35)continue;const l=lantern(fieldProp(root,x,z),x,z),flicker=l.userData.flicker;lamps.push(l);
   const flame=l.children.find(n=>n.isGroup&&n.position.y===2.23),glow=l.children.find(n=>n.isMesh&&n.material?.blending===T.AdditiveBlending);
-  l.userData.flicker=t=>{flicker(t);const f=.48+.25*Math.sin(t*1.6+x)*Math.sin(t*2.7+z);if(flame)flame.scale.multiplyScalar(f);if(glow)glow.material.opacity*=f};
+  // Opaque road is at .059 with depth bias. Put the ground light physically
+  // above it and render as a transparent decal, still respecting actor/prop depth.
+  if(glow){glow.position.y=.135;glow.scale.set(1.50,1.50,1);glow.renderOrder=2;glow.material.depthTest=true;glow.material.depthWrite=false;glow.material.polygonOffset=true;glow.material.polygonOffsetFactor=-2;glow.material.polygonOffsetUnits=-4;}
+  l.userData.flicker=t=>{flicker(t);const f=.65+.22*Math.sin(t*1.6+x)*Math.sin(t*2.7+z);if(flame)flame.scale.multiplyScalar(f);if(glow)glow.material.opacity*=f};
   colliders.push({x,z,w:.43,d:.43});
  }
 

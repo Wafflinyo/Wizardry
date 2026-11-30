@@ -9,11 +9,11 @@ import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.167';
-import {buildLokinRoad,LOKIN_RETURN} from './sanctuary-3d-lokin-road.mjs?v=0.355.168';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.169';
+import {buildLokinRoad,LOKIN_RETURN} from './sanctuary-3d-lokin-road.mjs?v=0.355.169';
 const isWild=id=>id==='forest'||id==='lokinRoad';
 import {createFieldRing,ringFade} from './sanctuary-3d-field.mjs?v=0.355.159';
-import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.167';
+import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.169';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);

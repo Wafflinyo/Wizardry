@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {mesh,box,cyl,group,rock,tree,lantern,house,board,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.126';
+import {mesh,box,cyl,group,rock,tree,lantern,house,board,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.127';
 export function buildOutdoor(){
  const root=new T.Group(),colliders=[],points=[];
  // Faceted ground with smoothly varying color rather than floating flat patches.
@@ -8,22 +8,29 @@ export function buildOutdoor(){
  land.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));
  let seed=71;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const paving=group(root),curves=[];
- function stone(x,z,sx,sz){
-  const n=5+Math.floor(rand()*3),shape=new T.Shape();for(let i=0;i<n;i++){const a=i*2*Math.PI/n,r=.85+rand()*.18;const px=Math.cos(a)*sx*r,pz=Math.sin(a)*sz*r;i?shape.lineTo(px,pz):shape.moveTo(px,pz)}shape.closePath();
-  const geom=new T.ExtrudeGeometry(shape,{depth:.055,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.025,bevelThickness:.016});geom.rotateX(-Math.PI/2);const m=mesh(paving,geom,[0x96988d,0x838c87,0xa9a69a,0x767f79,0xb0aa9b,0x8f9388][Math.floor(rand()*6)],x,.016,z);m.rotation.y=rand()*.38-.19;
- }
- const occupied=new Set();function placeStone(x,z,sx,sz){const k=Math.round(x/.30)+','+Math.round(z/.30);if(occupied.has(k))return;occupied.add(k);stone(x,z,sx,sz)}
- function path(pts,w){
-  const curve=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(v[0],0,v[1])));curves.push({curve,w});const count=Math.ceil(curve.getLength()/.47);
-  for(let i=0;i<=count;i++){const q=curve.getPointAt(i/count),t=curve.getTangentAt(i/count),nx=-t.z,nz=t.x;for(let col=-1;col<=1;col++){const offset=col*w*.30+(rand()-.5)*.15;placeStone(q.x+nx*offset+(rand()-.5)*.10,q.z+nz*offset+(rand()-.5)*.10,.27+rand()*.09,.24+rand()*.08)}}
- }
- // Curving branches, individually bevelled paving stones, grass in the joints.
+ function path(pts,w){const curve=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(v[0],0,v[1])));curves.push({curve,w})}
  path([[0,12],[-.4,7],[.2,4],[0,1]],2.1);path([[0,1],[-3.6,1.4],[-6.2,.0],[-9,-1.15]],1.8);
  path([[0,1],[1.1,-2.6],[3,-5.1]],1.8);path([[0,1],[4.1,.9],[8,-.6],[12,-1.7]],1.75);
  path([[0,1],[3.1,3.4],[6,5.5],[8.5,7.2]],1.9);path([[0,1],[-1.8,.1],[-2.6,-1.6]],1.5);
- for(let row=-5;row<=5;row++)for(let col=-5;col<=5;col++){const x=col*.49+(row%2)*.20,z=1+row*.46;if(Math.hypot(x,z-1)<2.65)placeStone(x,z,.29,.26)}
+ const pathSamples=curves.flatMap(({curve,w})=>curve.getSpacedPoints(Math.ceil(curve.getLength()*5)).map(q=>[q.x,q.z,w]));
+ // Shared staggered lattice: each irregular slab stays inside its own
+ // cell, including the bevel. Junctions cannot generate duplicate faces.
+ const radius=.30,spacingX=Math.sqrt(3)*radius,spacingZ=1.5*radius;
+ const stoneColors=[0x96988d,0x838c87,0xa9a69a,0x767f79,0xb0aa9b,0x8f9388];
+ for(let row=-30;row<=30;row++)for(let col=-34;col<=34;col++){
+  const cx=(col+(Math.abs(row)%2)*.5)*spacingX,cz=row*spacingZ;
+  const edge=.07*Math.sin(cx*5.9+cz*3.8);
+  if(Math.hypot(cx-8.5,cz-7.2)<4.65||Math.hypot(cx-12,cz+4)<2.35)continue;
+  if(Math.hypot(cx,cz-1)>2.65+edge&&!pathSamples.some(([px,pz,w])=>Math.hypot(px-cx,pz-cz)<w*.5+edge))continue;
+  const shape=new T.Shape(),height=.046+rand()*.012;
+  for(let i=0;i<6;i++){
+   const a=Math.PI/6+i*Math.PI/3+(rand()-.5)*.06,r=radius*(.77+rand()*.12);
+   const x=Math.cos(a)*r,z=Math.sin(a)*r;i?shape.lineTo(x,z):shape.moveTo(x,z);
+  }shape.closePath();
+  const geom=new T.ExtrudeGeometry(shape,{depth:height,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:.009,bevelThickness:.012});geom.rotateX(-Math.PI/2);
+  mesh(paving,geom,stoneColors[Math.floor(rand()*stoneColors.length)],cx,.019,cz);
+ }
  batchStatic(paving);
- const pathSamples=curves.flatMap(({curve,w})=>curve.getSpacedPoints(Math.ceil(curve.getLength()*3)).map(q=>[q.x,q.z,w]));
  const excluded=(x,z)=>Math.hypot(x,z-1)<2.9||Math.hypot(x-8.5,z-7.2)<4.75||Math.hypot(x-12,z+4)<2.6||Math.abs(x+9)<3&&Math.abs(z+4.5)<3||Math.abs(x-3)<4.3&&Math.abs(z+9)<3.4||pathSamples.some(([px,pz,w])=>Math.hypot(px-x,pz-z)<w*.62);
  // Batched low-poly grass tufts: blades of different lengths and shades,
  // plus small violet/cream blossoms. No per-blade draw calls.
@@ -45,7 +52,7 @@ export function buildOutdoor(){
  for(let i=0;i<12;i++){if(i===0||i===6)continue;const a=i*Math.PI/6,m=box(arena,.92,.3,.42,0x9ba09a,Math.sin(a)*4.25,.25,Math.cos(a)*4.25);m.rotation.y=a}
  for(const x of [-3.3,3.3]){box(arena,.14,2.55,.14,0x5c4435,x,1.28,-2.4);box(arena,.76,1.2,.08,0x4c698b,x,1.86,-2.4);lantern(arena,x,2.3)}
  points.push({id:'battle',label:'Battle Grounds',x:8.5,z:7.2,r:3.6});
- for(const [x,z] of [[-7,1.1],[-2,4],[3,4],[5,-4],[10,0],[-1.4,10],[-10.7,-1.1],[4.5,-5.1]]){lantern(root,x,z);colliders.push({x,z,w:.27,d:.27})}
+ for(const [x,z] of [[-7,1.1],[-2,4],[3,4],[10,0],[-1.4,10],[-10.7,-1.1],[4.5,-5.1]]){lantern(root,x,z);colliders.push({x,z,w:.27,d:.27})}
  for(let i=0;i<28;i++){const a=i*Math.PI*2/28,x=Math.cos(a)*17.4,z=Math.sin(a)*13.4;tree(root,x,z,.8+rand()*.65);colliders.push({x,z,w:.65,d:.65});if(i%3===0)rock(root,x*.91,z*.91,.6)}
  for(const [x,z] of [[-14,-6],[-13,5],[-9,9],[-5,10],[14,8],[15,-7],[-6,-10],[8,-12]]){tree(root,x,z,.8+rand()*.4);colliders.push({x,z,w:.75,d:.75});rock(root,x+1.1,z+.4,.4)}
  for(let i=0;i<18;i++){const a=i*Math.PI*2/18;rock(root,Math.cos(a)*18.3,Math.sin(a)*14.4,1.1+rand()*.65)}

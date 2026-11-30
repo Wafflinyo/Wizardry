@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.126';
-import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.126';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.126';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.126';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.126';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.127';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.127';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.127';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.127';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.127';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -17,7 +17,7 @@ try{
  const settings=el('settings'),runOption=el('alwaysRun');runOption.checked=alwaysRun;
  el('openSettings').onclick=()=>settings.showModal();el('closeSettings').onclick=()=>settings.close();
  runOption.onchange=()=>{alwaysRun=runOption.checked;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};
- const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.126');addBattleAnimations(T,asset.animations);
+ const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.127');addBattleAnimations(T,asset.animations);
  const player=new T.Group();player.add(asset.scene);scene.add(player);
  const fields={};for(const [k,v] of Object.entries(randomWizardLook()))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};configureWizardModel(T,asset,k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();
  const mixer=new T.AnimationMixer(asset.scene);let action=null,clipName=null;
@@ -48,10 +48,10 @@ try{
   const moving=!transitioning&&!el('info').open&&!settings.open&&vec.length()>.1;
   // Match translation to the authored in-place strides (walk 1.08s,
   // run .72s). Scale gait playback with actual movement, not input alone.
-  const run=alwaysRun||keys.has('shift'),speed=run?1.85:1.02;
+  const run=alwaysRun||keys.has('shift'),speed=run?2.85:1.02;
   let traveled=0;
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
-  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(1.15,traveled/Math.max(.0001,dt*speed))):1);mixer.update(dt);zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
+  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
   near=null;let best=Infinity;if(!transitioning)for(const q of zone.points){const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
   interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':'Enter'):'Interact'):'Interact';hint.textContent=near?near.label:inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
  });el('loading').hidden=true;

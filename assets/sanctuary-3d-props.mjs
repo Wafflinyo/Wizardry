@@ -64,6 +64,42 @@ export function house(p,x,z,w,d,h,wall,roofColor,library=false){
  box(g,1.65,.17,.58,0x858d80,0,.09,front+.35);box(g,1.85,.09,.84,0x707b72,0,.045,front+.46);
  if(!library){box(g,.72,1.6,.72,0x73635b,w*.28,h+.95,-.5);box(g,.88,.15,.88,0x9c8876,w*.28,h+1.76,-.5);const sign=group(g,w*.34,2.72,front+.4);box(sign,.08,.08,.8,0x634637,0,.35,.22);box(sign,.8,.64,.1,0x69463c,0,0,.55);mesh(sign,new T.OctahedronGeometry(.19),0xa7d3ba,0,0,.64,true);}
  else{const upper=group(g,0,h+.40,front+.04);archedPane(upper,1.05,1.15,0x75b7d1,0,.02,.08,true);arch(upper,1.05,1.15,0xd1b88d,0,.02,.16,.08,.11);mesh(upper,new T.OctahedronGeometry(.21),0xa2dce6,0,.48,.25,true);for(const s of [-1,1]){const tower=group(g,s*w*.48,0,-d*.32);cyl(tower,.58,.7,h+1.0,0x9ba89b,0,(h+1)/2,0,8);cyl(tower,0,.79,1.75,roofColor,0,h+1.85,0,8);mesh(tower,new T.OctahedronGeometry(.16),0xe6c477,0,h+2.8,0,true)}}
+ // Distinct wall treatments on every elevation, not just the facade.
+ function beam(p,x0,y0,x1,y1,z,width,color){const m=box(p,Math.hypot(x1-x0,y1-y0),width,.12,color,(x0+x1)/2,(y0+y1)/2,z);m.rotation.z=Math.atan2(y1-y0,x1-x0)}
+ function ivy(p,x,y,z,seed){for(let i=0;i<13;i++){const yy=y+i*.145,xx=x+Math.sin(i*.71+seed)*.19;const leaf=mesh(p,new T.IcosahedronGeometry(.12+(i%3)*.024,0),[0x436c4c,0x608454,0x78955b][i%3],xx,yy,z+.035);leaf.scale.set(1,.75,.4);leaf.rotation.z=i*.6;}}
+ function wallDetails(width,z,rotation,isFront){
+  const face=group(g,Math.sin(rotation)*z,0,Math.cos(rotation)*z);face.rotation.y=rotation;
+  const stoneTones=[0x838c81,0x939b8e,0x737e75,0xa4a699];
+  // Raised stone base courses and corner quoins give the walls depth.
+  for(let row=0;row<3;row++)for(let i=0;i<Math.floor(width/.54);i++){
+   const xx=-width/2+.29+i*.54+(row%2)*.13;if(Math.abs(xx)>width/2-.23||(isFront&&Math.abs(xx)<.91))continue;
+   if(isFront&&row<2)continue;
+   const m=box(face,.49,.15,.09,stoneTones[(i+row)%4],xx,.39+row*.17,.055);m.rotation.z=(i%3-1)*.023;
+  }
+  if(!isFront){
+   for(const yy of [.93,h+.11])box(face,width+.06,.13,.12,trim,0,yy,.075);
+   for(const s of [-1,1]){box(face,.16,h-.2,.15,trim,s*(width/2-.14),h/2+.28,.08);
+    const wx=s*width*.25,wy=library?1.28:1.15,ww=library?.78:.66,wh=library?1.62:1.10;
+    archedPane(face,ww,wh,library?0x87bdd3:0xffce8a,wx,wy,.08,true);arch(face,ww,wh,trim,wx,wy,.17,.06,.09);box(face,.045,wh-.1,.08,trim,wx,wy+wh/2,.22);box(face,ww+.25,.11,.21,trim,wx,wy-.07,.13);
+   }
+  }
+  if(library){
+   // Limestone block accents, pilasters and decorative carved stars.
+   for(const s of [-1,1])for(let i=0;i<6;i++){const yy=1.00+i*.45;if(yy>h-.15)continue;box(face,.34,.34,.105,stoneTones[(i+2)%4],s*(width/2-.26),yy,.073)}
+   for(const yy of [h-.16,h+.08])box(face,width-.2,.09,.12,0xd2bc98,0,yy,.093);
+   for(const s of [-1,1]){const xx=s*width*.39,yy=h-.48;const diamond=box(face,.18,.18,.09,0xd5bd89,xx,yy,.15);diamond.rotation.z=Math.PI/4;}
+   if(!isFront){box(face,.18,h-1.05,.13,0xb9ab8e,0,(h+.92)/2,.075);ivy(face,-width/2+.42,.75,.14,2)}
+  }else{
+   // Timber braces and plaster panels, with small exposed stone accents.
+   for(const s of [-1,1]){const x0=s*(width/2-.18),x1=s*(width/2-.82);beam(face,x0,h-.62,x1,h+.09,.105,.13,trim);
+    if(!isFront)beam(face,x0,.90,x1,1.35,.105,.13,trim);
+    for(let i=0;i<4;i++){const xx=s*(width/2-.47)-(i%2)*s*.16,yy=.95+i*.19;box(face,.20+(i%2)*.06,.10,.07,0x9b937c,xx,yy,.055);}
+   }
+   if(!isFront)box(face,.15,h-.6,.13,trim,0,(h+.53)/2,.08);
+   ivy(face,-width/2+.37,.66,.16,1);
+  }
+ }
+ wallDetails(w,front,0,true);wallDetails(w,front,Math.PI,false);wallDetails(d,w/2,Math.PI/2,false);wallDetails(d,w/2,-Math.PI/2,false);
  return batchStatic(g);
 }
 export function potion(p,x,y,z,c){const g=group(p,x,y,z);cyl(g,.12,.16,.28,c,0,.14,0,7);cyl(g,.065,.065,.16,c,0,.34,0,6);cyl(g,.08,.08,.07,0xa68765,0,.43,0,6);return g}

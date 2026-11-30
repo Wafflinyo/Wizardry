@@ -77,6 +77,18 @@ export function buildForest(asset,storageKey){
  for(let i=0;i<3;i++)rogues.push(spawnRogue(i));
  const clear=(x,z)=>Math.abs(x)<10.3&&Math.abs(z)<21&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.35&&Math.abs(z-c.z)<c.d+.35);
  const visible=(a,b)=>!colliders.some(c=>{for(let i=1;i<10;i++){const t=i/10;if(Math.abs(a.x+(b.x-a.x)*t-c.x)<c.w&&Math.abs(a.z+(b.z-a.z)*t-c.z)<c.d)return true}return false});
+ function fieldPatrol(dt,center,joined,admit){
+  for(const r of rogues){
+   if(joined.has(r.id)){r.actor.visible=false;continue}
+   r.actor.visible=Date.now()>=r.ready;r.cone.visible=false;if(!r.actor.visible)continue;
+   const p=r.actor.position;r.wait-=dt;
+   if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*8,z=r.anchor[1]+(Math.random()-.5)*8;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=3+Math.random()*4}
+   const dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let walking=false;
+   if(d>.15){const yaw=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(yaw-r.actor.rotation.y),Math.cos(yaw-r.actor.rotation.y));r.actor.rotation.y+=delta*Math.min(1,dt*5);const x=p.x+dx/d*dt*.85,z=p.z+dz/d*dt*.85;if(clear(x,z)){p.x=x;p.z=z;walking=true}else r.goal=null}
+   r.play(walking?'Walk':'Idle');r.mixer.update(dt);
+   if(Math.hypot(p.x-center.x,p.z-center.z)<6&&admit(r))r.actor.visible=false;
+  }
+ }
  function update(dt,player,allow,detect,time){
   points.length=0;points.push({id:'forestReturn',label:'Return to Lupen’s Sanctuary',x:0,z:-21,r:1.4,door:true});
   for(const l of loot){if(!Number.isFinite(l.x)&&Date.now()>=l.ready&&!l.pending)chooseLoot(l);l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);if(l.g.visible){l.model.position.y=.27+.045*Math.sin(time*2.4);l.model.rotation.y=time*.38;l.ring.scale.setScalar(1+.08*Math.sin(time*3));l.halo.material.opacity=.55+.12*Math.sin(time*2.7);l.sparkles.forEach((s,i)=>{const a=time*.85+i*Math.PI/2;s.position.set(Math.cos(a)*.32,.25+.14*Math.sin(time*2+i),Math.sin(a)*.32)});points.push({id:l.id,label:l.label,x:l.x,z:l.z,r:1.35,loot:l})}}
@@ -89,5 +101,5 @@ export function buildForest(asset,storageKey){
    if(allow&&dist<4.1&&(dist<.65||dot>Math.cos(.55))&&visible(p,player)){detect(r);return}
   }
  }
- return {root,actors,colliders,points,rogues,loot,bounds:{x:12,z:22},spawn:[0,-19],title:'Road to Lokin · Outskirts',tick:()=>{},update,prepareBattle(center){for(const l of loot)l.g.visible=false;for(const l of lamps)if(Math.abs(l.z-center.z)<12&&Math.abs(l.x-center.x)<8)l.root.visible=false},restoreBattle(rogue,won){for(const l of lamps)l.root.visible=true;for(const l of loot)l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);actors.visible=true;for(const r of rogues){r.cone.visible=true;if(r===rogue){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won){r.ready=Date.now()+60000;setCooldown(r.id,60000)}}r.actor.visible=Date.now()>=r.ready}},collect(l){l.pending=false;l.ready=Date.now()+45000;l.g.visible=false;setCooldown(l.id,45000);l.x=NaN;l.z=NaN},dispose(){for(const r of rogues){r.mixer.stopAllAction();r.rig.traverse(n=>{if(n.isMesh){if(!bases.has(n.geometry))n.geometry.dispose();for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()}});r.cone.geometry.dispose();r.cone.material.dispose()}root.remove(actors)}};
+ return {root,actors,colliders,points,rogues,loot,bounds:{x:12,z:22},spawn:[0,-19],title:'Road to Lokin · Outskirts',tick:()=>{},update,fieldPatrol,prepareBattle(center){for(const l of loot)l.g.visible=false;for(const l of lamps)if(Math.abs(l.z-center.z)<12&&Math.abs(l.x-center.x)<8)l.root.visible=false},restoreBattle(rogue,won,joined=new Set([rogue.id])){for(const l of lamps)l.root.visible=true;for(const l of loot)l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);actors.visible=true;for(const r of rogues){r.cone.visible=true;if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won){r.ready=Date.now()+60000;setCooldown(r.id,60000)}}r.actor.visible=Date.now()>=r.ready}},collect(l){l.pending=false;l.ready=Date.now()+45000;l.g.visible=false;setCooldown(l.id,45000);l.x=NaN;l.z=NaN},dispose(){for(const r of rogues){r.mixer.stopAllAction();r.rig.traverse(n=>{if(n.isMesh){if(!bases.has(n.geometry))n.geometry.dispose();for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()}});r.cone.geometry.dispose();r.cone.material.dispose()}root.remove(actors)}};
 }

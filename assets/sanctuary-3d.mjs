@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.147';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.147';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.148';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.148';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.147';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.148';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.147';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.147';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.148';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.148';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -107,7 +107,7 @@ try{
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[];
   for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.44,.57,32),new T.MeshBasicMaterial({color:side?0xe78966:0x83c9f1,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.075;slots.add(ring)}
   zone.prepareBattle(center);for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
-  encounter={rogue,center,bc,slots,goals,time:0,from:[player.position.clone(),rogue.actor.position.clone()]};
+  encounter={rogue,center,bc,slots,goals,time:0,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
   el('controls').style.visibility='hidden';
  }
  function encounterTick(dt){
@@ -148,6 +148,13 @@ try{
     liveCamera.left=-9.5-ox/scale*.019;liveCamera.right=-9.5+(w-ox)/scale*.019;
     liveCamera.top=6.935+oy/scale*.019;liveCamera.bottom=6.935-(h-oy)/scale*.019;liveCamera.updateProjectionMatrix();
     renderer.setViewport(0,0,rw,rh);renderer.setScissorTest(false);
+    const patrolDt=Number.isFinite(lastDraw)?Math.min(.12,Math.max(0,(time-lastDraw)/1000)):0;
+    zone.actors.visible=true;
+    zone.fieldPatrol?.(patrolDt,e.center,e.joined,(rogue)=>{
+     const api=parent.WizardryWorldFieldAdmission;if(typeof api!=='function')return false;
+     const accepted=api(rogue.id,rogue.look);
+     if(accepted){e.joined.add(rogue.id);return true}return false;
+    });
     for(const flicker of flickers)flicker(time/1000);
     renderer.render(scene,liveCamera);ctx.clearRect(0,0,rw,rh);ctx.drawImage(renderer.domElement,0,0,rw,rh);
     lastKey=k;lastDraw=time;return buffer;
@@ -196,7 +203,7 @@ try{
   e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=.9*(1-ease)});
   if(t<1)return;
   scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
-  zone.restoreBattle(e.rogue,e.won);camera.far=100;focus.copy(destFocus);encounter=null;resize();updateCamera(1);
+  zone.restoreBattle(e.rogue,e.won,e.joined);camera.far=100;focus.copy(destFocus);encounter=null;resize();updateCamera(1);
   el('controls').style.visibility='';el('openSettings').hidden=false;hint.hidden=false;safeUntil=performance.now()+5000;saveWorldLocation();
  }
  const wait=ms=>new Promise(r=>setTimeout(r,ms));

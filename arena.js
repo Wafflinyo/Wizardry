@@ -1061,6 +1061,11 @@
   const testerBoss=type=>Object.values(towerBosses).find(b=>b.id===type);
   const testerModel=type=>Object.hasOwn(minionModels,type)||!!testerBoss(type);
   let testerTargetType="wood",testerOpponentMode="passive";
+  let model3DBattle=null,model3DLoading=null,model3DFailed=false;
+  function loadTester3D(){
+    if(model3DBattle||model3DLoading||model3DFailed)return;
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.121").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
+  }
   function switchTesterOpponentMode(mode){
     if(state?.mode!=="tester"||state.phase!=="planning"||testerTargetType==="wood"||
        !["passive","battle"].includes(mode)||mode===testerOpponentMode)return false;
@@ -1085,7 +1090,7 @@
     return true;
   }
   function fitTesterTarget(u,type){
-    u.wizardDummy=type==="wizard";
+    u.model3D=type==="wizard3d";u.wizardDummy=type==="wizard"||u.model3D;
     u.minionId=Object.hasOwn(minionModels,type)?type:null;
     delete u.minionPreview;
     delete u.defeatPreview;
@@ -1103,12 +1108,13 @@
     for(const key of ["name","hat","robe","robeColor","hatColor","skinColor","facialHair","headHair",...Object.keys(Builds.gear)])u[key]=look[key];
   }
   function switchTesterTarget(type){
-    if(state?.mode!=="tester"||state.phase!=="planning"||!(["wood","wizard"].includes(type)||testerModel(type)))return;
+    if(state?.mode!=="tester"||state.phase!=="planning"||!(["wood","wizard","wizard3d"].includes(type)||testerModel(type)))return;
     const needsReset=state.testerBattle;
     testerTargetType=type;
     if(type==="wood")testerOpponentMode="passive";
     if(needsReset){setBattle("tester",state.size);return;}
     for(const dummy of sideUnits(1))fitTesterTarget(dummy,type);
+    for(const ally of sideUnits(0))ally.model3D=type==="wizard3d";
     paintUI();
   }
   const GUEST_PLAYBACK_DELAY=350;
@@ -1376,7 +1382,7 @@
           Object.assign(u,{dummy:true,hp:12000,maxHp:12000,mana:0,hand:[],drawPile:[],discardPile:[]});
         }
       }else{
-        Object.assign(u,{testerDeck:true,hp:testerBattle?u.maxHp:Math.round(u.maxHp*.55),hand:[],drawPile:[...TEST_CARD_ORDER],discardPile:[]});
+        Object.assign(u,{model3D:testerTargetType==="wizard3d",testerDeck:true,hp:testerBattle?u.maxHp:Math.round(u.maxHp*.55),hand:[],drawPile:[...TEST_CARD_ORDER],discardPile:[]});
         for(let i=0;i<MAX_HAND_SIZE&&u.drawPile.length;i++)drawCard(u);
       }
     }
@@ -4922,6 +4928,7 @@
     const testing=state.mode==="tester";
     ui.badge.textContent=testing?state.size+"v"+state.size+" CARD TESTER":sideUnits(0).length+" vs "+sideUnits(1).length+" · "+
       (state.mode==="story"?"PRACTICE":"ONLINE LOBBY");
+    if(testing&&testerTargetType==="wizard3d")ui.badge.textContent+=model3DFailed?" · 3D UNAVAILABLE":model3DBattle?" · 3D WIZARDS":" · LOADING 3D";
     if(state.environment)ui.badge.textContent+=" · "+BY_ID[state.environment.id].name.toUpperCase();
     $("testerTargetRow").hidden=!testing;
     $("testerSize").disabled=!planning;
@@ -5788,6 +5795,29 @@
       paintBody(g,ctx=>drawTrainingDummy(ctx,u),{x:-105,y:-200,w:210,h:220});
       window.BoulderWeight?.equip(g,armorProgress(u),31,-128,43,-118,61,-119,31);
       g.restore();return;
+    }
+    // Only the selected Card Tester mode uses the actual shared 3D rig.
+    // Composite at the existing depth-sorted unit slot so spell layers remain intact.
+    if(state.mode==="tester"&&u.model3D){
+      loadTester3D();
+      if(model3DBattle&&!model3DFailed){
+        const a=!frozen&&!stasis&&state.animation?.source===u.id?state.animation:null;
+        const clamp01=v=>Math.max(0,Math.min(1,v));
+        let pose={kind:"Idle",time:time+u.index*235+u.team*437,progress:0};
+        if(u.hp<=0)pose={kind:"Defeat",progress:clamp01((u.defeatElapsedMs||0)/2450)};
+        else if(a?.stage==="raising")pose={kind:"Cast",progress:.12*clamp01(a.elapsed/Math.max(1,a.duration))};
+        else if(a?.stage==="tracing-auto")pose={kind:"Cast",progress:.12+.70*clamp01(a.elapsed/Math.max(1,a.duration))};
+        else if(a&&Number.isFinite(a.visualRecoveryMs)&&a.visualRecoveryMs<WIZARD_RECOVERY_MS)pose={kind:"Cast",progress:.82+.18*clamp01(a.visualRecoveryMs/WIZARD_RECOVERY_MS)};
+        if(frozen||stasis)pose={kind:"Idle",time:0,progress:0};
+        try{
+          const frame=model3DBattle.frame(u,pose);
+          if(frame){
+            const size=300,rect={x:-size/2,y:-size*frame.ground,w:size,h:size};
+            paintBody(g,ctx=>ctx.drawImage(frame.canvas,rect.x,rect.y,rect.w,rect.h),rect,u.hp>0);
+            g.restore();return;
+          }
+        }catch(err){model3DFailed=true;console.warn("3D wizard render fallback:",err);paintUI();}
+      }
     }
     // The approved low-poly wizard now occupies ALL 1v1–4v4 slots,
     // on both teams. Mirror the enemy team so they face the allies.
@@ -6684,6 +6714,7 @@
     g.restore();
   }
   function render(time){
+    if(model3DBattle)model3DBattle.sync(state.mode==="tester"?state.units:[]);
     window.WizardryRuneAudio?.follow(state.animation,state.round);
     const bounds=canvas.getBoundingClientRect(),vw=Math.max(1,bounds.width),vh=Math.max(1,bounds.height),ratio=Math.min(window.devicePixelRatio||1,floorIntro?3:2);
     const pw=Math.round(vw*ratio),ph=Math.round(vh*ratio);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}

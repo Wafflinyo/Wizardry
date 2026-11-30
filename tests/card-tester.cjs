@@ -50,6 +50,12 @@ const assert = require('node:assert/strict');
   element('testerTarget').onchange({target:{value:'wizard'}});
   assert.equal(dummy.wizardDummy,true);assert.notEqual(dummy.name,'Training Dummy');
   assert.deepEqual([...wizard.hand],opening);
+  element('testerTarget').onchange({target:{value:'wizard3d'}});
+  assert.equal(dummy.wizardDummy,true);
+  assert.ok(state.units.every(u=>u.model3D),'3D mode includes the playable wizard and opponent');
+  assert.deepEqual([...wizard.hand],opening,'3D appearance does not alter the hand');
+  element('testerTarget').onchange({target:{value:'wizard'}});
+  assert.ok(state.units.every(u=>!u.model3D),'standard mode restores sprites');
   for (const id of getOrder().slice(0,getOrder().indexOf('zen'))) {
     api.chooseCard(id);
     assert.ok(api.discardSelected(), 'discard '+id);

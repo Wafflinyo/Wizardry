@@ -1,0 +1,79 @@
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.121';
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+export function randomWizardLook(){
+ return {
+  robe:pick(['#50419a','#942f35','#246b90','#387047','#686d83','#974f29','#324d69','#6d397a','#37454b']),
+  trim:pick(['#e4ac3d','#b1b5c1','#a63128','#5ba69b','#d9c597','#292535','#9a723e']),
+  crystal:pick(['#22c5e9','#db573a','#b77ceb','#7edb83','#f1bf58','#b0dbf5']),
+  boots:pick(['#805632','#4b3a30','#34373f','#6c5142','#3f342a']),
+  staffColor:pick(['#79512c','#4c392d','#9c7745','#6f6256','#3e3b48']),
+  sculptColor:pick(['#b18a50','#c4c8c3','#d76b45','#6ca694','#8e6eac','#59402e']),
+  skin:pick(['#f0c5a0','#c89062','#a56b47','#805238','#593c30','#a9c9df','#dca886']),
+  hairColor:pick(['#4d3324','#292424','#b98245','#a54828','#d5d1c5','#736457']),
+  beardColor:pick(['#4d3324','#292424','#b98245','#a54828','#d5d1c5','#736457']),
+  hairStyle:pick(['None','Short','Medium','Long','CurlyMedium','CurlyLong']),
+  beardStyle:pick(['None','Short','Long','Full','Goatee']),
+  hatStyle:pick(['None','Pointed','Hood','Top']),
+  staffSculpt:pick(['none','spiral','rings','vcut','circle','dots','xcut'])
+ };
+}
+export async function createBattleRenderer(){
+ const asset=await new GLTFLoader().loadAsync(new URL('./wizard-base-v1.gltf?v=0.355.121',import.meta.url).href);
+ const renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'low-power'});
+ renderer.setClearColor(0x000000,0);renderer.setPixelRatio(1);renderer.setSize(224,224,false);
+ const scene=new T.Scene();
+ scene.add(new T.HemisphereLight(0xfff7ec,0x777391,1.30));
+ const key=new T.DirectionalLight(0xfff3dd,2.0);key.position.set(-3,6,4);scene.add(key);
+ const fill=new T.DirectionalLight(0xb9c7ff,.42);fill.position.set(4,3,-3);scene.add(fill);
+ const extent=3.25,camera=new T.OrthographicCamera(-extent/2,extent/2,extent/2,-extent/2,.01,30);
+ const entries=new Map(),baseGeometries=new Set();
+ asset.scene.traverse(n=>{if(n.isMesh)baseGeometries.add(n.geometry)});
+ function makeEntry(unit){
+  const root=asset.scene.clone(true),materials=new Map();
+  root.traverse(n=>{if(n.isMesh){
+   const copy=m=>{if(!materials.has(m))materials.set(m,m.clone());return materials.get(m)};
+   n.material=Array.isArray(n.material)?n.material.map(copy):copy(n.material);
+  }});
+  const look=randomWizardLook(),fields={};
+  for(const [k,v] of Object.entries(look))fields[k]={value:v};
+  for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};
+  const el=k=>fields[k]||(fields[k]={});
+  const cfg=configureWizardModel(T,{scene:root},el);
+  for(const field of Object.values(fields))field.oninput?.();
+  const mixer=new T.AnimationMixer(root);
+  const buffer=document.createElement('canvas');buffer.width=buffer.height=224;
+  return {root,mixer,buffer,ctx:buffer.getContext('2d'),staff:cfg.staffNode,look,stamp:-Infinity,kind:null,clip:null,action:null,poseKey:null,ground:0};
+ }
+ function removeEntry(e){
+  scene.remove(e.root);e.mixer.stopAllAction();e.mixer.uncacheRoot(e.root);
+  const geometries=new Set(),materials=new Set();
+  e.root.traverse(n=>{if(n.isMesh){if(!baseGeometries.has(n.geometry))geometries.add(n.geometry);for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m)}});
+  geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+ }
+ function sync(units){
+  const live=new Set(units.filter(u=>u.model3D));
+  for(const [u,e] of entries)if(!live.has(u)){removeEntry(e);entries.delete(u)}
+ }
+ function frame(unit,pose){
+  let e=entries.get(unit);if(!e){e=makeEntry(unit);entries.set(unit,e)}
+  const now=performance.now(),kind=pose.kind;
+  const clip=T.AnimationClip.findByName(asset.animations,kind);
+  if(!clip)return null;
+  const t=kind==='Idle'?((Math.max(0,pose.time)/1000)%clip.duration):Math.max(0,Math.min(clip.duration-.0001,pose.progress*clip.duration));
+  const poseKey=kind+':'+Math.floor(t*18);
+  if(e.poseKey===poseKey||now-e.stamp<55&&e.kind===kind)return {canvas:e.buffer,ground:e.ground};
+  if(e.kind!==kind){
+   e.mixer.stopAllAction();e.action=e.mixer.clipAction(clip);e.action.reset();e.action.setLoop(T.LoopOnce,1);e.action.clampWhenFinished=true;e.action.play();e.kind=kind;
+  }
+  e.action.time=t;e.mixer.update(0);
+  if(e.staff)e.staff.visible=true;
+  camera.position.set(unit.team?5:-5,3.2,3.0);camera.lookAt(0,1.1,0);camera.updateMatrixWorld(true);
+  const p=new T.Vector3(0,0,0).project(camera);e.ground=(1-p.y)*.5;
+  scene.add(e.root);try{renderer.render(scene,camera);e.ctx.clearRect(0,0,224,224);e.ctx.drawImage(renderer.domElement,0,0)}finally{scene.remove(e.root)}
+  e.stamp=now;e.poseKey=poseKey;
+  return {canvas:e.buffer,ground:e.ground};
+ }
+ return {sync,frame};
+}

@@ -36,6 +36,45 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   for(const s of [-1,1])for(let z=-12;z<13;z+=6){const g=group(root,s*13.6,0,z);box(g,.48,2.6,.5,0x807b78,0,1.3,0);box(g,.12,1.35,.9,0x584273,-s*.28,1.65,0,true);}
   gate('chapelExit',0,14,'Chapel entrance');gate('chapelBasement',...CHAPEL_STAIRS,'Basement stairs',true);
  }
+ // Maze visibility is evaluated from the player at floor level, not the overhead camera.
+ const maskSize=96,maskExtent=15,maskData=maze?new Uint8Array(maskSize*maskSize*4):null;
+ const mask=maze?new T.DataTexture(maskData,maskSize,maskSize,T.RGBAFormat):null;
+ let lastSightX=Infinity,lastSightZ=Infinity;
+ if(maze){
+  mask.minFilter=mask.magFilter=T.NearestFilter;mask.needsUpdate=true;
+  const materials=new Set();
+  root.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m)});
+  for(const m of materials){
+   const prior=m.onBeforeCompile.bind(m),cache=m.customProgramCacheKey.bind(m);
+   m.onBeforeCompile=shader=>{prior(shader);shader.uniforms.mazeSight={value:mask};
+    shader.vertexShader='varying vec2 mazeXZ;\n'+shader.vertexShader;
+    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nmazeXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
+    shader.fragmentShader='uniform sampler2D mazeSight; varying vec2 mazeXZ;\n'+shader.fragmentShader;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec2 sightUV=(mazeXZ+vec2(15.0))/30.0; if(texture2D(mazeSight,sightUV).r<0.5) discard;');
+   };m.customProgramCacheKey=()=>cache()+'-maze-sight';m.needsUpdate=true;
+  }
+ }
+ function sightClear(ax,az,bx,bz){
+  const dx=bx-ax,dz=bz-az;
+  for(const c of colliders){
+   let lo=0,hi=1;
+   for(const [p,d,min,max] of [[ax,dx,c.x-c.w,c.x+c.w],[az,dz,c.z-c.d,c.z+c.d]]){
+    if(Math.abs(d)<1e-8){if(p<min||p>max){lo=2;break;}continue;}
+    const t1=(min-p)/d,t2=(max-p)/d;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>hi)break;
+   }
+   if(lo<=hi&&lo<.97&&hi>0&&Math.hypot(dx,dz)*(1-lo)>.32)return false;
+  }
+  return true;
+ }
+ function updateSight(p){
+  if(!maze||Math.hypot(p.x-lastSightX,p.z-lastSightZ)<.12)return;
+  lastSightX=p.x;lastSightZ=p.z;
+  for(let z=0;z<maskSize;z++)for(let x=0;x<maskSize;x++){
+   const wx=(x+.5)*2*maskExtent/maskSize-maskExtent,wz=(z+.5)*2*maskExtent/maskSize-maskExtent;
+   const visible=Math.hypot(wx-p.x,wz-p.z)<13&&sightClear(p.x,p.z,wx,wz),i=(z*maskSize+x)*4;
+   maskData[i]=maskData[i+1]=maskData[i+2]=visible?255:0;maskData[i+3]=255;
+  }mask.needsUpdate=true;
+ }
  const bases=new Set();asset.scene.traverse(n=>{if(n.isMesh)bases.add(n.geometry)});
  const readCooldown=id=>{if(preview)return 0;try{return Number(localStorage.getItem(storageKey+'.'+id))||0}catch{return 0}};
  const setCooldown=(id,ms)=>{if(preview)return;try{localStorage.setItem(storageKey+'.'+id,String(Date.now()+ms))}catch{}};
@@ -74,6 +113,7 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   r.play(walking?'Walk':'Idle');r.mixer.update(dt);
  }
  function update(dt,player,allow,detect){
+  updateSight(player);
   if(boss){for(const r of rogues){r.actor.visible=Date.now()>=r.ready;r.cone.visible=false;r.mixer.update(dt);}return;}
   for(const r of rogues){r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;if(!r.actor.visible)continue;patrol(r,dt);
    const p=r.actor.position,px=player.x-p.x,pz=player.z-p.z,dist=Math.hypot(px,pz),dot=(px*Math.sin(r.actor.rotation.y)+pz*Math.cos(r.actor.rotation.y))/Math.max(dist,.001);
@@ -85,5 +125,5 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   for(const r of rogues){r.cone.visible=false;if(joined.has(r.id)){r.actor.visible=false;continue}r.actor.visible=Date.now()>=r.ready;if(!r.actor.visible)continue;patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)){admit(r);r.actor.visible=false}}
  }
 
- return {root,actors,colliders,points,rogues,loot,bounds,walkBounds:townWalkable,spawn:maze?[-12,10.3]:boss?BOSS_ENTRY.slice():CHAPEL_ENTRY.slice(),title:maze?'Lokin Chapel · Catacombs':boss?'Lokin Chapel · Corrupt Yelvin':'Lokin Chapel · Nave',tick:()=>{},update,fieldPatrol,prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(amount){clearer.fade(amount)},restoreBattle(rogue,won,joined){clearer.finish();for(const r of rogues){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won&&(boss||joined?.has(r.id)||r===rogue)){r.ready=Date.now()+(boss?86400000:60000);setCooldown(r.id,boss?86400000:60000);}r.actor.visible=Date.now()>=r.ready;r.cone.visible=!boss;}},dispose(){clearer.finish();for(const r of rogues)r.mixer.stopAllAction();}};
+ return {root,actors,colliders,points,rogues,loot,bounds,walkBounds:townWalkable,spawn:maze?[-12,10.3]:boss?BOSS_ENTRY.slice():CHAPEL_ENTRY.slice(),title:maze?'Lokin Chapel · Catacombs':boss?'Lokin Chapel · Corrupt Yelvin':'Lokin Chapel · Nave',tick:()=>{},update,fieldPatrol,prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(amount){clearer.fade(amount)},restoreBattle(rogue,won,joined){clearer.finish();for(const r of rogues){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won&&(boss||joined?.has(r.id)||r===rogue)){r.ready=Date.now()+(boss?86400000:60000);setCooldown(r.id,boss?86400000:60000);}r.actor.visible=Date.now()>=r.ready;r.cone.visible=!boss;}},dispose(){mask?.dispose();clearer.finish();for(const r of rogues)r.mixer.stopAllAction();}};
 }

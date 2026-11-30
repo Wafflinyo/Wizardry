@@ -4,11 +4,11 @@ import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.135';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.136';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.137';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.135';
 import {potion} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.136';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.137';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -31,7 +31,7 @@ try{
   if(dai.root.visible){const x=inside==='library'?-.05:.35,z=inside==='library'?1.38:-1.60;dai.root.position.set(x,0,z);dai.root.rotation.y=-.65;if(story?.phase!=='intro'){zone.colliders.push({x,z,w:.26,d:.26});zone.points.push({id:'dai',label:'Dai-diara',x,z,r:1.55});}}
  }placeDai();
  const elora=createElora(asset);scene.add(elora.root);
- function placeElora(){elora.root.visible=inside==='shop';if(elora.root.visible){elora.root.position.set(0,0,-2.92);elora.root.rotation.y=0;zone.colliders.push({x:0,z:-2.92,w:.27,d:.23});}}placeElora();
+ function placeElora(){elora.root.visible=inside==='shop';if(elora.root.visible){elora.root.position.set(0,0,-2.72);elora.root.rotation.y=0;zone.colliders.push({x:0,z:-2.72,w:.27,d:.23});}}placeElora();
  const player=new T.Group();player.add(asset.scene);scene.add(player);
  const fields={};for(const [k,v] of Object.entries(story?.look||randomWizardLook()))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const playerCfg=configureWizardModel(T,asset,k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();
  const mixer=new T.AnimationMixer(asset.scene);let action=null,clipName=null;
@@ -98,7 +98,7 @@ try{
   let traveled=0;
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
   const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
-  near=null;let best=Infinity;if(!transitioning&&!cinematic)for(const q of zone.points){if(q.id==='elora'&&(player.position.z< -1.13||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
+  near=null;let best=Infinity;if(!transitioning&&!cinematic)for(const q of zone.points){if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
   interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=cinematic==='wake'?'Regaining consciousness…':near?near.label:inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
  });el('loading').hidden=true;
 }catch(err){el('loading').textContent='3D Sanctuary could not load: '+err.message;console.error(err)}

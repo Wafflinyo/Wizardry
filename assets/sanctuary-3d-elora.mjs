@@ -31,7 +31,10 @@ export function createElora(asset){
  ];locks.forEach((l,i)=>ribbon(head,l,[.05,.062,.065,.055,.04,.009],.037,i?wine:rose));
  for(let i=0;i<8;i++){const y=.13-i*.071;for(const s of [-1,1]){const b=add(head,new T.IcosahedronGeometry(.067,0),((i+(s>0?1:0))%2)?rose:wine,-.23+s*.026-i*.002,y,.185+Math.sin(i*.6)*.018);b.scale.set(.78,.68,.66);b.rotation.z=s*.58;}}
  rod(head,[-.25,-.41,.18],[-.25,-.43,.18],.045,gold);
- const hat=find('Hat_attachment')||head;const flower=new T.Group();flower.position.set(.17,.37,.13);head.add(flower);
+ // Tip only Elora's hat back slightly so its front brim reveals her face.
+ const hat=find('Hat_attachment');
+ if(hat)hat.rotation.x-=.14;
+ const flower=new T.Group();flower.position.set(.17,.37,.13);head.add(flower);
  for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const p=add(flower,new T.IcosahedronGeometry(.046,0),pink,Math.cos(a)*.045,Math.sin(a)*.045,0);p.scale.set(1,.72,.48)}
  jewel(flower,0,0,.027,.025,gold);for(const s of [-1,1]){const l=add(flower,new T.OctahedronGeometry(.073),leaf,s*.066,-.035,-.01);l.scale.set(.55,1.15,.26);l.rotation.z=s*.65}
  rig.traverse(n=>{if(!n.isMesh)return;if(/sleeve/i.test(n.name)&&!/trim|cuff|connector/i.test(n.name))n.material=cream;if(/iris/i.test(n.name))n.material=purple;});

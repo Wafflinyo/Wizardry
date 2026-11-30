@@ -46,8 +46,8 @@ function potionShop(){
  const c=shell(10.6,8.8,3.7,'shop'),p=c.decor;
  for(const x of [-3.65,-1.25,1.25,3.65]){const g=group(p,x,0,-3.77);box(g,2.05,2.72,.40,wood,0,1.36,0);for(let row=0;row<4;row++){box(g,2.12,.105,.67,0xb08959,0,.27+row*.66,.19);for(let j=0;j<4;j++){const b=potion(g,-.71+j*.46,.33+row*.66,.26,[0xb54a59,0x4e8dc2,0x6ca26c,0xa881bd,0xdfa754][(j+row)%5]);b.scale.setScalar(.77+(j%3)*.10)}}box(g,2.23,.16,.70,0x8a6343,0,2.78,.15);obstacle(c,x,-3.65,1.1,.47)}
  for(const x of [-3,3])window(p,x,2.65,-4.24,0,0xffcb8b);
- const counter=table(p,0,-1.95,3.8,.92,1.08);box(counter,3.65,.65,.12,0x875d3e,0,.49,.41);for(let i=0;i<5;i++)box(counter,.55,.46,.075,0xa2784c,-1.36+i*.68,.49,.49);openBook(counter,-1.23,1.08,.03);for(let i=0;i<4;i++)potion(counter,-.31+i*.44,1.08,-.06,[0xbe4653,0x4b8cc7,0x6aaf78,0xc38aba][i]);candle(counter,1.65,1.08,.16);obstacle(c,0,-1.95,1.98,.53);interact(c,'elora','Elora',0,-.98,1.25);
- rug(p,-.1,1.1,2.8,2.55,0x875567);
+ const counter=table(p,0,-1.25,3.8,.92,1.08);box(counter,3.65,.65,.12,0x875d3e,0,.49,.41);for(let i=0;i<5;i++)box(counter,.55,.46,.075,0xa2784c,-1.36+i*.68,.49,.49);openBook(counter,-1.23,1.08,.03);for(let i=0;i<4;i++)potion(counter,-.31+i*.44,1.08,-.06,[0xbe4653,0x4b8cc7,0x6aaf78,0xc38aba][i]);candle(counter,1.65,1.08,.16);obstacle(c,0,-1.25,1.98,.53);interact(c,'elora','Elora',0,-.28,1.25);
+ rug(p,-.1,1.55,2.8,2.55,0x875567);
  // Side crafting workbench, oriented lengthwise along the left wall.
  const work=table(p,-4.10,.82,2.78,1.12,1.01,Math.PI/2);
  openBook(work,.88,1.01,-.18);scroll(work,.8,1.01,.28);potion(work,-.37,1.01,-.22,0x6ab17b);potion(work,-.75,1.01,.12,0x9d70be);

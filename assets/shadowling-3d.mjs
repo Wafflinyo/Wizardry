@@ -106,6 +106,23 @@ export function createShadowling(T){
   }
   return {z,lift,pitch};
  }
+ // Continuous cubic interpolation with nonzero tangents through intermediate
+ // casting poses; only the beginning and end settle to rest.
+ function castTrack(t,keys){
+  t=clamp(t,0,1);
+  let i=0;while(i<keys.length-2&&t>keys[i+1][0])i++;
+  const [ta,va]=keys[i],[tb,vb]=keys[i+1],dt=tb-ta,u=clamp((t-ta)/dt,0,1);
+  const prev=keys[Math.max(0,i-1)],next=keys[Math.min(keys.length-1,i+2)];
+  const ma=i===0?0:(vb-prev[1])/(tb-prev[0]);
+  const mb=i+1===keys.length-1?0:(next[1]-va)/(next[0]-ta);
+  return (2*u*u*u-3*u*u+1)*va+(u*u*u-2*u*u+u)*dt*ma+(-2*u*u*u+3*u*u)*vb+(u*u*u-u*u)*dt*mb;
+ }
+ function armGait(time,period,side,run){
+  // Use the actual opposite foot's fore/aft position, not a free-running
+  // sine wave: the walk has asymmetric stance and swing durations.
+  const opposite=gait(phaseAt(time,period,-side),run);
+  return clamp(opposite.z/(run?.34:.25),-1,1);
+ }
  function plantLeg(l,phase,run){
   const {z,lift,pitch}=gait(phase,run);
   const cos=Math.cos(pitch),sin=Math.sin(pitch);
@@ -132,14 +149,41 @@ export function createShadowling(T){
   torso.rotation.set((run?.29:.16)+.025*Math.sin(w)-.28*wind+.30*strike+.55*fall,walk?.10*Math.cos(cycle):.07*Math.sin(w*.5)*(1-fall),walk?.035*Math.sin(cycle):.12*fall);
   head.rotation.set(-.13-.07*wind+.19*strike+.27*fall,.08*Math.sin(w*.6)*(1-fall),-.04*fall);
   for(const a of arms){
-   const s=a.s,phase=phaseAt(time,period,s),armSwing=walk?Math.cos(phase*2*Math.PI):0;
-   // Arm on the same side as the leading foot swings back; elbows flex on the forward swing.
-   a.shoulder.rotation.set(walk?(run?.68:.43)*armSwing-.06:-.10-1.10*wind-.38*strike+.40*fall,0,s*(walk?.12:.23+.22*wind+.10*fall));
-   a.elbow.rotation.set(walk?-(run?.80:.43)-(run?.48:.42)*(1-armSwing)/2:-.43-.10*Math.sin(w+s)-.89*wind+.30*strike-.20*fall,0,s*(walk?.02:.065));
-   // Counter the outward arm angle so the back of the hand remains forward,
-   // with the fingers hanging toward the body rather than away from it.
-   a.wrist.rotation.set((walk?.12:.28)+.14*wind-.16*strike,-s*.12,s*(-.29+.16*wind));
-   a.fingers.forEach((f,i)=>{f.rotation.x=.20+.035*Math.sin(w+i)-.22*wind+.18*strike;f.rotation.z=-s*(.13+.025*Math.sin(w+i)-.07*wind)});
+   const s=a.s,breath=.045*Math.sin(w+s);
+   const forward=walk?armGait(time,period,s,run):0;
+   // X rotation is negative for forward swing (+Z) in this down-pointing rig.
+   let shoulderX=-.10,shoulderZ=.23,elbowX=-.64-breath,elbowZ=.035;
+   let wristX=.065,wristY=-.025,wristZ=-.045;
+   let fingerCurl=.20+.025*Math.sin(w);
+   if(walk){
+    shoulderX=-(run?.72:.49)*forward-.035;
+    shoulderZ=run?.105:.13;
+    elbowX=-(run?.98:.62)-(run?.36:.30)*forward;
+    elbowZ=.025;
+    wristX=.055-.085*forward;wristY=-.025;wristZ=-.035;
+   }else if(cast){
+    // Gather -> raise -> forward release -> follow-through -> recover.
+    // The wrist follows the forearm with a slight delayed roll and flex.
+    shoulderX=castTrack(p,[[0,-.10],[.20,-.55],[.40,-1.42],[.59,-1.72],[.76,-1.05],[1,-.10]]);
+    shoulderZ=castTrack(p,[[0,.23],[.21,.43],[.40,.55],[.60,.18],[.76,.28],[1,.23]]);
+    elbowX=castTrack(p,[[0,-.64],[.20,-1.05],[.39,-1.48],[.59,-.28],[.75,-.48],[1,-.64]]);
+    elbowZ=castTrack(p,[[0,.035],[.28,.14],[.46,.08],[.65,.025],[1,.035]]);
+    wristX=castTrack(p,[[0,.065],[.24,.18],[.43,.36],[.58,.05],[.69,-.24],[.83,-.06],[1,.065]]);
+    wristY=castTrack(p,[[0,-.025],[.27,.16],[.45,.27],[.62,-.12],[.80,-.09],[1,-.025]]);
+    wristZ=castTrack(p,[[0,-.045],[.28,-.10],[.47,.08],[.65,.12],[.82,.015],[1,-.045]]);
+    fingerCurl=castTrack(p,[[0,.20],[.29,.31],[.48,.13],[.63,-.16],[.79,.06],[1,.20]]);
+   }else if(defeat){
+    shoulderX=-.10+.40*fall;shoulderZ=.23+.10*fall;elbowX=-.64-.20*fall;
+   }
+   a.shoulder.rotation.set(shoulderX,0,s*shoulderZ);
+   a.elbow.rotation.set(elbowX,0,s*elbowZ);
+   // Keep wrists nearly aligned to the forearms. Inward claw geometry is
+   // independent of the wrist angle, so the entire hand need not turn inward.
+   a.wrist.rotation.set(wristX,s*wristY,s*wristZ);
+   a.fingers.forEach((f,i)=>{
+    f.rotation.x=fingerCurl+.018*Math.sin(w+i)*(cast?Math.sin(Math.PI*p):1);
+    f.rotation.z=-s*(.12+.015*Math.sin(w+i)*(cast?Math.sin(Math.PI*p):1));
+   });
   }
   for(const l of legs){
    if(walk){plantLeg(l,phaseAt(time,period,l.s),run);continue}

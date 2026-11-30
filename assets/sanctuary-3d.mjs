@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.140';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.140';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.141';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.141';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.140';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.141';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.140';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.140';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.141';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.141';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -100,11 +100,11 @@ try{
  function beginEncounter(rogue){
   if(encounter||!story)return;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';
   const center=new T.Vector3(T.MathUtils.clamp((player.position.x+rogue.actor.position.x)/2,-1,1),0,T.MathUtils.clamp((player.position.z+rogue.actor.position.z)/2,-11,13));
-  const bc=new T.OrthographicCamera(-9,9,6.57,-6.57,.1,100);
-  bc.position.set(center.x,14,center.z+19);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
+  const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,100);
+  bc.position.set(center.x,11,center.z+21);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[];
   for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.44,.57,32),new T.MeshBasicMaterial({color:side?0xe78966:0x83c9f1,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.075;slots.add(ring)}
-  for(const r of zone.rogues)r.cone.visible=false;
+  zone.prepareBattle(center);for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
   encounter={rogue,center,bc,slots,goals,time:0,from:[player.position.clone(),rogue.actor.position.clone()]};
   el('controls').style.visibility='hidden';
  }
@@ -112,7 +112,7 @@ try{
   const e=encounter;if(!e||e.sent)return;e.time+=dt;const t=Math.min(1,e.time/1.35),ease=t*t*(3-2*t);
   player.position.lerpVectors(e.from[0],e.goals[0],ease);e.rogue.actor.position.lerpVectors(e.from[1],e.goals[1],ease);
   player.rotation.y=Math.PI/2;e.rogue.actor.rotation.y=-Math.PI/2;play(t<1?'Walk':'Idle');e.rogue.play(t<1?'Walk':'Idle');e.rogue.mixer.update(dt);
-  camera.position.lerp(e.bc.position,Math.min(1,dt*5));camera.lookAt(e.center);
+  camera.position.lerp(e.bc.position,Math.min(1,dt*5));camera.lookAt(e.center);const aspect=view.clientWidth/Math.max(1,view.clientHeight),half=Math.max(6.935,9.5/Math.max(.1,aspect));camera.top=half;camera.bottom=-half;camera.left=-half*aspect;camera.right=half*aspect;camera.updateProjectionMatrix();
   if(e.time<1.75)return;e.sent=true;
   // Capture the actual road at this encounter, without actors; the battle engine
   // projects the same eight slots and the same customized models over this view.

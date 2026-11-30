@@ -27,12 +27,12 @@ export function addConnectingRoad(root,offset,minZ,maxZ,stoneMin=9){
  const m=mesh(paving,new T.DodecahedronGeometry(q,0),[0x9b8c72,0x716d60,0xb1a084,0x826b4d][i%4],x,.086,z-offset);m.scale.set(1.4,.38,.9);m.rotation.y=hash(i,0,5)*6.28}
  batchStatic(paving);
 }
-export function addEntranceScenery(root,offset,colliders,lamps=[]){
+export function addEntranceScenery(root,offset,colliders,lamps=[],exclude=()=>false){
  const decor=group(root);
  for(const sign of [-1,1]){
-  for(let i=0;i<6;i++){const z=12.5+i*3.2+hash(sign,i,42)*1.1,x=sign*(4.7+hash(sign,i,43)*2.2+(i%2)*1.4),s=.93+hash(sign,i,44)*.5;tree(decor,x,z-offset,s);colliders.push({x,z:z-offset,w:.48*s,d:.48*s});}
-  for(let i=0;i<4;i++){const x=sign*(3.7+i*1.62),z=13.65+.18*Math.sin(x*.8),s=.83+hash(sign,i,65)*.3;rock(decor,x,z-offset,s);colliders.push({x,z:z-offset,w:s*.83,d:s*.66})}
+  for(let i=0;i<6;i++){const z=12.5+i*3.2+hash(sign,i,42)*1.1,x=sign*(4.7+hash(sign,i,43)*2.2+(i%2)*1.4),s=.93+hash(sign,i,44)*.5;if(exclude(x,z-offset))continue;tree(decor,x,z-offset,s);colliders.push({x,z:z-offset,w:.48*s,d:.48*s});}
+  for(let i=0;i<4;i++){const x=sign*(3.7+i*1.62),z=13.65+.18*Math.sin(x*.8),s=.83+hash(sign,i,65)*.3;if(exclude(x,z-offset))continue;rock(decor,x,z-offset,s);colliders.push({x,z:z-offset,w:s*.83,d:s*.66})}
  }
  batchStatic(decor);
- for(const [x,z] of [[1.85,10.3],[-2.25,17.2],[2.95,24.1]]){const lamp=lantern(root,x,z-offset);lamps.push({x,z:z-offset,root:lamp});colliders.push({x,z:z-offset,w:.43,d:.43})}
+ for(const [x,z] of [[1.85,10.3],[-2.25,17.2],[2.95,24.1]]){if(exclude(x,z-offset))continue;const lamp=lantern(root,x,z-offset);lamps.push({x,z:z-offset,root:lamp});colliders.push({x,z:z-offset,w:.43,d:.43})}
 }

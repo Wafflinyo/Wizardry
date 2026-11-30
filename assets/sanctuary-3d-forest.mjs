@@ -2,38 +2,48 @@ import * as T from 'three';
 import {mesh,box,group,tree,lantern,rock,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,addConnectingRoad,addEntranceScenery} from './sanctuary-3d-road.mjs?v=0.355.145';
+import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,addConnectingRoad,addEntranceScenery} from './sanctuary-3d-road.mjs?v=0.355.154';
+import {branchDistance,trailClearance,forestGrass,corruption,deadTree,addRouteHub,routeWalkable} from './sanctuary-3d-routes.mjs?v=0.355.154';
 export const FIELD_SLOTS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
 export const FOREST_LOOT=[['huliburRoot','Hulibur Root',-3,-10],['redRooSap','Red Roo Sap',3,-5],['picoRoot','Pico Root',-4,2],['blueRooSap','Blue Roo Sap',4,8],['huliburRoot','Hulibur Root',-3,13],['redRooSap','Red Roo Sap',3,17]];
 export function buildForest(asset,storageKey){
  const root=new T.Group(),staticRoot=group(root),vegetation=group(root),actors=group(root),lamps=[],rocks=[],colliders=[],points=[],loot=[],rogues=[];
  let seed=1951;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- const land=new T.PlaneGeometry(104,160,104,160);land.rotateX(-Math.PI/2);land.translate(0,0,14);
- const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),c=grassColor(x,z+FOREST_OFFSET);colors.push(c.r,c.g,c.b)}
+ const land=new T.PlaneGeometry(142,160,142,160);land.rotateX(-Math.PI/2);land.translate(-13,0,14);
+ const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),c=forestGrass(x,z);colors.push(c.r,c.g,c.b)}
  land.setAttribute('color',new T.Float32BufferAttribute(colors,3));staticRoot.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));
  // World-aligned road continues well past the playable trail in both directions.
  const center=z=>roadCenter(z+FOREST_OFFSET),width=z=>roadWidth(z+FOREST_OFFSET),roadDist=(x,z)=>Math.abs(x-center(z));
  addConnectingRoad(root,FOREST_OFFSET,0,105,3);
+ const routePoints=addRouteHub(root,colliders,lamps);
  // Same grass blades and small blossoms as Lupen Sanctuary.
  const grass=[],grassColors=[],flowers=[],flowerColors=[];
  function triangle(target,cs,a,b,c,color){target.push(...a,...b,...c);for(let i=0;i<3;i++)cs.push(color.r,color.g,color.b)}
- for(let i=0;i<11200;i++){const x=(rand()-.5)*49,z=-44+rand()*119;if(roadDist(x,z)<width(z)+.14)continue;const n=3+Math.floor(rand()*4),color=new T.Color([0x4b7750,0x628953,0x375f4b,0x74985c,0x517e60][Math.floor(rand()*5)]);for(let j=0;j<n;j++){const a=rand()*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a),h=.10+rand()*.26,w=.035+rand()*.035,bx=x+(rand()-.5)*.20,bz=z+(rand()-.5)*.20;triangle(grass,grassColors,[bx-dz*w,.014,bz+dx*w],[bx+dz*w,.014,bz-dx*w],[bx+dx*h*.30,h,bz+dz*h*.30],color)}
- if(i%17===0){const c=new T.Color(i%2?0xd7c6ed:0xf0d8a0),h=.23;for(let j=0;j<5;j++){const a=j*2*Math.PI/5,b=a+.7;triangle(flowers,flowerColors,[x,h,z],[x+Math.cos(a)*.09,h+.04,z+Math.sin(a)*.09],[x+Math.cos(b)*.09,h+.04,z+Math.sin(b)*.09],c)}}}
+ for(let i=0;i<15500;i++){const x=-60+rand()*86,z=-44+rand()*119;if(roadDist(x,z)<width(z)+.14||branchDistance(x,z)<2.06)continue;const decay=corruption(x);if(rand()<decay*.70)continue;const n=3+Math.floor(rand()*4),color=new T.Color([0x4b7750,0x628953,0x375f4b,0x74985c,0x517e60][Math.floor(rand()*5)]).lerp(new T.Color(0x62574b),decay*.9);for(let j=0;j<n;j++){const a=rand()*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a),h=.10+rand()*.26,w=.035+rand()*.035,bx=x+(rand()-.5)*.20,bz=z+(rand()-.5)*.20;triangle(grass,grassColors,[bx-dz*w,.014,bz+dx*w],[bx+dz*w,.014,bz-dx*w],[bx+dx*h*.30,h,bz+dz*h*.30],color)}
+ if(i%17===0&&decay<.3){const c=new T.Color(i%2?0xd7c6ed:0xf0d8a0),h=.23;for(let j=0;j<5;j++){const a=j*2*Math.PI/5,b=a+.7;triangle(flowers,flowerColors,[x,h,z],[x+Math.cos(a)*.09,h+.04,z+Math.sin(a)*.09],[x+Math.cos(b)*.09,h+.04,z+Math.sin(b)*.09],c)}}}
  for(const [v,c] of [[grass,grassColors],[flowers,flowerColors]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();root.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true})))}
  // Broad navigable clearings on either side of the road; trees frame the battlefield.
- for(let i=0;i<260;i++){const x=(rand()-.5)*62,z=-43+rand()*120;if((z<-8&&z>-25&&Math.abs(x)<10)||(Math.abs(x)<8.5&&Math.abs(z)<25)||roadDist(x,z)<width(z)+2.6)continue;const size=.8+rand()*.75;tree(vegetation,x,z,size);if(Math.abs(x)<15&&Math.abs(z)<23)colliders.push({x,z,w:.48*size,d:.48*size})}
- for(let i=0;i<190;i++){const x=(rand()-.5)*36,z=-40+rand()*110;if((z<-8&&z>-25&&Math.abs(x)<10)||roadDist(x,z)<width(z)+.7||Math.abs(x)<7.8&&Math.abs(z)<17)continue;const size=.13+rand()*.25;rock(vegetation,x,z,size);rocks.push({x,z,r:size*1.2})}
- addEntranceScenery(root,FOREST_OFFSET,colliders,lamps);
+ for(let i=0;i<430;i++){const x=-63+rand()*97,z=-43+rand()*120;if((z<-8&&z>-25&&Math.abs(x)<10)||(Math.abs(x)<8.5&&Math.abs(z)<25)||roadDist(x,z)<width(z)+2.6||branchDistance(x,z)<3.6)continue;const size=.8+rand()*.75;if(rand()<corruption(x))deadTree(vegetation,x,z,size,i);else tree(vegetation,x,z,size);if(x>-32&&x<15&&Math.abs(z)<23)colliders.push({x,z,w:.48*size,d:.48*size})}
+ for(let i=0;i<190;i++){const x=(rand()-.5)*36,z=-40+rand()*110;if((z<-8&&z>-25&&Math.abs(x)<10)||roadDist(x,z)<width(z)+.7||branchDistance(x,z)<2.5||Math.abs(x)<7.8&&Math.abs(z)<17)continue;const size=.13+rand()*.25;rock(vegetation,x,z,size);rocks.push({x,z,r:size*1.2})}
+ addEntranceScenery(root,FOREST_OFFSET,colliders,lamps,trailClearance);
  // Keep the far trail looking inhabited instead of ending at a bare boundary.
- for(const z of [-3,5,13,20,28,36,44,52]){const x=center(z)+(Math.floor((z+19)/8)%2?1:-1)*(width(z)+.9);const lamp=group(root,x,0,z);lantern(lamp,0,0);lamps.push({x,z,root:lamp});if(z<=22)colliders.push({x,z,w:.43,d:.43})}
+ for(const z of [-3,5,13,20,28,36,44,52]){const x=center(z)+(Math.floor((z+19)/8)%2?1:-1)*(width(z)+.9);if(trailClearance(x,z))continue;const lamp=group(root,x,0,z);lantern(lamp,0,0);lamps.push({x,z,root:lamp});if(z<=22)colliders.push({x,z,w:.43,d:.43})}
  // Layer additional trees beyond the southern play limit, leaving the winding path visible.
  for(let row=0;row<5;row++)for(const side of [-1,1])for(let col=0;col<5;col++){const z=26+row*7+rand()*2.5,x=center(z)+side*(width(z)+3.4+col*3.4+rand()*1.1);tree(vegetation,x,z,1+rand()*.65)}
+ // Deliberately frame the Lokin trail with increasingly leafless woodland,
+ // while keeping the full road and its shoulders clear of trunks.
+ for(let i=0;i<13;i++){const x=-12-i*3.2,z=6.2-Math.max(0,-x-22)*.29;
+  for(const side of [-1,1])for(let row=0;row<2;row++){const xx=x+(rand()-.5)*1.4,zz=z+side*(3.9+row*3.2+rand()*1.1);if(branchDistance(xx,zz)<3.4)continue;const size=.85+rand()*.46;
+   if(rand()<corruption(xx))deadTree(vegetation,xx,zz,size,100+i*4+row+side);else tree(vegetation,xx,zz,size);
+   if(xx>-31&&Math.abs(zz)<22)colliders.push({x:xx,z:zz,w:.44*size,d:.44*size});
+  }
+ }
  batchStatic(vegetation);
  function readCooldown(id){try{return Number(localStorage.getItem(storageKey+'.'+id))||0}catch{return 0}}
  function setCooldown(id,ms){try{localStorage.setItem(storageKey+'.'+id,String(Date.now()+ms))}catch{}}
  // Find reachable positions well beyond the road edge, never inside props.
  function chooseLoot(l){
-  const valid=(x,z)=>Math.abs(x)<10.7&&Math.abs(z)<19&&z>-16.5&&roadDist(x,z)>width(z)+2.1
+  const valid=(x,z)=>Math.abs(x)<10.7&&Math.abs(z)<19&&z>-16.5&&roadDist(x,z)>width(z)+2.1&&branchDistance(x,z)>2.7&&routeWalkable(x,z)
    &&!colliders.some(c=>Math.abs(x-c.x)<c.w+1.05&&Math.abs(z-c.z)<c.d+1.05)
    &&!rocks.some(r=>Math.hypot(x-r.x,z-r.z)<r.r+.65)
    &&!loot.some(o=>o!==l&&Number.isFinite(o.x)&&Math.hypot(x-o.x,z-o.z)<2.3);
@@ -75,7 +85,7 @@ export function buildForest(asset,storageKey){
   return {id:'rogue'+i,actor,rig,cone,look,anchor,mixer,play,goal:null,wait:0,ready:readCooldown('rogue'+i)};
  }
  for(let i=0;i<3;i++)rogues.push(spawnRogue(i));
- const clear=(x,z)=>Math.abs(x)<10.3&&Math.abs(z)<21&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.35&&Math.abs(z-c.z)<c.d+.35);
+ const clear=(x,z)=>Math.abs(x)<10.3&&Math.abs(z)<21&&routeWalkable(x,z)&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.35&&Math.abs(z-c.z)<c.d+.35);
  const visible=(a,b)=>!colliders.some(c=>{for(let i=1;i<10;i++){const t=i/10;if(Math.abs(a.x+(b.x-a.x)*t-c.x)<c.w&&Math.abs(a.z+(b.z-a.z)*t-c.z)<c.d)return true}return false});
  function fieldPatrol(dt,center,joined,admit){
   for(const r of rogues){
@@ -90,7 +100,7 @@ export function buildForest(asset,storageKey){
   }
  }
  function update(dt,player,allow,detect,time){
-  points.length=0;points.push({id:'forestReturn',label:'Return to Lupen’s Sanctuary',x:0,z:-21,r:1.4,door:true});
+  points.length=0;points.push(...routePoints);points.push({id:'forestReturn',label:'Return to Lupen’s Sanctuary',x:0,z:-21,r:1.4,door:true});
   for(const l of loot){if(!Number.isFinite(l.x)&&Date.now()>=l.ready&&!l.pending)chooseLoot(l);l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);if(l.g.visible){l.model.position.y=.27+.045*Math.sin(time*2.4);l.model.rotation.y=time*.38;l.ring.scale.setScalar(1+.08*Math.sin(time*3));l.halo.material.opacity=.55+.12*Math.sin(time*2.7);l.sparkles.forEach((s,i)=>{const a=time*.85+i*Math.PI/2;s.position.set(Math.cos(a)*.32,.25+.14*Math.sin(time*2+i),Math.sin(a)*.32)});points.push({id:l.id,label:l.label,x:l.x,z:l.z,r:1.35,loot:l})}}
   for(const r of rogues){r.actor.visible=Date.now()>=r.ready;if(!r.actor.visible)continue;
    const p=r.actor.position;r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*8,z=r.anchor[1]+(Math.random()-.5)*8;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=3+Math.random()*4}
@@ -101,5 +111,5 @@ export function buildForest(asset,storageKey){
    if(allow&&dist<4.1&&(dist<.65||dot>Math.cos(.55))&&visible(p,player)){detect(r);return}
   }
  }
- return {root,actors,colliders,points,rogues,loot,bounds:{x:12,z:22},spawn:[0,-19],title:'Road to Lokin · Outskirts',tick:()=>{},update,fieldPatrol,prepareBattle(center){for(const l of loot)l.g.visible=false;for(const l of lamps)if(Math.abs(l.z-center.z)<12&&Math.abs(l.x-center.x)<8)l.root.visible=false},restoreBattle(rogue,won,joined=new Set([rogue.id])){for(const l of lamps)l.root.visible=true;for(const l of loot)l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);actors.visible=true;for(const r of rogues){r.cone.visible=true;if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won){r.ready=Date.now()+60000;setCooldown(r.id,60000)}}r.actor.visible=Date.now()>=r.ready}},collect(l){l.pending=false;l.ready=Date.now()+45000;l.g.visible=false;setCooldown(l.id,45000);l.x=NaN;l.z=NaN},dispose(){for(const r of rogues){r.mixer.stopAllAction();r.rig.traverse(n=>{if(n.isMesh){if(!bases.has(n.geometry))n.geometry.dispose();for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()}});r.cone.geometry.dispose();r.cone.material.dispose()}root.remove(actors)}};
+ return {root,actors,colliders,points,rogues,loot,bounds:{x:31,z:22},walkBounds:routeWalkable,spawn:[0,-19],title:'Road to Lokin · Outskirts',tick:()=>{},update,fieldPatrol,prepareBattle(center){for(const l of loot)l.g.visible=false;for(const l of lamps)if(Math.abs(l.z-center.z)<12&&Math.abs(l.x-center.x)<8)l.root.visible=false},restoreBattle(rogue,won,joined=new Set([rogue.id])){for(const l of lamps)l.root.visible=true;for(const l of loot)l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);actors.visible=true;for(const r of rogues){r.cone.visible=true;if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won){r.ready=Date.now()+60000;setCooldown(r.id,60000)}}r.actor.visible=Date.now()>=r.ready}},collect(l){l.pending=false;l.ready=Date.now()+45000;l.g.visible=false;setCooldown(l.id,45000);l.x=NaN;l.z=NaN},dispose(){for(const r of rogues){r.mixer.stopAllAction();r.rig.traverse(n=>{if(n.isMesh){if(!bases.has(n.geometry))n.geometry.dispose();for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()}});r.cone.geometry.dispose();r.cone.material.dispose()}root.remove(actors)}};
 }

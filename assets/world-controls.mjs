@@ -12,6 +12,8 @@ export function routeCrossing(inside,x,z,dx,dz){
 export function doorwayCrossing(inside,x,z,dx,dz,points,bounds){
  for(const q of points){
   if(!q.door||routeIds.has(q.id))continue;
+  if(inside==='lokinTown'&&q.id==='cathedral'&&dx<-.1&&Math.hypot(x-q.x,z-q.z)<1.15)return 'chapel';
+  if(['chapel','chapelBasement','chapelBoss'].includes(inside)&&Math.hypot(x-q.x,z-q.z)<.78)return q.id;
   if(!inside&&['shop','library'].includes(q.id)&&dz<-.1&&Math.abs(x-q.x)<.85&&z<=q.z-.48&&z>=q.z-.72)return q.id;
   if(['shop','library'].includes(inside)&&q.id==='exit'&&dz>.1&&Math.abs(x-q.x)<.82&&z>=bounds.z-.20)return 'exit';
   if(inside==='library'&&q.id==='libraryBasement'&&dz<-.1&&Math.abs(x-q.x)<.55&&z<=q.z+.08&&z>=q.z-.3)return q.id;

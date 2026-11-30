@@ -64,7 +64,7 @@ function ruin(p,x,z,w,d,h,yaw,seed,cathedral=false,style='cottage'){
  return g;
 }
 export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test',preview=false){
- const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],rogues=[],loot=[],lamps=[],points=[{id:'townReturn',label:'Return to the road',x:0,z:-38,r:1.6,door:true},{id:'cathedral',label:'Lokin Chapel',x:CHAPEL_DOOR.x,z:CHAPEL_DOOR.z,r:1.8}],uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
+ const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],rogues=[],loot=[],lamps=[],points=[{id:'townReturn',label:'Return to the road',x:0,z:-38,r:1.6,door:true},{id:'cathedral',label:'Lokin Chapel',x:CHAPEL_DOOR.x,z:CHAPEL_DOOR.z,r:1.8,door:true}],uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
  const anchors=[[-7,-24],[9,-12],[-8,5],[11,21]],shadowAnchors=[[-8,-9],[10,2],[-8,25],[6,-31]];
  const land=new T.PlaneGeometry(150,170,100,110);land.rotateX(-Math.PI/2);const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const c=forestGrass(pos.getX(i)-45,pos.getZ(i),1);colors.push(c.r,c.g,c.b)}land.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(land,earthMaterial(land)));
  const paving=group(root),r=.30,dx=Math.sqrt(3)*r,dz=.45,palette=[0x777975,0x747b79,0x95958a,0x656a67,0x8a8479,0x777d7a];

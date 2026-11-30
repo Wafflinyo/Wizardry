@@ -6,15 +6,18 @@ import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.173';
 import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.159';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.195';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.196';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.183';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.183';
-import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.195';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.181';
-import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.195';
-const isWild=id=>id==='forest'||id==='lokinRoad'||id==='lokinTown';
+import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.196';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.196';
+import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.196';
+import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.196';
+import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
+const isChapel=id=>['chapel','chapelBasement','chapelBoss'].includes(id);
+const isWild=id=>id==='forest'||id==='lokinRoad'||id==='lokinTown'||isChapel(id);
 // Match the combat canvas's 2x pixel ratio on normal phones; bound GPU work
 // on very large desktops instead of globally downscaling the battlefield.
 function fieldCameraFrame(vw,vh,zoom=0){
@@ -36,7 +39,7 @@ function fieldCameraFrame(vw,vh,zoom=0){
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
-import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.195';
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.196';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
@@ -47,7 +50,7 @@ try{
  const battlePreview=new URLSearchParams(location.search).get('battlePreview')==='1'&&parent!==window;
  const story=battlePreview?parent.WizardryReadTownBattlePreview?.():new URLSearchParams(location.search).get('story')==='1'?readStory():null;
  const intro=story?.phase==='intro',wakePreview=intro||new URLSearchParams(location.search).get('start')==='basement';
- let savedLocation=story&&!intro&&story.resumeLocation&&[null,'shop','library','libraryBasement','forest','lokinRoad','lokinTown'].includes(story.resumeLocation.inside)?story.resumeLocation:null;
+ let savedLocation=story&&!intro&&story.resumeLocation&&[null,'shop','library','libraryBasement','forest','lokinRoad','lokinTown','chapel','chapelBasement','chapelBoss'].includes(story.resumeLocation.inside)?story.resumeLocation:null;
  // Convert older saved Route II locations into the rotated coordinate system.
  if(savedLocation?.inside==='lokinRoad'&&savedLocation.lokinLayout!==LOKIN_LAYOUT&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.z)){
   const [x,z]=rotateLokinPoint(savedLocation.x,savedLocation.z);
@@ -65,7 +68,7 @@ try{
  window.WizardrySetAlwaysRun=on=>{alwaysRun=!!on;runOption.checked=alwaysRun;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};runOption.onchange=()=>window.WizardrySetAlwaysRun(runOption.checked);
  const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.135');addBattleAnimations(T,asset.animations);
  const forestAsset={scene:asset.scene.clone(true),animations:asset.animations};forestAsset.scene.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});
- function makeZone(id){return id==='forest'?buildForest(forestAsset,story?.locationKey||'wizardry.forest.test'):id==='lokinRoad'?buildLokinRoad(forestAsset,story?.locationKey||'wizardry.lokinroad.test'):id==='lokinTown'?buildLokinTown(forestAsset,story?.locationKey||'wizardry.lokin.town.test',battlePreview):id?buildInterior(id):buildOutdoor()}
+ function makeZone(id){return isChapel(id)?buildChapel(forestAsset,id,(story?.locationKey||'wizardry.chapel.test')+'.'+id,battlePreview,Math.max(1,window.WizardryChapelPartySize||1)):id==='forest'?buildForest(forestAsset,story?.locationKey||'wizardry.forest.test'):id==='lokinRoad'?buildLokinRoad(forestAsset,story?.locationKey||'wizardry.lokinroad.test'):id==='lokinTown'?buildLokinTown(forestAsset,story?.locationKey||'wizardry.lokin.town.test',battlePreview):id?buildInterior(id):buildOutdoor()}
  if(isWild(inside)){scene.remove(zone.root);zone.root.traverse(n=>{if(n.isMesh)n.geometry.dispose()});zone=makeZone(inside);scene.add(zone.root);roomLighting();el('title').textContent=zone.title;bindFlickers()}
  const dai=createDaiDiara(asset);scene.add(dai.root);let daiTalking=false,daiLine=0;
  function placeDai(){
@@ -80,7 +83,7 @@ try{
  function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(action)action.crossFadeTo(next,.15,false);action=next;clipName=name;}
  const shadow=new T.Mesh(new T.CircleGeometry(.36,16),new T.MeshBasicMaterial({color:0x10221b,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;player.add(shadow);
  function groundY(x,z){if(inside)return 0;const r=Math.hypot(x-8.5,z-7.2),s=Math.hypot(x-12,z+4);return r<3.95?.24:r<4.45?.14:s<1.90?.40:s<2.12?.34:s<2.33?.18:0}
- function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinTown'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-36,36);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.45;fill.intensity=.35;el('title').textContent=zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-25,28);focus.z=T.MathUtils.clamp(focus.z,-27,27);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x+8,focus.y+14,focus.z+20);camera.lookAt(focus)}
+ function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinTown'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-36,36);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.45;fill.intensity=.35;el('title').textContent=zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-25,28);focus.z=T.MathUtils.clamp(focus.z,-27,27);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(isChapel(inside)){focus.x=T.MathUtils.clamp(focus.x,-12,12);focus.z=T.MathUtils.clamp(focus.z,-13,13);scene.background.setHex(0x171520);scene.fog.color.copy(scene.background);scene.fog.near=28;scene.fog.far=60;key.intensity=1.35;fill.intensity=.45;}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x+8,focus.y+14,focus.z+20);camera.lookAt(focus)}
  function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=inside==='lokinRoad'?LOKIN_ENTRY_YAW:inside==='lokinTown'?0:Math.PI;updateCamera(1)}
  let cinematic=intro?'wake':null,cinTime=0,departIndex=0,picked=false;
  const canResume=savedLocation&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.z)&&walkable(savedLocation.x,savedLocation.z);
@@ -144,13 +147,13 @@ try{
  const circle=createFieldRing(scene,new T.Vector3());ringFade(circle,1);circle.visible=false;
  let observed=null,joinPending=false,joinRetry=0,partyHudAt=0;
  window.WizardryWorldPosition=()=>({zone:inside||'sanctuary',x:player.position.x,z:player.position.z,yaw:player.rotation.y,walking:lastWalking,running:lastRunning,cutscene:!!(cinematic||uiStory?.open),hp:worldVitals?.hp,mana:worldVitals?.mana});
- window.WizardryPartyUpdate=data=>{partyPeers=data?.members||{};partyBattle=data?.encounter||null;partySelf=data?.peer||'';partyCode=data?.inviteCode||data?.room||'';if(performance.now()-partyHudAt>350||!data){partyHudAt=performance.now();try{window.WizardryPartyHud.draw(el('worldPartyHud'),data,window.WizardryPartyPortrait,p=>parent.WizardryStoryStats?.(p))}catch(e){console.warn('Party HUD',e)}}const connected=!!partyCode;el('storyPartyStatus').textContent=connected?'Party '+Object.keys(partyPeers).length+'/4 · '+partyCode:'Play solo or invite up to three friends.';el('partyCreate').hidden=connected;el('partyJoin').hidden=connected;el('partyCode').parentElement.hidden=connected;el('partyCopy').hidden=!connected;el('partyLeave').hidden=!connected;el('partyPrivacy').disabled=connected&&data.leader!==partySelf;if(connected)el('partyPrivacy').value=data.open?'open':'private';el('partyFind').hidden=connected;if(connected)el('partyFriends').replaceChildren();};
+ window.WizardryPartyUpdate=data=>{partyPeers=data?.members||{};window.WizardryChapelPartySize=Math.max(1,Object.keys(partyPeers).length);partyBattle=data?.encounter||null;partySelf=data?.peer||'';partyCode=data?.inviteCode||data?.room||'';if(performance.now()-partyHudAt>350||!data){partyHudAt=performance.now();try{window.WizardryPartyHud.draw(el('worldPartyHud'),data,window.WizardryPartyPortrait,p=>parent.WizardryStoryStats?.(p))}catch(e){console.warn('Party HUD',e)}}const connected=!!partyCode;el('storyPartyStatus').textContent=connected?'Party '+Object.keys(partyPeers).length+'/4 · '+partyCode:'Play solo or invite up to three friends.';el('partyCreate').hidden=connected;el('partyJoin').hidden=connected;el('partyCode').parentElement.hidden=connected;el('partyCopy').hidden=!connected;el('partyLeave').hidden=!connected;el('partyPrivacy').disabled=connected&&data.leader!==partySelf;if(connected)el('partyPrivacy').value=data.open?'open':'private';el('partyFind').hidden=connected;if(connected)el('partyFriends').replaceChildren();};
  if(story&&!battlePreview){el('storyPartyPanel').hidden=false;for(const [id,command] of [['partyCreate','create'],['partyJoin','join'],['partyLeave','leave']])el(id).onclick=async()=>{try{el('storyPartyStatus').textContent='Connecting…';await parent.WizardryStoryPartyCommand(command,el('partyCode').value.trim(),el('partyPrivacy').value==='open');}catch(e){el('storyPartyStatus').textContent=e.message}};el('partyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(partyCode);el('storyPartyStatus').textContent='Party code copied.'}catch{el('storyPartyStatus').textContent=partyCode}};}
  const portraitImages=new Map(),portraitScene=new T.Scene();portraitScene.background=new T.Color(0x293c48);portraitScene.add(new T.HemisphereLight(0xe2efff,0x817264,2.4));const portraitLight=new T.DirectionalLight(0xffe6c5,2.5);portraitLight.position.set(-3,4,5);portraitScene.add(portraitLight);
  window.WizardryPartyPortrait=(id,look)=>{
   const signature=JSON.stringify(look||{}),old=portraitImages.get(id);if(old?.signature===signature)return old.url;
   const rig=forestAsset.scene.clone(true);rig.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});
-  const fields={};for(const [k,v] of Object.entries({...randomWizardLook(),...look}))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:k!=='staff'};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const v of Object.values(fields))v.oninput?.();if(cfg.staffNode)cfg.staffNode.visible=false;
+  const fields={};for(const [k,v] of Object.entries(look?.variant==='yelvin'?YELVIN_LOOK:{...randomWizardLook(),...look}))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:k!=='staff'};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const v of Object.values(fields))v.oninput?.();if(look?.variant==='yelvin')applyYelvinModel(T,rig,cfg.staffNode);if(cfg.staffNode)cfg.staffNode.visible=false;
   portraitScene.add(rig);rig.updateMatrixWorld(true);const box=new T.Box3().setFromObject(rig),height=box.max.y-box.min.y,head=rig.getObjectByName('Head'),center=head?head.getWorldPosition(new T.Vector3()):box.getCenter(new T.Vector3());center.y+=height*.10;const span=Math.max(.2,height*.34),cam=new T.OrthographicCamera(-span,span,span,-span,.01,20);cam.position.copy(center).add(new T.Vector3(0,.12,4));cam.lookAt(center);
   const size=renderer.getSize(new T.Vector2()),ratio=renderer.getPixelRatio(),viewport=renderer.getViewport(new T.Vector4());let url='';try{renderer.setPixelRatio(1);renderer.setSize(128,128,false);renderer.setViewport(0,0,128,128);renderer.render(portraitScene,cam);url=renderer.domElement.toDataURL('image/png')}finally{renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);renderer.setViewport(viewport);portraitScene.remove(rig);rig.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()});}
   if(url)portraitImages.set(id,{signature,url});return url;
@@ -163,7 +166,7 @@ try{
  function updatePeers(dt){
   const zoneName=inside||'sanctuary',active=partyBattle?.status==='active',seen=new Set();
   for(const [id,peer] of Object.entries(partyPeers)){if(id===partySelf||!peer.pos||peer.pos.zone!==zoneName)continue;seen.add(id);let e=remoteActors.get(id);if(!e){const rig=forestAsset.scene.clone(true);rig.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});const fields={};for(const [k,v] of Object.entries({...randomWizardLook(),...peer.look}))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const v of Object.values(fields))v.oninput?.();const root=group(scene);root.add(rig);root.position.set(peer.pos.x,groundY(peer.pos.x,peer.pos.z),peer.pos.z);e={root,rig,mixer:new T.AnimationMixer(rig),clip:null,action:null,track:{samples:[],interval:200},zone:zoneName};remoteActors.set(id,e)}
-   const inFight=active&&partyBattle.members?.[id],watching=inFight&&!encounter&&inside==='forest',u=watching?partyBattle.state?.units?.find(v=>v.peerId===id):null;
+   const inFight=active&&partyBattle.members?.[id],watching=inFight&&!encounter&&isWild(inside)&&(partyBattle.zone||'forest')===inside,u=watching?partyBattle.state?.units?.find(v=>v.peerId===id):null;
    e.root.visible=!(inFight&&encounter)&&!cinematic;
    if(e.zone!==zoneName||e.wasFighting!==!!watching){e.track.samples=[];e.zone=zoneName;e.wasFighting=!!watching;e.root.position.set(peer.pos.x,groundY(peer.pos.x,peer.pos.z),peer.pos.z)}
    addSample(e.track,peer.pos,Number(peer.seen),performance.now());
@@ -180,13 +183,13 @@ try{
    e.action?.setEffectiveTimeScale(watching?1:name==='Idle'?1:Math.max(.4,Math.min(1.75,speed/(p.running?3.85:1.02))));e.mixer.update(dt);
   }
   for(const [id,e] of remoteActors)if(!seen.has(id)){e.root.visible=false;if(!partyPeers[id]){scene.remove(e.root);e.mixer.stopAllAction();e.rig.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()});remoteActors.delete(id)}}
-  circle.visible=!!(active&&inside==='forest'&&!encounter&&partyBattle.center);if(circle.visible)circle.position.set(partyBattle.center.x+Math.sin(WORLD_CAMERA_YAW)*FIELD_Z,FIELD_MARK_Y,partyBattle.center.z+Math.cos(WORLD_CAMERA_YAW)*FIELD_Z);
+  circle.visible=!!(active&&isWild(inside)&&partyBattle.rogue!=='yelvin'&&(partyBattle.zone||'forest')===inside&&!encounter&&partyBattle.center);if(circle.visible)circle.position.set(partyBattle.center.x+Math.sin(WORLD_CAMERA_YAW)*FIELD_Z,FIELD_MARK_Y,partyBattle.center.z+Math.cos(WORLD_CAMERA_YAW)*FIELD_Z);
  }
   // The host's snapshot drives a lightweight 3D view for party members
  // who have not entered the arena. No local simulation of damage or turns.
  function updateObservedBattle(dt){
-  if(encounter||inside!=='forest')return;
-  const b=partyBattle,active=b?.status==='active'&&b.center;
+  if(encounter||!isWild(inside)||inside==='chapelBoss')return;
+  const b=partyBattle,active=b?.status==='active'&&b.center&&b.rogue!=='yelvin'&&(b.zone||'forest')===inside;
   if(!active){if(observed){const old=observed;observed=null;zone.endSpectate?.(old.keys,b?.id===old.id&&b.status==='finished'&&b.state?.winner===0)}return}
   if(observed?.id!==b.id){if(observed)zone.endSpectate?.(observed.keys,false);observed={id:b.id,keys:new Set([b.rogue])};zone.beginSpectate?.(new T.Vector3(b.center.x,0,b.center.z));}
   const enemies=b.state?.units?.filter(u=>u.team===1)||[];
@@ -216,7 +219,7 @@ try{
  function beginEncounter(rogue,remote=null){
   if(encounter||!story||!worldVitals||worldVitals.hp<=0||(!remote&&partyBattle?.status==='active'))return;if(observed){zone.endSpectate?.(observed.keys,false);observed=null}circle.visible=false;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';
   const town=inside==='lokinTown',routeII=inside==='lokinRoad',mx=(player.position.x+rogue.actor.position.x)/2,mz=(player.position.z+rogue.actor.position.z)/2;
-  const center=remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp(mx,town?-20:routeII?-19:rogue.corrupt?-29:-1,town?20:routeII?22:rogue.corrupt?-13:1),0,T.MathUtils.clamp(mz,town?-28:routeII?-23:-11,town?27:routeII?18:13));
+  const center=rogue.id==='yelvin'?new T.Vector3(0,0,0):inside==='chapel'?new T.Vector3(T.MathUtils.clamp(mx,-5,5),0,T.MathUtils.clamp(mz,-6,5)):remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp(mx,town?-20:routeII?-19:rogue.corrupt?-29:-1,town?20:routeII?22:rogue.corrupt?-13:1),0,T.MathUtils.clamp(mz,town?-28:routeII?-23:-11,town?27:routeII?18:13));
   // Lower the sightline to 19.7 degrees, close to the 3D wizard portrait rig.
   // Raycast every battle slot from the new camera; the combat canvas retains
   // its established 1000x730 coordinate system and targeting.
@@ -268,7 +271,7 @@ try{
   const actorFill=new T.DirectionalLight(0xb9c7ff,.42);actorFill.position.set(4,3,-3);actorScene.add(actorFill);
   const actorFrames=new Map();
   const actorFor=u=>{
-   if(u.team===1)return zone.rogues.find(r=>r.id===u.fieldJoinKey)||null;
+   if(u.team===1)return u.worldLook?.variant==='yelvin'?null:zone.rogues.find(r=>r.id===u.fieldJoinKey)||null;
    if(!u.peerId&&!u.fieldJoinKey||u.peerId&&u.peerId===partySelf||u.fieldJoinKey&&u.fieldJoinKey===partySelf)return {rig:asset.scene,actor:player};
    return remoteActors.get(u.peerId||u.fieldJoinKey)||null;
   };
@@ -323,7 +326,7 @@ try{
     renderer.setViewport(0,0,rw,rh);renderer.setScissorTest(false);
     const patrolDt=Number.isFinite(lastDraw)?Math.min(.30,Math.max(0,(time-lastDraw)/1000)):0;
     zone.actors.visible=true;
-    updatePeers(patrolDt);if(!e.remote)zone.fieldPatrol?.(patrolDt,e.center,e.joined,(rogue)=>{
+    updatePeers(patrolDt);if(!e.remote||e.rogue.id==='yelvin')zone.fieldPatrol?.(patrolDt,e.center,e.joined,(rogue)=>{
      const api=parent.WizardryWorldFieldAdmission;if(typeof api!=='function')return false;
      const accepted=api(rogue.id,rogue.look);
      if(accepted){e.joined.add(rogue.id);return true}return false;
@@ -334,10 +337,10 @@ try{
     lastKey=k;lastDraw=time;renderCost=renderCost*.8+(performance.now()-started)*.2;lastFrame={canvas:buffer,w,h,scale,x:ox,y:oy};return lastFrame;
    }catch(err){failed=true;console.warn('Live field view unavailable:',err);return null}
   };
-  parent.postMessage({type:'wizardry-world-encounter',frame:story.frame,rogue:e.rogue.id,look:e.rogue.look,playerLook:story.look,background:image,center:{x:e.center.x,z:e.center.z},remote:e.remote},location.origin);
+  parent.postMessage({type:'wizardry-world-encounter',frame:story.frame,rogue:e.rogue.id,look:e.rogue.look,playerLook:story.look,background:image,center:{x:e.center.x,z:e.center.z},remote:e.remote,portrait:e.rogue.id==='yelvin'?window.WizardryPartyPortrait('yelvin-portrait',YELVIN_LOOK):null},location.origin);
  }
  // Return to the original scene instead of replacing the iframe/map.
- window.WizardryJoinRemoteField=b=>{if(inside!=='forest'||encounter||!b||!worldVitals||worldVitals.hp<=0)return false;const rogue=zone.rogues.find(r=>r.id===b.rogue);if(!rogue)return false;beginEncounter(rogue,b);return !!encounter};
+ window.WizardryJoinRemoteField=b=>{if(!isWild(inside)||encounter||!b||!worldVitals||worldVitals.hp<=0)return false;const rogue=zone.rogues.find(r=>r.id===b.rogue);if(!rogue)return false;beginEncounter(rogue,b);return !!encounter};
  // Celebration is an ordinary, interruptible overworld animation, never a
  // battle phase or movement lock.
  let victoryDance=null,returnCamera=null;
@@ -402,13 +405,14 @@ try{
  };
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  let portalRetryAt=0;
- async function switchZone(id){if(battlePreview){toast='Lokin combat preview · return via Settings.';toastUntil=performance.now()+2500;portalRetryAt=performance.now()+1000;return;}if(transitioning||performance.now()<portalRetryAt)return;if((id==='lokinRoad'||id==='lokinTown')&&partyCode){toast='Leave your party before entering Route II for now.';toastUntil=performance.now()+3500;portalRetryAt=performance.now()+1500;return;}cancelVictoryDance();returnCamera=null;camera.far=100;camera.updateProjectionMatrix();transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
+ async function switchZone(id,approvedBoss=null){if(id==='yelvinGate'){if(encounter||transitioning||performance.now()<portalRetryAt)return;portalRetryAt=performance.now()+1800;resetInput();try{await parent.WizardryRequestYelvin?.();}catch(e){toast=e.message;toastUntil=performance.now()+4000;}return;}if(battlePreview&&!['chapel','chapelBasement','chapelBoss','chapelExit'].includes(id)){toast='Lokin combat preview · return via Settings.';toastUntil=performance.now()+2500;portalRetryAt=performance.now()+1000;return;}if(transitioning||performance.now()<portalRetryAt)return;cancelVictoryDance();returnCamera=null;camera.far=100;camera.updateProjectionMatrix();transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
   if(!inside){const door=zone.points.find(q=>q.id===id&&q.door);outdoorReturn=door?[door.x,door.z+1.15]:[player.position.x,player.position.z];}
   const from=inside;if(from==='library'&&id==='libraryBasement')libraryReturn=[3.15,4.0];
   if(observed){zone.endSpectate?.(observed.keys,false);observed=null}circle.visible=false;const previous=zone;scene.remove(previous.root);previous.dispose?.();previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
-  inside=['exit','forestReturn'].includes(id)?null:id==='lokinReturn'?'forest':id==='townReturn'?'lokinRoad':id;zone=makeZone(inside);scene.add(zone.root);placeDai();placeElora();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(id==='forestReturn'?[0,10.4]:id==='lokinReturn'?[-27.2,4.65]:id==='townReturn'?[-20.5,25.8]:from==='libraryBasement'&&id==='library'?(libraryReturn||[3.15,4.0]):id==='libraryBasement'?[2.0,3.65]:inside?zone.spawn:outdoorReturn);if(id==='lokinTown')player.rotation.y=0;else if(id==='townReturn')player.rotation.y=Math.PI;else if(id==='lokinRoad')player.rotation.y=LOKIN_ENTRY_YAW;else if(id==='forestReturn')player.rotation.y=Math.PI;else if(id==='lokinReturn')player.rotation.y=Math.PI/2;else if(id==='forest')player.rotation.y=0;else if(id==='exit')player.rotation.y=0;else if(from==='libraryBasement'&&id==='library')player.rotation.y=-Math.PI/2;else if(id==='libraryBasement')player.rotation.y=-Math.PI/2;else if(!from&&['shop','library'].includes(id))player.rotation.y=Math.PI;resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;portalRetryAt=performance.now()+350;safeUntil=performance.now()+4000;saveWorldLocation();
+  inside=['exit','forestReturn'].includes(id)?null:id==='lokinReturn'?'forest':id==='townReturn'?'lokinRoad':id==='chapelExit'?'lokinTown':id;zone=makeZone(inside);scene.add(zone.root);placeDai();placeElora();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(id==='chapelExit'?[-11,11]:from==='chapelBasement'&&id==='chapel'?[CHAPEL_STAIRS[0],CHAPEL_STAIRS[1]+1.7]:from==='chapelBoss'&&id==='chapelBasement'?[BOSS_GATE[0],BOSS_GATE[1]+1.6]:id==='forestReturn'?[0,10.4]:id==='lokinReturn'?[-27.2,4.65]:id==='townReturn'?[-20.5,25.8]:from==='libraryBasement'&&id==='library'?(libraryReturn||[3.15,4.0]):id==='libraryBasement'?[2.0,3.65]:inside?zone.spawn:outdoorReturn);if(id==='lokinTown')player.rotation.y=0;else if(id==='townReturn')player.rotation.y=Math.PI;else if(id==='lokinRoad')player.rotation.y=LOKIN_ENTRY_YAW;else if(id==='forestReturn')player.rotation.y=Math.PI;else if(id==='lokinReturn')player.rotation.y=Math.PI/2;else if(id==='forest')player.rotation.y=0;else if(id==='exit')player.rotation.y=0;else if(from==='libraryBasement'&&id==='library')player.rotation.y=-Math.PI/2;else if(id==='libraryBasement')player.rotation.y=-Math.PI/2;else if(!from&&['shop','library'].includes(id))player.rotation.y=Math.PI;resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;portalRetryAt=performance.now()+350;safeUntil=performance.now()+4000;saveWorldLocation();if(id==='chapelBoss'){const boss=zone.rogues.find(r=>r.id==='yelvin');if(boss&&Date.now()>=boss.ready)beginEncounter(boss,approvedBoss);}
  }
- const descriptions={cathedral:'The trail to Yelvin leads into this ruined chapel. The maze dungeon is not open yet.',footExit:'The road leads out of Lupen’s Sanctuary toward Lokin and the other regions. Load a wizard to begin a journey.',shrine:'The active Teleportation Shrine connects Lupen’s refuges. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Register here for a practice battle. Combat still uses the existing Card Tester arena.',elora:ELORA_GREETING,books:'Browse the library spell catalog in the existing Sanctuary Preview. Rotating stock is unchanged.',craft:'Alchemy workbench. Potion crafting remains in the existing Sanctuary Preview.',wakeBed:'The bed where your wizard first wakes up after being brought to Lupen’s Sanctuary.'};
+ window.WizardryEnterYelvin=b=>switchZone('chapelBoss',b||null);
+ const descriptions={cathedral:'The trail to Yelvin leads into this ruined chapel.',footExit:'The road leads out of Lupen’s Sanctuary toward Lokin and the other regions. Load a wizard to begin a journey.',shrine:'The active Teleportation Shrine connects Lupen’s refuges. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Register here for a practice battle. Combat still uses the existing Card Tester arena.',elora:ELORA_GREETING,books:'Browse the library spell catalog in the existing Sanctuary Preview. Rotating stock is unchanged.',craft:'Alchemy workbench. Potion crafting remains in the existing Sanctuary Preview.',wakeBed:'The bed where your wizard first wakes up after being brought to Lupen’s Sanctuary.'};
  function use(q=near){if(encounter||transitioning||cinematic||modalOpen()||!q)return;if(q.id!=='partyEncounter'&&!withinInteraction(q,player.position))return;near=q;if(near.id==='partyEncounter'){void parent.WizardryStoryPartyCommand('joinbattle').catch(e=>{toast=e.message;toastUntil=performance.now()+3000});return;}if(near.blocked){toast='The road is blocked by fallen trees.';toastUntil=performance.now()+3500;return;}if(routeIds.has(near.id)||near.door)return;if(near.loot){void pickLoot(near.loot);return;}if(near.id==='dai'){daiTalking=true;if(uiStory){uiStory.upstairs();return}daiLine=0;showDaiLine();el('daiDialog').showModal();return}if(story&&!battlePreview&&near.id==='books'&&parent.WizardryOpenSpellLibrary?.()){keys.clear();joy.set(0,0);return}if(story&&['elora','craft'].includes(near.id)&&window.WizardryOpenShop){keys.clear();joy.set(0,0);knob.style.transform='';window.WizardryOpenShop(near.id==='craft'?'craft':'buy');return}el('eloraPortrait').hidden=near.id!=='elora';el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
  function showDaiLine(){el('daiText').textContent=DAI_DIALOGUE[daiLine];el('daiNext').textContent=daiLine===DAI_DIALOGUE.length-1?'Finish':'Continue';}
  el('daiNext').onclick=()=>{if(daiLine+1<DAI_DIALOGUE.length){daiLine++;showDaiLine()}else el('daiDialog').close()};
@@ -446,7 +450,7 @@ try{
   vec.set((keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y);if(vec.length()>1)vec.normalize();
   // WASD / joystick remain screen-relative under the fixed angled camera.
   const sx=vec.x,sz=vec.y,c=Math.cos(WORLD_CAMERA_YAW),s=Math.sin(WORLD_CAMERA_YAW);vec.set(sx*c+sz*s,-sx*s+sz*c);
-  const moving=!encounter&&!cinematic&&!transitioning&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!el('worldInventoryDialog')?.open&&!uiStory?.open&&vec.length()>.1;
+  const moving=!encounter&&!cinematic&&!transitioning&&!parent.WizardryBossPromptOpen?.()&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!el('worldInventoryDialog')?.open&&!uiStory?.open&&vec.length()>.1;
   // Match translation to the authored in-place strides (walk 1.08s,
   // run .72s). Scale gait playback with actual movement, not input alone.
   const dancing=tickVictoryDance(dt,moving);
@@ -458,7 +462,7 @@ try{
    if(next)void switchZone(next);
   }
   el('skipCinematic').hidden=!(cinematic==='wake'||cinematic==='depart');
-  const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!dancing)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.95:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.9:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(isWild(inside)&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&partyBattle?.status!=='active'&&!settings.open&&!el('worldInventoryDialog')?.open&&!el('info').open,beginEncounter,now/1000,observed?.keys);updateObservedBattle(dt);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter)encounterTick(dt);else{updateCamera(dt);tickReturnCamera(dt)}
+  const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!dancing)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.95:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.9:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(isWild(inside)&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!parent.WizardryBossPromptOpen?.()&&partyBattle?.status!=='active'&&!settings.open&&!el('worldInventoryDialog')?.open&&!el('info').open,beginEncounter,now/1000,observed?.keys);updateObservedBattle(dt);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter)encounterTick(dt);else{updateCamera(dt);tickReturnCamera(dt)}
   near=null;let best=Infinity;if(!encounter&&!transitioning&&!cinematic)for(const q of zone.points){if(routeIds.has(q.id)||q.door)continue;if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
   
   interact.disabled=!near;interact.hidden=!near;interact.textContent=near?(near.id==='partyEncounter'?'Join Battle':near.blocked?'Inspect':near.loot?'Collect':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=!encounter&&!cinematic&&now<toastUntil?toast:'';renderer.render(scene,camera);

@@ -1108,7 +1108,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.195").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.196").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -2075,6 +2075,7 @@
     const label=conflict??(emptyTide?"no active environmental rune":sealed?"healing sealed by Dark Grounds":full?(a.card.fieldRounds||a.card.kind==="aromatherapy"?"caster":"target")+" has four runes":Math.round(a.effectiveAccuracy*100)+"% accuracy");
     tally(c,success?"casts":"failed",1);
     if(success){
+      if(c.yelvinBoss&&a.card.school==='dark'){c.yelvinDarkCasts=(c.yelvinDarkCasts||0)+1;if(c.yelvinDarkCasts%5===0){c.yelvinGrowth=(c.yelvinGrowth||0)+1;flash(c,'CORRUPTION +'+c.yelvinGrowth*10+'%','#d4a0ff');recordBattleEvent('Corrupt Yelvin grows more corrupted.');}}
       const cost=effectiveSpellCost(c,a.card);
       tally(c,"mana",Math.min(c.mana,cost));
       c.mana=Math.max(0,c.mana-cost);
@@ -2614,7 +2615,9 @@
   }
   function startNextAction(){
     if(!state||state.phase!=="resolving"||checkBattleEnd())return;
+    if(!state.sequence[state.queueAt]?.potion&&yelvinRay())return;
     while(state.queueAt<state.sequence.length){
+      if(!state.sequence[state.queueAt]?.potion&&yelvinRay())return;
       // Keep the locked round order; a defeated wizard simply loses their action.
       const action=state.sequence[state.queueAt++],c=getUnit(action.casterId),card=BY_ID[action.cardId];
       if(checkBattleEnd())return;
@@ -2874,6 +2877,7 @@
     if(amount>0&&petrified(target)){petrifyBlock(target,amount);return 0;}
     const lost=Math.min(target.hp,amount);
     target.hp-=lost;
+    yelvinBarrier(target);
     if(target.hp<=0){consumeStatus(target,"blood_debt");consumeStatus(target,"cold_storage");consumeStatus(target,"thunder_mine");consumeStatus(target,"guardian_roots");consumeStatus(target,"petrify");}
     if(target.hp<=0){consumeStatus(target,"aromatherapy");consumeStatus(target,"reflective_ice");consumeStatus(target,"sand_warrior");consumeStatus(target,"faultline_bulwark");consumeStatus(target,"lifevine");}
     if(target.hp<=0&&state.environment?.ownerId===target.id)consumeStatus(target,ENVIRONMENT_RUNE);
@@ -3134,10 +3138,18 @@
     recordBattleEvent(target.name+"'s Wind Dome blocks "+(spell?.card?.name||"the incoming spell")+" and disperses.");
     return true;
   }
+  function yelvinScale(n){return 1+.25*(Math.max(1,Math.min(4,n||1))-1);}
+  function yelvinBarrier(u){if(!u?.yelvinBoss||u.hp<=0||u.hp>u.yelvinThreshold||u.yelvinBarrierUsed)return;u.yelvinBarrierUsed=true;u.statuses.push({kind:'yelvin_barrier',school:'dark',value:u.yelvinShield,maxValue:u.yelvinShield,heal:u.yelvinHeal});flash(u,'DARK BARRIER · '+u.yelvinShield+' HP','#c7a0ff');recordBattleEvent('Corrupt Yelvin raises his Dark Barrier.');}
+  function yelvinRay(){
+    if(!state.yelvinBoss||state.round%10!==0||state.yelvinRayRound===state.round)return false;
+    const boss=state.units.find(u=>u.yelvinBoss&&u.hp>0);if(!boss)return false;state.yelvinRayRound=state.round;
+    const targets=[];for(const t of alive(0)){const mark=consumeStatus(t,'death_ray'),amount=Math.round((100+50*(mark?.value||0))*boss.yelvinScale);const dealt=loseHp(boss,t,absorbBarrierDamage(t,amount));if(t.hp<=0)t.defeatElapsedMs=0;flash(t,'DEATH RAY −'+dealt,'#db9cff');targets.push(t.id);}
+    state.skipCue={source:boss.id,remaining:1500,deathRay:targets};recordBattleEvent('Corrupt Yelvin unleashes Death Ray.');paintUI();return true;
+  }
   function spellPower(source,card,spell){
     if(!Builds||!source)return 1;
     if(spell&&spell.damageVariant===undefined)spell.damageVariant=Builds.rollVariant();
-    return (spell?.damageVariant||1)*Builds.multiplier(source,card?.school)*(source.towerDamageScale??1);
+    return (spell?.damageVariant||1)*Builds.multiplier(source,card?.school)*(source.towerDamageScale??1)*(source.yelvinBoss&&card?.school==='dark'?1+.1*(source.yelvinGrowth||0):1);
   }
   function barrierDamagePortion(amount,hp,bonus=0){
     const shieldDamage=Math.min(hp,Math.floor(amount*(1+bonus)));
@@ -3170,6 +3182,8 @@
   }
   function absorbBarrierDamage(target,amount,deferPetrify=false,barrierBonus=0,onlyKind=null){
     if(amount<=0)return amount;
+    const dark=target.statuses.find(st=>st.kind==='yelvin_barrier');
+    if(dark&&!onlyKind){const absorbed=Math.min(amount,dark.value);dark.value-=absorbed;amount-=absorbed;tally(target,'tanked',absorbed);flash(target,'DARK BARRIER −'+absorbed,'#bd93f8');if(dark.value<=0){consumeStatus(target,'yelvin_barrier');recordBattleEvent('Dark Barrier shatters.');}}
     for(const kind of ["sand_warrior","bubble_shield"]){
       if(onlyKind&&kind!==onlyKind)continue;
       const shield=target.statuses.find(st=>st.kind===kind);
@@ -3444,6 +3458,9 @@
       if(base>0&&source.team!==target.team&&(card?.id!=="frostboundcolossus"||(amount>0&&!preventsHitEffects(spell,target))))
         attemptMarkedFreeze(target,card,spell,card?.id==="frostboundcolossus"?Math.random():undefined);
       const directDamage=oldHp-target.hp;
+      if(source.yelvinBoss&&source.team!==target.team&&target.hp>0&&base>0&&directDamage>0){
+        const seen=spell?(spell.deathRayTargets??={}):null;if(!seen||!seen[target.id]){if(seen)seen[target.id]=true;const mark=target.statuses.find(st=>st.kind==='death_ray');if(mark)mark.value++;else target.statuses.push({kind:'death_ray',school:'dark',value:1,sourceId:source.id});flash(target,'DEATH RAY ×'+(mark?.value||1),'#cba2ff');}
+      }
       if(directDamage>0&&target.hp>0&&target.staggerMax&&source.team!==target.team&&card?.stagger){
         const scored=spell?(spell.staggerTargets??={}):null;
         if(!scored||!scored[target.id]){
@@ -4914,6 +4931,7 @@
     if(state.environment&&state.round>=state.environment.expiresRound)clearEnvironment();
     for(const u of state.units)tickPetrify(u);
     state.round++;
+    for(const u of state.units){const shield=u.statuses.find(s=>s.kind==='yelvin_barrier');if(u.hp>0&&shield){const healed=restoreHp(u,u,u.yelvinHeal);if(healed)flash(u,'DARK BARRIER +'+healed+' HP','#c3a3ec');}}
     for(const unit of state.units){const ring=unit.statuses.find(st=>st.kind==="ring_of_fire");if(ring&&(unit.hp<=0||state.round>=ring.expiresRound))consumeStatus(unit,"ring_of_fire");}
     for(const unit of state.units){
       const grave=unit.statuses.find(st=>st.kind==="grave_mark");
@@ -5964,7 +5982,7 @@
           let frame=state.fieldBattle&&fieldActorFrame?fieldActorFrame(u,pose):null;
           if(!frame){loadBattle3D();if(model3DBattle&&!model3DFailed)frame=model3DBattle.frame(u,pose);}
           if(frame){
-            const size=u.worldLook?.variant==='yelvin'?374:300,rect={x:-size/2,y:-size*frame.ground,w:size,h:size};
+            const size=u.worldLook?.variant==='yelvin'?374*(1+Math.min(.65,.075*(u.yelvinGrowth||0))):300,rect={x:-size/2,y:-size*frame.ground,w:size,h:size};
             paintBody(g,ctx=>ctx.drawImage(frame.canvas,rect.x,rect.y,rect.w,rect.h),rect,u.hp>0);
             g.restore();return;
           }
@@ -6068,6 +6086,8 @@
       case "pressure_drop":return {title:"Decay of Strength · Outgoing damage",detail:"All hits of this wizard’s next damaging spell deal 25% less damage. Lasts until used or cleansed."};
       case "cold_storage":return {title:"Cold Storage · Banked resources",detail:"The crystal breaks at the start of round "+st.releaseRound+" and releases up to 2 mana and 150 HP."};
       case "ring_of_fire":return {title:"Ring of Fire · Fire debuff",detail:"100 damage whenever HP is actually restored. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
+      case "death_ray":return {title:"Death Ray · "+st.value+" stacks",detail:"Next Death Ray deals "+Math.round((100+50*st.value)*(state.units.find(v=>v.yelvinBoss)?.yelvinScale||1))+" damage before shields. Triggers on every tenth round; resets after the beam."};
+      case "yelvin_barrier":return {title:"Dark Barrier",detail:st.value+" / "+st.maxValue+" shield HP. Restores "+st.heal+" HP each round while intact. Triggers only once."};
       case "grave_mark":return {title:"Grave Mark · Dark debuff",detail:"On defeat, all living allies of the applying caster recover 250 HP each. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
       case "puppet_curse":return {title:"Puppet Curse · Dark debuff",detail:"Next successful damaging spell returns 25% of total HP damage dealt (max 300 HP), then consumes this rune. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
       case "blood_debt":return {title:"Blood Debt · Healing theft",detail:"The next HP recovery sends half to "+(getUnit(st.creditorId)?.name||"the caster")+", up to 200 HP. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
@@ -6341,7 +6361,7 @@
       if(!st)return;
       const r=statusRuneRect(u,i);
       const school=statusSchool(st,u);
-      drawStatusStone(g,r,school,runeColors[school]);
+      drawStatusStone(g,r,school,runeColors[school]);if(st.kind==='death_ray'||st.kind==='yelvin_barrier'){g.font='bold 11px system-ui';g.textAlign='center';g.fillStyle='#fff';g.fillText(st.kind==='death_ray'?'×'+st.value:'◆',r.x,r.y+13);}
     });
     g.restore();
   }
@@ -7140,6 +7160,7 @@
     }
     if(state.skipCue?.potion){
       const cue=state.skipCue,u=getUnit(cue.source),p=clamp(1-cue.remaining/1200,0,1);
+      if(cue.deathRay&&u)for(const id of cue.deathRay){const t=getUnit(id);if(t)renderables.push({type:'death-ray',depthY:t.y+.3,priority:4,draw:()=>{g.save();g.globalAlpha=Math.min(1,cue.remaining/350);g.strokeStyle='#542478';g.lineWidth=24;g.beginPath();g.moveTo(u.x,u.y-110);g.lineTo(t.x,t.y-60);g.stroke();g.strokeStyle='#d1a2ff';g.lineWidth=7;g.stroke();g.restore();}});}
       if(u)renderables.push({type:'potion-use',depthY:u.y+.2,priority:2,draw:()=>{
         const color=cue.effect.hp?'#a8f6a3':cue.effect.mana?'#77c9ff':'#ffc77b',k=unitSlotFactor(u);
         g.save();g.translate(u.x,u.y);g.scale(k,k);
@@ -8605,7 +8626,10 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;fieldActorFrame=typeof entry.actorFrame==='function'?entry.actorFrame:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;if(!fieldActorFrame)loadBattle3D();paintUI();},
+    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;fieldActorFrame=typeof entry.actorFrame==='function'?entry.actorFrame:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.yelvinBoss=entry.rogue==='yelvin';state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}if(state.yelvinBoss){const boss=state.units.find(u=>u.team===1),n=state.fieldPartySize,k=yelvinScale(n);
+      boss.name='Corrupt Yelvin';boss.worldLook={variant:'yelvin'};boss.yelvinBoss=true;boss.yelvinScale=k;boss.hp=boss.maxHp=Math.round(8000*k);boss.yelvinThreshold=Math.round(2000*k);boss.yelvinShield=Math.round(1200*k);boss.yelvinHeal=Math.round(100*k);boss.yelvinGrowth=0;boss.yelvinDarkCasts=0;boss.stagger=0;boss.staggerMax=Math.round(300*k);boss.staggerBreak=false;boss.masteries=['dark'];boss.towerDamageScale=.90;boss.grimoire=Builds.progressionDeck(CARDS,boss.masteries,Builds.MAX_LEVEL);startHand(boss);
+      for(let i=1;i<=Math.min(3,n);i++){const u=makeFieldJoinUnit({team:1,index:i,key:'shadowling'+(i-1),look:{variant:'shadowling'}});u.towerDamageScale*=.8;state.units.push(u);}
+    }fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;if(!fieldActorFrame)loadBattle3D();paintUI();},
     queueFieldJoin,prepareRemoteField:()=>{state.phase='waiting';state.plans={};state.humanByTeam={0:null,1:null};paintUI();},fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
     clearFieldBattle:()=>{closeStatusInfo();fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldActorFrame=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;delete document.body.dataset.fieldJoining;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},

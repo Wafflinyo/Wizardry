@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.125';
-import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.125';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.125';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.125';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.125';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.126';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.126';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.126';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.126';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.126';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -12,7 +12,12 @@ try{
  scene.add(new T.HemisphereLight(0xa6c9f0,0x526b55,2));const key=new T.DirectionalLight(0xbad5ff,2.1);key.position.set(-10,16,7);scene.add(key);const fill=new T.DirectionalLight(0xffc591,.65);fill.position.set(8,4,-4);scene.add(fill);
  const camera=new T.OrthographicCamera(-10,10,10,-10,.1,100),focus=new T.Vector3();
  let zone=buildOutdoor(),inside=null,transitioning=false,near=null;scene.add(zone.root);
- const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.125');addBattleAnimations(T,asset.animations);
+ let flickers=[];function bindFlickers(){flickers=[];zone.root.traverse(n=>{if(typeof n.userData.flicker==='function')flickers.push(n.userData.flicker)})}bindFlickers();
+ let alwaysRun=false;try{alwaysRun=localStorage.getItem('wizardry.sanctuary.alwaysRun')==='true'}catch{}
+ const settings=el('settings'),runOption=el('alwaysRun');runOption.checked=alwaysRun;
+ el('openSettings').onclick=()=>settings.showModal();el('closeSettings').onclick=()=>settings.close();
+ runOption.onchange=()=>{alwaysRun=runOption.checked;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};
+ const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.126');addBattleAnimations(T,asset.animations);
  const player=new T.Group();player.add(asset.scene);scene.add(player);
  const fields={};for(const [k,v] of Object.entries(randomWizardLook()))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};configureWizardModel(T,asset,k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();
  const mixer=new T.AnimationMixer(asset.scene);let action=null,clipName=null;
@@ -25,24 +30,28 @@ try{
  function resize(){const w=view.clientWidth,h=view.clientHeight,v=inside?Math.max(6.6,6*h/w):Math.max(8.3,6.7*h/w);camera.left=-v*w/h;camera.right=v*w/h;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
  new ResizeObserver(resize).observe(view);resize();
  const keys=new Set(),joy=new T.Vector2(),pad=el('joystick'),knob=el('knob');let pointer=null;
- addEventListener('keydown',e=>{if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(e.key.toLowerCase()))e.preventDefault();keys.add(e.key.toLowerCase());if((e.key.toLowerCase()==='e'||e.key===' ')&&!e.repeat&&!el('info').open)use()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();joy.set(0,0);knob.style.transform=''});
+ addEventListener('keydown',e=>{if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(e.key.toLowerCase()))e.preventDefault();keys.add(e.key.toLowerCase());if((e.key.toLowerCase()==='e'||e.key===' ')&&!e.repeat&&!el('info').open&&!settings.open)use()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();joy.set(0,0);knob.style.transform=''});
  function stick(e){const r=pad.getBoundingClientRect();joy.set((e.clientX-r.left-r.width/2)/(r.width*.36),(e.clientY-r.top-r.height/2)/(r.height*.36));if(joy.length()>1)joy.normalize();knob.style.transform='translate('+joy.x*r.width*.28+'px,'+joy.y*r.height*.28+'px)'}
  pad.addEventListener('pointerdown',e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);stick(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer)stick(e)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(e.pointerId===pointer){pointer=null;joy.set(0,0);knob.style.transform=''}});
  function walkable(x,z){const b=zone.bounds;return Math.abs(x)<=b.x&&Math.abs(z)<=b.z&&!zone.colliders.some(c=>Math.abs(x-c.x)<c.w+.29&&Math.abs(z-c.z)<c.d+.29)}
  let outdoorReturn=[0,9];const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function switchZone(id){if(transitioning)return;transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
-  if(!inside)outdoorReturn=[player.position.x,player.position.z];const previous=zone;scene.remove(previous.root);previous.root.traverse(n=>{if(n.isMesh)n.geometry.dispose()});
-  inside=id==='exit'?null:id;zone=inside?buildInterior(inside):buildOutdoor();scene.add(zone.root);el('title').textContent=zone.title;spawn(inside?zone.spawn:outdoorReturn);resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;
+  if(!inside)outdoorReturn=[player.position.x,player.position.z];const previous=zone;scene.remove(previous.root);previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose()}});
+  inside=id==='exit'?null:id;zone=inside?buildInterior(inside):buildOutdoor();scene.add(zone.root);bindFlickers();el('title').textContent=zone.title;spawn(inside?zone.spawn:outdoorReturn);resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;
  }
  const descriptions={shrine:'Saloz’s active teleportation shrine. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Walkable training grounds. Combat still uses the existing Card Tester arena.',elora:'Potion shop interior preview. Buying and crafting remain in the original Sanctuary Preview.',books:'Spell library interior preview. The existing rotating stock is unchanged.'};
- function use(){if(transitioning||!near)return;if(near.door){void switchZone(near.id);return}el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
+ function use(){if(transitioning||settings.open||!near)return;if(near.door){void switchZone(near.id);return}el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
  interact.onclick=use;el('closeInfo').onclick=()=>el('info').close();
  let last=performance.now();const vec=new T.Vector2();
  renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   vec.set((keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y);if(vec.length()>1)vec.normalize();
-  const moving=!transitioning&&!el('info').open&&vec.length()>.1;
-  if(moving){const p=player.position,dx=vec.x*dt*3.5,dz=vec.y*dt*3.5;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*13)}
-  play(moving?'Walk':'Idle');mixer.update(dt);zone.tick(now/1000);updateCamera(dt);
+  const moving=!transitioning&&!el('info').open&&!settings.open&&vec.length()>.1;
+  // Match translation to the authored in-place strides (walk 1.08s,
+  // run .72s). Scale gait playback with actual movement, not input alone.
+  const run=alwaysRun||keys.has('shift'),speed=run?1.85:1.02;
+  let traveled=0;
+  if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
+  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(1.15,traveled/Math.max(.0001,dt*speed))):1);mixer.update(dt);zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
   near=null;let best=Infinity;if(!transitioning)for(const q of zone.points){const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
   interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':'Enter'):'Interact'):'Interact';hint.textContent=near?near.label:inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
  });el('loading').hidden=true;

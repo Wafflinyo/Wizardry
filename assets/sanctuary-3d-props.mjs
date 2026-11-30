@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const mats=new Map();
 export function mesh(p,g,c,x=0,y=0,z=0,glow=false){if(!mats.has(c+':'+glow))mats.set(c+':'+glow,new T.MeshStandardMaterial({color:c,flatShading:true,roughness:.9,emissive:glow?c:0,emissiveIntensity:glow?.55:0,side:T.DoubleSide}));const m=new T.Mesh(g,mats.get(c+':'+glow));m.position.set(x,y,z);p.add(m);return m}
 export const box=(p,w,h,d,c,x=0,y=0,z=0,g=false)=>mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z,g);
@@ -6,11 +7,65 @@ export const cyl=(p,a,b,h,c,x=0,y=0,z=0,n=8)=>mesh(p,new T.CylinderGeometry(a,b,
 export function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g}
 export function rock(p,x,z,s=.8){const r=mesh(p,new T.DodecahedronGeometry(s,0),0x657477,x,s*.4,z);r.scale.set(1.15,.7,.9);r.rotation.y=x;return r}
 export function tree(p,x,z,s=1){const g=group(p,x,0,z);g.scale.setScalar(s);cyl(g,.18,.27,1.7,0x58413a,0,.85,0,6);for(let i=0;i<3;i++){const m=cyl(g,0,1.3-i*.24,1.85,[0x244c48,0x316151,0x48775b][i],0,1.8+i*.8,0,7);m.rotation.y=i*.42}return g}
-export function lantern(p,x,z){const g=group(p,x,0,z);box(g,.13,2.15,.13,0x574034,0,1.075,0);box(g,.48,.46,.48,0xffc376,0,1.94,0,true);box(g,.62,.11,.62,0x574034,0,2.22,0);box(g,.62,.1,.62,0x574034,0,1.68,0);return g}
-export function roof(p,w,d,h,y,c){const shape=new T.Shape();shape.moveTo(-w/2,0);shape.lineTo(w/2,0);shape.lineTo(0,h);shape.closePath();const g=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false});g.translate(0,y,-d/2);return mesh(p,g,c)}
-export function house(p,x,z,w,d,h,wall,roofColor,library=false){const g=group(p,x,0,z);box(g,w+.4,.32,d+.4,0x737c76,0,.16,0);box(g,w,h,d,wall,0,h/2+.25,0);roof(g,w+.65,d+.65,library?1.65:1.4,h+.25,roofColor);
- for(const s of [-1,1]){box(g,.17,h,.19,0x64493b,s*(w/2-.1),h/2+.25,d/2+.04);box(g,1.05,1.12,.09,0x59443a,s*w*.30,1.8,d/2+.06);box(g,.82,.85,.09,0xffcc82,s*w*.30,1.8,d/2+.12,true);box(g,.07,.87,.10,0x654c3c,s*w*.30,1.8,d/2+.18);box(g,.85,.07,.10,0x654c3c,s*w*.30,1.8,d/2+.18)}
- box(g,1.16,1.9,.17,0x53382d,0,1.2,d/2+.08);box(g,1.5,.18,.56,0x747c75,0,.1,d/2+.4);box(g,.08,.1,.08,0xc9a55f,.37,1.05,d/2+.2);if(!library)box(g,.65,1.4,.65,0x75635d,w*.28,h+.8,-.4);else for(const s of [-1,1])box(g,.22,h,.23,0xc2b297,s*w*.22,h/2+.25,d/2+.03);return g}
+// Merge static decorative parts by material to keep mobile draw calls low.
+export function batchStatic(root){
+ root.updateMatrixWorld(true);const inverse=root.matrixWorld.clone().invert(),groups=new Map(),sources=[];
+ root.traverse(n=>{if(!n.isMesh||Array.isArray(n.material))return;const geo=n.geometry.index?n.geometry.toNonIndexed():n.geometry.clone();geo.applyMatrix4(inverse.clone().multiply(n.matrixWorld));for(const name of Object.keys(geo.attributes))if(!['position','normal'].includes(name))geo.deleteAttribute(name);if(!geo.getAttribute('normal'))geo.computeVertexNormals();if(!groups.has(n.material))groups.set(n.material,[]);groups.get(n.material).push(geo);sources.push(n);});
+ for(const [material,geos] of groups){const g=mergeGeometries(geos,false);geos.forEach(x=>x.dispose());if(g)root.add(new T.Mesh(g,material));}
+ for(const n of sources){n.removeFromParent();n.geometry.dispose()}return root;
+}
+let glowTexture;
+function glowMap(){if(glowTexture)return glowTexture;const c=document.createElement('canvas');c.width=c.height=64;const ctx=c.getContext('2d'),g=ctx.createRadialGradient(32,32,1,32,32,32);g.addColorStop(0,'rgba(255,185,90,.68)');g.addColorStop(.35,'rgba(255,170,75,.35)');g.addColorStop(1,'rgba(255,150,60,0)');ctx.fillStyle=g;ctx.fillRect(0,0,64,64);return glowTexture=new T.CanvasTexture(c);}
+export function lantern(p,x,z){
+ const g=group(p,x,0,z),body=group(g);const bronze=0x886943,iron=0x3f4143;
+ cyl(body,.32,.43,.19,0x68726c,0,.095,0,8);cyl(body,.18,.28,.24,iron,0,.31,0,8);cyl(body,.065,.115,1.72,iron,0,1.15,0,8);
+ for(const y of [.48,1.55,1.92])cyl(body,.14,.14,.09,bronze,0,y,0,8);
+ cyl(body,.27,.12,.18,bronze,0,2.02,0,8);cyl(body,.32,.24,.11,iron,0,2.15,0,8);
+ for(const a of [Math.PI/4,Math.PI*3/4,Math.PI*5/4,Math.PI*7/4]){const px=Math.sin(a)*.27,pz=Math.cos(a)*.27;box(body,.045,.58,.045,bronze,px,2.46,pz)}
+ cyl(body,.07,.38,.27,iron,0,2.88,0,8);cyl(body,.14,.29,.08,bronze,0,2.77,0,8);mesh(body,new T.OctahedronGeometry(.09),bronze,0,3.08,0);
+ batchStatic(body);
+ const glass=new T.Mesh(new T.CylinderGeometry(.25,.24,.52,8,1,true),new T.MeshBasicMaterial({color:0xffd49b,transparent:true,opacity:.12,depthWrite:false,side:T.DoubleSide}));glass.position.y=2.46;g.add(glass);
+ const flame=new T.Group();flame.position.y=2.23;g.add(flame);const outer=new T.Mesh(new T.IcosahedronGeometry(.19,0),new T.MeshBasicMaterial({color:0xff8b30}));outer.scale.set(.64,1.65,.64);outer.position.y=.23;flame.add(outer);
+ const inner=new T.Mesh(new T.IcosahedronGeometry(.13,0),new T.MeshBasicMaterial({color:0xffe3a0}));inner.scale.set(.65,1.35,.65);inner.position.y=.16;flame.add(inner);
+ const light=new T.Mesh(new T.PlaneGeometry(4.2,4.2),new T.MeshBasicMaterial({map:glowMap(),color:0xffc179,transparent:true,opacity:.62,depthWrite:false,blending:T.AdditiveBlending}));light.rotation.x=-Math.PI/2;light.position.y=.065;g.add(light);
+ g.userData.flicker=t=>{const f=.5+.27*Math.sin(t*13+x*2)+.15*Math.sin(t*22+z);flame.scale.set(1-.1*f,.86+.29*f,1-.1*f);flame.rotation.z=.09*Math.sin(t*9+x);light.material.opacity=.40+.26*f;};
+ return g;
+}
+export function roof(p,w,d,h,y,c){ // swept roof, flared eaves, rows of individually shaded shingles
+ const cross=[[-w/2,0],[-w*.39,.23*h],[-w*.23,.68*h],[0,h],[w*.23,.68*h],[w*.39,.23*h],[w/2,0]];
+ for(let i=0;i<cross.length-1;i++){const [x0,y0]=cross[i],[x1,y1]=cross[i+1],len=Math.hypot(x1-x0,y1-y0),angle=Math.atan2(y1-y0,x1-x0);
+  const panel=box(p,len+.06,.14,d,c,(x0+x1)/2,y+(y0+y1)/2,0);panel.rotation.z=angle;
+  const rows=Math.ceil(len/.34),cols=Math.ceil(d/.62);
+  for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){const u=(row+.5)/rows,cz=-d/2+(col+.5)*d/cols;const tone=new T.Color(c).multiplyScalar([.86,.98,1.10,1.04][(row+col*3+i)%4]).getHex();const tile=box(p,len/rows+.035,.07,d/cols-.025,tone,x0+(x1-x0)*u-.08*Math.sin(angle),y+y0+(y1-y0)*u+.08*Math.cos(angle),cz);tile.rotation.z=angle}
+ }
+ for(const z of [-d/2,d/2]){const sh=new T.Shape();sh.moveTo(-w/2,0);for(const [x,v] of cross)sh.lineTo(x,v);sh.lineTo(w/2,0);sh.closePath();const g=new T.ExtrudeGeometry(sh,{depth:.095,bevelEnabled:false});g.translate(0,y,z-.045);mesh(p,g,c);
+ for(let i=0;i<cross.length-1;i++){const [x0,y0]=cross[i],[x1,y1]=cross[i+1],beam=box(p,Math.hypot(x1-x0,y1-y0)+.08,.15,.18,0xbda077,(x0+x1)/2,y+(y0+y1)/2,z);beam.rotation.z=Math.atan2(y1-y0,x1-x0)}}
+ const ridge=box(p,.17,.18,d+.2,0xc3a176,0,y+h,0);return ridge;
+}
+function arch(p,w,h,c,x,y,z,depth=.1,thickness=.12){const r=w/2;const outer=new T.Shape();outer.moveTo(-r-thickness,0);outer.lineTo(-r-thickness,h-r);outer.absarc(0,h-r,r+thickness,Math.PI,0,true);outer.lineTo(r+thickness,0);outer.closePath();const hole=new T.Path();hole.moveTo(-r,0);hole.lineTo(r,0);hole.lineTo(r,h-r);hole.absarc(0,h-r,r,0,Math.PI,false);hole.closePath();outer.holes.push(hole);const m=mesh(p,new T.ExtrudeGeometry(outer,{depth,bevelEnabled:false}),c,x,y,z);return m}
+function archedPane(p,w,h,c,x,y,z,glow=false){const r=w/2,s=new T.Shape();s.moveTo(-r,0);s.lineTo(-r,h-r);s.absarc(0,h-r,r,Math.PI,0,true);s.lineTo(r,0);s.closePath();return mesh(p,new T.ExtrudeGeometry(s,{depth:.08,bevelEnabled:false}),c,x,y,z,glow)}
+export function house(p,x,z,w,d,h,wall,roofColor,library=false){
+ const g=group(p,x,0,z),front=d/2;
+ box(g,w+.42,.32,d+.42,0x686e69,0,.16,0);box(g,w,h,d,wall,0,h/2+.28,0);
+ // Individually staggered stonework, timber framing and a decorative cornice.
+ for(let row=0;row<2;row++)for(let i=0;i<Math.ceil(w/.6);i++){const bx=-w/2+.28+i*.6+(row%2)*.12;if(bx>w/2-.2)continue;box(g,.55,.2,.15,[0x858b80,0x94978a,0x727d75][(i+row)%3],bx,.15+row*.21,front+.075)}
+ const trim=library?0xc1b18f:0x624637;for(const y of [.53,h+.16])box(g,w+.18,.18,.16,trim,0,y,front+.09);
+ for(const s of [-1,1]){box(g,.22,h,.23,trim,s*(w/2-.13),h/2+.28,front+.09);box(g,.19,h,.19,trim,s*(w/2-.13),h/2+.28,-front-.03);}
+ roof(g,w+.8,d+.8,library?2.15:1.85,h+.28,roofColor);
+ for(const s of [-1,1]){
+  const wx=s*w*.31,wy=library?1.03:1.2,ww=library?1.06:.84,wh=library?2.05:1.35;
+  archedPane(g,ww,wh,library?0x9ed3df:0xffd08b,wx,wy,front+.10,true);arch(g,ww,wh,trim,wx,wy,front+.19,.10,.11);
+  box(g,.055,wh-.04,.07,trim,wx,wy+wh/2,front+.24);box(g,ww,.065,.08,trim,wx,wy+wh*.46,front+.25);
+  box(g,ww+.34,.13,.41,trim,wx,wy-.08,front+.18);
+  if(!library){box(g,ww+.2,.23,.36,0x744f3a,wx,wy-.29,front+.29);for(let j=0;j<5;j++){const xx=wx+(j-2)*.17;mesh(g,new T.IcosahedronGeometry(.14,0),0x517950,xx,wy-.15,front+.33);mesh(g,new T.IcosahedronGeometry(.09,0),j%2?0xe6a4c8:0xd9bd8a,xx,wy-.03,front+.39)}}
+  else{cyl(g,.15,.22,3.3,0xc1b18f,s*w*.19,1.9,front+.14,8);cyl(g,.27,.30,.16,0x8b826f,s*w*.19,.42,front+.14,8);cyl(g,.28,.21,.15,0xd2bb8e,s*w*.19,3.56,front+.14,8)}
+ }
+ archedPane(g,1.20,2.05,0x4e3630,0,.24,front+.1);arch(g,1.2,2.05,trim,0,.24,front+.19,.12,.15);for(const x of [-.39,-.13,.13,.39])box(g,.035,1.35,.05,0x755142,x,.95,front+.22);box(g,.10,.10,.09,0xd1ae64,.35,1.08,front+.31);
+ box(g,1.65,.17,.58,0x858d80,0,.09,front+.35);box(g,1.85,.09,.84,0x707b72,0,.045,front+.46);
+ if(!library){box(g,.72,1.6,.72,0x73635b,w*.28,h+.95,-.5);box(g,.88,.15,.88,0x9c8876,w*.28,h+1.76,-.5);const sign=group(g,w*.34,2.72,front+.4);box(sign,.08,.08,.8,0x634637,0,.35,.22);box(sign,.8,.64,.1,0x69463c,0,0,.55);mesh(sign,new T.OctahedronGeometry(.19),0xa7d3ba,0,0,.64,true);}
+ else{const upper=group(g,0,h+.40,front+.04);archedPane(upper,1.05,1.15,0x75b7d1,0,.02,.08,true);arch(upper,1.05,1.15,0xd1b88d,0,.02,.16,.08,.11);mesh(upper,new T.OctahedronGeometry(.21),0xa2dce6,0,.48,.25,true);for(const s of [-1,1]){const tower=group(g,s*w*.48,0,-d*.32);cyl(tower,.58,.7,h+1.0,0x9ba89b,0,(h+1)/2,0,8);cyl(tower,0,.79,1.75,roofColor,0,h+1.85,0,8);mesh(tower,new T.OctahedronGeometry(.16),0xe6c477,0,h+2.8,0,true)}}
+ return batchStatic(g);
+}
 export function potion(p,x,y,z,c){const g=group(p,x,y,z);cyl(g,.12,.16,.28,c,0,.14,0,7);cyl(g,.065,.065,.16,c,0,.34,0,6);cyl(g,.08,.08,.07,0xa68765,0,.43,0,6);return g}
 export function board(p,x,z){const g=group(p,x,0,z);for(const s of [-1,1])box(g,.15,2.2,.15,0x62452e,s*.72,1.1,0);box(g,1.9,1.16,.19,0x75523a,0,1.58,0);for(let i=0;i<3;i++){box(g,.43,.64,.03,0xe3c89a,(i-1)*.51,1.6,.12);for(let j=0;j<4;j++)box(g,.28,.022,.035,0x92714c,(i-1)*.51,1.79-j*.11,.15)}box(g,2.1,.15,.43,0x503b2f,0,2.2,0)}
 export function bookshelf(p,x,z,rot=0){const g=group(p,x,0,z);g.rotation.y=rot;box(g,2.3,2.8,.38,0x60412d,0,1.4,0);for(let i=0;i<4;i++){box(g,2.3,.1,.65,0xa17b50,0,.18+i*.7,.2);for(let j=0;j<8;j++){const h=.32+((i+3*j)%4)*.075;box(g,.22,h,.36,[0x743a50,0x37675d,0x9d7542,0x465f87][(i+j)%4],-.91+j*.26,.24+i*.7+h/2,.25)}}}

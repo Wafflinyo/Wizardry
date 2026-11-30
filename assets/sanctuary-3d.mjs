@@ -9,9 +9,9 @@ import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.182';
-import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.179';
-import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.179';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.183';
+import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.183';
+import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.183';
 import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.181';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.182';
 const isWild=id=>id==='forest'||id==='lokinRoad'||id==='lokinTown';
@@ -195,9 +195,9 @@ try{
    r.actor.visible=!u||u.hp>0;r.cone.visible=false;r.actor.position.x=slot.x;r.actor.position.z=slot.z;r.actor.position.y=0;r.actor.rotation.y=-Math.PI/2;
    r.play(u&&b.state?.animation?.source===u.id?'BattleCast':'BattleIdle');r.mixer.update(dt);
   }
-  if(!joinPending&&performance.now()>=joinRetry&&!transitioning&&!cinematic&&!modalOpen()&&worldVitals?.hp>0&&!b.members?.[partySelf]&&!['ending','finished'].includes(b.state?.phase)&&insideField(player.position.x,player.position.z,b.center,.20)){
+  if(!joinPending&&performance.now()>=joinRetry&&!transitioning&&!cinematic&&!modalOpen()&&worldVitals?.hp>0&&!['ending','finished'].includes(b.state?.phase)&&insideField(player.position.x,player.position.z,b.center,.20)){
    joinPending=true;joinRetry=performance.now()+900;
-   Promise.resolve(parent.WizardryStoryPartyCommand('joinbattle')).catch(err=>{console.warn('Automatic battle join',err);joinRetry=performance.now()+1500}).finally(()=>{joinPending=false});
+   Promise.resolve(b.members?.[partySelf]?window.WizardryJoinRemoteField(b):parent.WizardryStoryPartyCommand('joinbattle')).catch(err=>{console.warn('Automatic battle join',err);joinRetry=performance.now()+1500}).finally(()=>{joinPending=false});
   }
  }
  let worldVitals=null,regenAt=performance.now()+1000,manaAt=performance.now()+20000;

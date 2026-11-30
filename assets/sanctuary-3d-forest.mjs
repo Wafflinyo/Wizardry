@@ -100,7 +100,7 @@ export function buildForest(asset,storageKey){
    const dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let walking=false;
    if(d>.15){const yaw=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(yaw-r.actor.rotation.y),Math.cos(yaw-r.actor.rotation.y));r.actor.rotation.y+=delta*Math.min(1,dt*5);const x=p.x+dx/d*dt*.85,z=p.z+dz/d*dt*.85;if(clear(x,z,r)){p.x=x;p.z=z;walking=true}else r.goal=null}
    r.play(walking?'Walk':'Idle');r.mixer.update(dt);
-   if(insideField(p.x,p.z,center)){if(admit(r))r.actor.visible=false;else r.actor.visible=false;}
+   if(insideField(p.x,p.z,center)){if(admit(r))r.actor.visible=false;}
   }
  }
  function update(dt,player,allow,detect,time,spectating=null){

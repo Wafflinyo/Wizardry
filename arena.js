@@ -5865,8 +5865,8 @@
     const slotScale=scale*unitSlotFactor(u);
     if(u.hp>0&&u.statuses.some(st=>st.kind==='yelvin_barrier')){
       const pulse=state.flashes.findLast(f=>f.yelvinBarrier===u.id),grow=pulse?(.25+.75*clamp(pulse.age/.45,0,1)):1;
-      const radius=96*(1+Math.min(.65,.075*(u.yelvinGrowth||0)))*grow,h=radius*1.35,tm=performance.now(),tau=Math.PI*2;
-      g.save();g.translate(0,-h);g.scale(radius,h);
+      const bossSize=374*(1+Math.min(.65,.075*(u.yelvinGrowth||0)))*scale;const radius=Math.max(108,bossSize*.48)*grow,h=Math.max(170,bossSize*.61)*grow,tm=performance.now(),tau=Math.PI*2;
+      g.save();g.translate(0,18-h);g.scale(radius,h);
       const film=g.createRadialGradient(-.32,-.42,.06,0,0,1);
       film.addColorStop(0,'#a65bdd15');film.addColorStop(.58,'#3d105a18');film.addColorStop(.83,'#56227d55');film.addColorStop(.96,'#a05bd4a0');film.addColorStop(1,'#7130a1cc');
       g.fillStyle=film;g.beginPath();g.arc(0,0,1,0,tau);g.fill();
@@ -6991,18 +6991,18 @@
     g.restore();
   }
   function drawYelvinRay(ctx,boss,targets,ms){
-    const x=500,y=state.fieldBattle?440:414,charge=clamp(ms/850,0,1),fire=clamp((ms-850)/130,0,1)*clamp((2400-ms)/480,0,1),tau=Math.PI*2;
+    const x=500,y=Math.max(105,(16-camera.y)/camera.scale+105),charge=clamp(ms/850,0,1),fire=clamp((ms-850)/130,0,1)*clamp((2400-ms)/480,0,1),tau=Math.PI*2;
     ctx.save();ctx.lineJoin='bevel';
     const fade=clamp(ms/160,0,1)*clamp((2400-ms)/400,0,1);
     ctx.globalAlpha=fade;
-    const r=18+charge*38;
-    const pool=ctx.createRadialGradient(x,y+38,4,x,y+38,100);
-    pool.addColorStop(0,'#2a073b');pool.addColorStop(.55,'#631a9b88');pool.addColorStop(1,'#23052f00');
-    ctx.save();ctx.translate(x,y+38);ctx.scale(1,.36);ctx.translate(-x,-y-38);ctx.fillStyle=pool;ctx.beginPath();ctx.arc(x,y+38,100,0,tau);ctx.fill();ctx.restore();
-    for(let j=0;j<3;j++){ctx.strokeStyle=['#4c116f','#8b36bd','#b363df'][j];ctx.lineWidth=2+j;ctx.beginPath();ctx.ellipse(x,y+38,40+charge*38+j*10,11+j*4,0,ms*.003+j,ms*.003+j+4.6);ctx.stroke();}
-    const aura=ctx.createRadialGradient(x,y,4,x,y,r*1.8);aura.addColorStop(0,'#16051f');aura.addColorStop(.35,'#4d116f');aura.addColorStop(.65,'#a447dc88');aura.addColorStop(1,'#57207e00');ctx.fillStyle=aura;ctx.beginPath();ctx.arc(x,y,r*1.8,0,tau);ctx.fill();
-    for(let j=0;j<16;j++){const a=j*2.399+ms*.004,d=r*(.9+j%4*.23)+(1-charge)*40;ctx.fillStyle=['#2c083f','#7331a1','#b05de0'][j%3];ctx.beginPath();ctx.moveTo(x+Math.cos(a)*d,y+Math.sin(a)*d*.72);ctx.lineTo(x+Math.cos(a+.12)*(d+13),y+Math.sin(a+.12)*(d+13)*.72);ctx.lineTo(x+Math.cos(a-.14)*(d-9),y+Math.sin(a-.14)*(d-9)*.72);ctx.fill();}
-    ctx.fillStyle='#1b052c';ctx.beginPath();for(let i=0;i<12;i++){const a=i*tau/12+ms*.001,rr=r*(i%2?.7:.9);i?ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr):ctx.moveTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr);}ctx.closePath();ctx.fill();ctx.strokeStyle='#a34bd9';ctx.lineWidth=3;ctx.stroke();
+    const r=15+charge*30;
+    const aura=ctx.createRadialGradient(x,y,4,x,y,r*2);aura.addColorStop(0,'#100318');aura.addColorStop(.45,'#40105f');aura.addColorStop(.7,'#8031b56b');aura.addColorStop(1,'#26053600');ctx.fillStyle=aura;ctx.beginPath();ctx.arc(x,y,r*2,0,tau);ctx.fill();
+    function rings(front){for(let j=0;j<3;j++){ctx.save();ctx.translate(x,y);ctx.rotate(-.45+j*.6+Math.sin(ms*.001+j)*.16);
+      for(let k=0;k<4;k++){const phase=ms*.004+j*2+k*.09;ctx.beginPath();for(let i=0;i<=80;i++){const t=(front?0:Math.PI)+i*Math.PI/80,rr=r*(1.45+j*.25)+Math.sin(t*3+phase)*5;const px=Math.cos(t)*rr,py=Math.sin(t)*rr*.28+Math.sin(t*4-phase)*3;i?ctx.lineTo(px,py):ctx.moveTo(px,py);}ctx.strokeStyle=['#29103d','#562078','#8436b6','#a35acb'][k];ctx.lineWidth=7-k*1.7;ctx.stroke();}
+      ctx.restore();}}
+    rings(false);
+    const core=ctx.createRadialGradient(x-r*.28,y-r*.32,1,x,y,r);core.addColorStop(0,'#713099');core.addColorStop(.4,'#37104f');core.addColorStop(.85,'#170522');core.addColorStop(1,'#100217');ctx.fillStyle=core;ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fill();ctx.strokeStyle='#6c2995';ctx.lineWidth=2;ctx.stroke();
+    rings(true);
     if(fire>0){
       ctx.globalAlpha=fire;
       for(const t of targets){const tx=t.x,ty=t.y-65,dx=tx-x,dy=ty-y,len=Math.hypot(dx,dy)||1,nx=-dy/len,ny=dx/len;

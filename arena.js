@@ -1936,6 +1936,14 @@
     state.plans[c.id]={casterId:c.id,cardId:null,targetId:null,team:c.team,pass:true};
     clearSelection();resolvePressed();
   }
+  function queueFieldPotion(id){
+    const u=caster(),inventory=window.WizardryReadInventory?.();
+    if(!state?.fieldBattle||window.WizardrySession?.active||state.phase!=='planning'||!u||requiresRest(u)||state.plans[u.id]||!inventory?.items.some(i=>i.id===id&&i.type==='potions'&&i.quantity>0)||id==='strength'&&inventory.strength)return false;
+    state.plans[u.id]={casterId:u.id,team:u.team,potion:id,pass:true};
+    u.passedRound=state.round;clearSelection();paintUI();resolvePressed();return true;
+  }
+  window.WizardryQueueFieldPotion=queueFieldPotion;
+  window.WizardryCanFieldPotion=()=>{const u=state&&caster();return !!(state?.fieldBattle&&!window.WizardrySession?.active&&state.phase==='planning'&&u&&!requiresRest(u)&&!state.plans[u.id])};
   function grantTurnMana(){
     for(const u of state.units){
       if(u.hp<=0||(u.dummy&&!u.wizardDummy))continue;
@@ -1987,7 +1995,7 @@
     if(state.units.some(u=>u.hp>0&&(window.WizardrySession?.active?u.isHuman:u.id===state.humanByTeam[u.team])&&
       !requiresRest(u)&&!state.plans[u.id]))return;
     autoFill(0);autoFill(1);
-    const order=turnOrder().map(u=>state.plans[u.id]).filter(Boolean);
+    const plans=turnOrder().map(u=>state.plans[u.id]).filter(Boolean),order=[...plans.filter(p=>p.potion),...plans.filter(p=>!p.potion)];
     planUndo.clear();
     state.plans=Object.freeze(Object.fromEntries(Object.entries(state.plans)
       .map(([id,plan])=>[id,Object.freeze({...plan})])));
@@ -2597,6 +2605,10 @@
       if(checkBattleEnd())return;
       if(!c||c.hp<=0)continue;
       if(petrified(c)){c.passedRound=state.round;flash(c,"PETRIFIED · SKIP","#c4b5a4");recordBattleEvent(c.name+" cannot act while petrified.");continue;}
+      if(action.potion){
+        const effect=window.WizardryConsumePotion?.(action.potion,'battle');
+        if(effect){c.passedRound=state.round;state.skipCue={source:c.id,remaining:1200,potion:action.potion,effect};recordBattleEvent(c.name+' uses a potion before spells.');paintUI();return;}
+      }
       if(action.pass){
         const photo=triggerPhotosynthesis(c);
         state.skipCue={source:c.id,remaining:photo?1400:900,photosynthesis:photo};
@@ -3317,6 +3329,7 @@
       }
     }
     base*=1-reduction;
+    if(state.fieldBattle&&spell&&base>0&&source.team!==target.team&&fieldHuman(source)){if(spell.potionStrength===undefined)spell.potionStrength=window.WizardryUseStrength?.()?1.15:1;base*=spell.potionStrength;}
     // Estimate the original hit while leaving the intended target’s runes intact.
     const damageTarget=reflected?(spell.mirrorDamageTarget??={statuses:target.statuses.slice()}):target;
     const targetRune=kind=>consumeStatus(damageTarget,kind);
@@ -7057,6 +7070,17 @@
         renderables.push({type:"photo-transfer",depthY:target.y+.12,priority:2,draw:()=>art.transfer(g,s)});
       }
     }
+    if(state.skipCue?.potion){
+      const cue=state.skipCue,u=getUnit(cue.source),p=clamp(1-cue.remaining/1200,0,1);
+      if(u)renderables.push({type:'potion-use',depthY:u.y+.2,priority:2,draw:()=>{
+        const color=cue.effect.hp?'#a8f6a3':cue.effect.mana?'#77c9ff':'#ffc77b',k=unitSlotFactor(u);
+        g.save();g.translate(u.x,u.y);g.scale(k,k);
+        const lift=Math.sin(Math.PI*Math.min(1,p/.55)),xx=(u.team?-1:1)*(30-12*lift),yy=-60-52*lift;
+        if(p<.58){g.save();g.translate(xx,yy);g.rotate(-lift*.7);g.fillStyle=color;g.strokeStyle='#f5ead1';g.lineWidth=2;g.beginPath();g.moveTo(-6,-19);g.lineTo(6,-19);g.lineTo(6,-10);g.quadraticCurveTo(23,12,0,15);g.quadraticCurveTo(-23,12,-6,-10);g.closePath();g.fill();g.stroke();g.fillStyle='#ad8450';g.fillRect(-7,-24,14,7);g.restore()}
+        if(p>.36){const q=(p-.36)/.64;g.globalAlpha=Math.sin(q*Math.PI)*.9;g.strokeStyle=color;g.lineWidth=3;for(let i=0;i<3;i++){g.beginPath();g.ellipse(0,-5-i*35,38+15*q,12,0,0,Math.PI*2);g.stroke()}g.fillStyle=color;for(let i=0;i<18;i++){const angle=i*2.4+q*2;g.beginPath();g.arc(Math.cos(angle)*(28+i%4*9),-q*130-i%5*10,2.5,0,Math.PI*2);g.fill()}}
+        g.restore();
+      }});
+    }
     if(state.skipCue?.photosynthesis&&window.Photosynthesis){
       const u=getUnit(state.skipCue.source);
       if(u){
@@ -8361,6 +8385,16 @@
     }
     if(state.skipCue){
       state.skipCue.remaining-=dt;
+      const cue=state.skipCue;
+      if(cue.potion&&!cue.applied&&cue.remaining<=650){
+        cue.applied=true;const u=getUnit(cue.source),e=cue.effect;
+        if(u?.hp>0){
+          if(e.hp){const n=restoreHp(u,u,e.hp);flash(u,'+'+n+' HP','#a6f7b8')}
+          if(e.mana){const n=Math.min(u.maxMana-u.mana,e.mana);u.mana+=n;flash(u,'+'+n+' MANA','#9ddfff')}
+          if(e.strength)flash(u,'STRENGTH +15%','#ffce8a');
+        }
+        paintUI();
+      }
       if(state.skipCue.remaining>0)return;
       state.skipCue=null;
       startNextAction();

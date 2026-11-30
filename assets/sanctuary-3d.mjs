@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.128';
-import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.128';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.128';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.128';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.128';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.129';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.129';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.129';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.129';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.129';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -17,17 +17,17 @@ try{
  const settings=el('settings'),runOption=el('alwaysRun');runOption.checked=alwaysRun;
  el('openSettings').onclick=()=>settings.showModal();el('closeSettings').onclick=()=>settings.close();
  runOption.onchange=()=>{alwaysRun=runOption.checked;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};
- const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.128');addBattleAnimations(T,asset.animations);
+ const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.129');addBattleAnimations(T,asset.animations);
  const player=new T.Group();player.add(asset.scene);scene.add(player);
  const fields={};for(const [k,v] of Object.entries(randomWizardLook()))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};configureWizardModel(T,asset,k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();
  const mixer=new T.AnimationMixer(asset.scene);let action=null,clipName=null;
  function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(action)action.crossFadeTo(next,.15,false);action=next;clipName=name;}
  const shadow=new T.Mesh(new T.CircleGeometry(.36,16),new T.MeshBasicMaterial({color:0x10221b,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;player.add(shadow);
  function groundY(x,z){if(inside)return 0;const r=Math.hypot(x-8.5,z-7.2),s=Math.hypot(x-12,z+4);return r<3.95?.24:r<4.45?.14:s<1.90?.40:s<2.12?.34:s<2.33?.18:0}
- function updateCamera(dt){focus.lerp(player.position,1-Math.exp(-dt*7));if(inside){focus.set(0,0,0)}camera.position.set(focus.x,focus.y+17,focus.z+18);camera.lookAt(focus)}
+ function updateCamera(dt){focus.lerp(player.position,1-Math.exp(-dt*7));if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x,focus.y+(inside?17:14),focus.z+(inside?18:20));camera.lookAt(focus)}
  function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=Math.PI;updateCamera(1)}
  spawn(zone.spawn);play('Idle');
- function resize(){const w=view.clientWidth,h=view.clientHeight,v=inside?Math.max(6.6,6*h/w):Math.max(8.3,6.7*h/w);camera.left=-v*w/h;camera.right=v*w/h;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+ function resize(){const w=view.clientWidth,h=view.clientHeight,v=inside?Math.max(6.6,6*h/w):Math.min(17*h/w,Math.max(6.7,5.25*h/w));camera.left=-v*w/h;camera.right=v*w/h;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
  new ResizeObserver(resize).observe(view);resize();
  const keys=new Set(),joy=new T.Vector2(),pad=el('joystick'),knob=el('knob');let pointer=null;
  addEventListener('keydown',e=>{if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(e.key.toLowerCase()))e.preventDefault();keys.add(e.key.toLowerCase());if((e.key.toLowerCase()==='e'||e.key===' ')&&!e.repeat&&!el('info').open&&!settings.open)use()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();joy.set(0,0);knob.style.transform=''});

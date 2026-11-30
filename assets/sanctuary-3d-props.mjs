@@ -100,6 +100,65 @@ export function house(p,x,z,w,d,h,wall,roofColor,library=false){
   }
  }
  wallDetails(w,front,0,true);wallDetails(w,front,Math.PI,false);wallDetails(d,w/2,Math.PI/2,false);wallDetails(d,w/2,-Math.PI/2,false);
+ // Real projecting volumes, not additional flat markings. Dark recessed
+ // surrounds and light edges make the architecture read at game scale.
+ const masonry=[0x8c9993,0xa9b3a6,0x798b89,0x9da99c];
+ function block(p,x,y,z,ww,hh,dd,c){const shape=new T.Shape();const bevel=.035;shape.moveTo(-ww/2+bevel,-hh/2);shape.lineTo(ww/2-bevel,-hh/2);shape.lineTo(ww/2,-hh/2+bevel);shape.lineTo(ww/2,hh/2-bevel);shape.lineTo(ww/2-bevel,hh/2);shape.lineTo(-ww/2+bevel,hh/2);shape.lineTo(-ww/2,hh/2-bevel);shape.lineTo(-ww/2,-hh/2+bevel);shape.closePath();const geom=new T.ExtrudeGeometry(shape,{depth:dd,bevelEnabled:false});geom.translate(0,0,-dd/2);return mesh(p,geom,c,x,y,z)}
+ function corbel(p,x,y,z,c){const m=box(p,.22,.42,.27,c,x,y,z);m.rotation.x=-.35;box(p,.30,.11,.37,c,x,y+.19,z+.04)}
+ if(library){
+  // Deep buttresses at corners and on the side elevations, with stepped
+  // bases and caps. Recessed masonry panels sit between the projections.
+  for(const [width,depth,rotation] of [[w,front,0],[w,front,Math.PI],[d,w/2,Math.PI/2],[d,w/2,-Math.PI/2]]){
+   const face=group(g,Math.sin(rotation)*depth,0,Math.cos(rotation)*depth);face.rotation.y=rotation;
+   for(const sign of [-1,1]){
+    const xx=sign*(width/2-.38);
+    box(face,.59,.26,.66,0x6f7f7d,xx,.38,.26);
+    box(face,.47,h-.78,.39,0x9fafa5,xx,(h-.78)/2+.55,.17);
+    for(let i=0;i<7;i++){const yy=.69+i*.43;if(yy>h-.22)continue;block(face,xx,yy,.365,.48,.39,.12,masonry[i%4])}
+    box(face,.66,.15,.57,0xc2baa2,xx,h-.13,.28);
+   }
+   for(let row=0;row<2;row++)for(let i=0;i<Math.floor(width/.58);i++){
+    const xx=-width/2+.36+i*.58+(row%2)*.12;if(Math.abs(xx)>width/2-.65||rotation===0&&Math.abs(xx)<1.04)continue;
+    block(face,xx,.39+row*.20,.12,.53,.17,.15,masonry[(i+row)%4]);
+   }
+   for(let i=0;i<Math.floor(width/.68);i++){const xx=-width/2+.4+i*.68;corbel(face,xx,h+.02,.16,0x8b998f)}
+  }
+  // Monumental entrance canopy and real stepped portico columns.
+  const portico=group(g,0,0,front+.12);
+  for(const s of [-1,1]){const xx=s*.94;cyl(portico,.25,.32,.20,0x7e8e88,xx,.35,.53,8);cyl(portico,.16,.21,2.31,0xc8bda0,xx,1.61,.53,8);cyl(portico,.32,.24,.16,0xb3a58a,xx,2.84,.53,8)}
+  box(portico,2.62,.20,.88,0x7b8c89,0,2.99,.46);box(portico,2.86,.13,1.01,0xd1b891,0,3.15,.46);
+  roof(portico,2.91,1.10,.58,3.23,roofColor);
+  // Large gable medallion stands in front of the roof fascia, not behind it.
+  const med=group(g,0,h+.98,front+.49);const rim=cyl(med,.47,.47,.13,0xbda782,0,0,0,12);rim.rotation.x=Math.PI/2;
+  const disk=cyl(med,.36,.36,.15,0x355c7a,0,0,.09,12);disk.rotation.x=Math.PI/2;
+  const star=mesh(med,new T.OctahedronGeometry(.23),0xa7dce9,0,0,.23,true);star.scale.set(.9,1.32,.34);
+ }else{
+  // Chunky, projecting timber framing with deep window sills, a porch
+  // awning and stone chimney details; the existing windows remain visible.
+  for(const [width,depth,rotation] of [[w,front,0],[w,front,Math.PI],[d,w/2,Math.PI/2],[d,w/2,-Math.PI/2]]){
+   const face=group(g,Math.sin(rotation)*depth,0,Math.cos(rotation)*depth);face.rotation.y=rotation;
+   for(const s of [-1,1]){
+    const xx=s*(width/2-.17);box(face,.28,h-.35,.30,0x654636,xx,(h-.35)/2+.43,.16);box(face,.40,.23,.38,0x827464,xx,.35,.17);
+    const wx=s*width*(rotation===0?.31:.25),yy=rotation===0?1.2:1.15;
+    box(face,rotation===0?1.09:.92,.18,.54,0x674b38,wx,yy-.10,.23);
+    for(const b of [-1,1])corbel(face,wx+b*.30,yy-.27,.18,0x72523e);
+   }
+   box(face,width+.12,.19,.31,0x634635,0,h+.09,.13);
+   for(let i=0;i<Math.floor(width/.65);i++)corbel(face,-width/2+.4+i*.65,h-.13,.15,0x73523d);
+   if(rotation!==0)for(const s of [-1,1]){const m=box(face,.20,1.22,.18,0x634635,s*(width*.37),2.15,.14);m.rotation.z=s*.48}
+  }
+  const awning=group(g,0,2.52,front+.42);
+  const shade=box(awning,1.93,.15,.83,roofColor,0,0,.14);shade.rotation.x=.23;
+  box(awning,2.05,.12,.13,0xbc936b,0,-.10,.55);
+  for(const s of [-1,1]){const brace=box(awning,.13,.58,.13,0x72503b,s*.84,-.23,.10);brace.rotation.x=.62}
+  // Gable timberwork and an apothecary emblem above the door.
+  const face=group(g,0,h+.28,front+.49);
+  box(face,.17,1.53,.14,0x6c4b3c,0,.78,0);
+  for(const s of [-1,1]){const b=box(face,1.30,.13,.14,0x6c4b3c,s*.52,.64,.01);b.rotation.z=-s*.63}
+  const med=box(face,.59,.59,.15,0x73503e,0,.52,.10);med.rotation.z=Math.PI/4;
+  mesh(face,new T.OctahedronGeometry(.22),0xa6cdb4,0,.52,.23,true);
+  for(let i=0;i<4;i++){const yy=h+1.06+i*.20;box(g,.77,.15,.77,0x938273,w*.28,yy,-.5)}
+ }
  return batchStatic(g);
 }
 export function potion(p,x,y,z,c){const g=group(p,x,y,z);cyl(g,.12,.16,.28,c,0,.14,0,7);cyl(g,.065,.065,.16,c,0,.34,0,6);cyl(g,.08,.08,.07,0xa68765,0,.43,0,6);return g}

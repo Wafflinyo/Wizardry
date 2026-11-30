@@ -1,16 +1,16 @@
 import * as T from 'three';
-import {mesh,box,cyl,group,rock,tree,lantern,house,board,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.128';
-import {buildShrine,buildBattleground} from './sanctuary-3d-landmarks.mjs?v=0.355.128';
+import {mesh,box,cyl,group,rock,tree,lantern,house,board,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.129';
+import {buildShrine,buildBattleground} from './sanctuary-3d-landmarks.mjs?v=0.355.129';
 export function buildOutdoor(){
  const root=new T.Group(),colliders=[],points=[];
  // Faceted ground with smoothly varying color rather than floating flat patches.
- const land=new T.PlaneGeometry(38,30,38,30);land.rotateX(-Math.PI/2);
+ const land=new T.PlaneGeometry(104,88,104,88);land.rotateX(-Math.PI/2);
  const lp=land.getAttribute('position'),colors=[];for(let i=0;i<lp.count;i++){const x=lp.getX(i),z=lp.getZ(i),v=.5+.25*Math.sin(x*.57+z*.23)+.20*Math.cos(z*.63-x*.18);const c=new T.Color(0x354e42).lerp(new T.Color(0x59795b),Math.max(0,Math.min(1,v)));colors.push(c.r,c.g,c.b)}
  land.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));
  let seed=71;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const paving=group(root),curves=[];
  function path(pts,w){const curve=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(v[0],0,v[1])));curves.push({curve,w})}
- path([[0,12],[-.4,7],[.2,4],[0,1]],2.1);path([[0,1],[-3.6,1.4],[-6.2,.0],[-9,-1.15]],1.8);
+ path([[0,11.5],[-.4,7],[.2,4],[0,1]],2.1);path([[0,1],[-3.6,1.4],[-6.2,.0],[-9,-1.15]],1.8);
  path([[0,1],[1.1,-2.6],[3,-5.1]],1.8);path([[0,1],[4.1,.9],[8,-.6],[12,-1.7]],1.75);
  path([[0,1],[3.1,3.4],[6,5.5],[8.5,7.2]],1.9);path([[0,1],[-1.8,.1],[-2.6,-1.6]],1.5);
  const pathSamples=curves.flatMap(({curve,w})=>curve.getSpacedPoints(Math.ceil(curve.getLength()*5)).map(q=>[q.x,q.z,w]));
@@ -42,7 +42,7 @@ export function buildOutdoor(){
   if(i%17===0){const c=new T.Color(i%2?0xd7c6ed:0xf0d8a0),h=.23;for(let j=0;j<5;j++){const a=j*2*Math.PI/5,b=a+.7;triangle(flowers,flowerColors,[x,h,z],[x+Math.cos(a)*.09,h+.04,z+Math.sin(a)*.09],[x+Math.cos(b)*.09,h+.04,z+Math.sin(b)*.09],c)}}
  }
  for(const [v,c] of [[grass,grassColors],[flowers,flowerColors]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();root.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true})))}
- function building(id,label,x,z,w,d,h,c,r,library=false){house(root,x,z,w,d,h,c,r,library);colliders.push({x,z,w:w/2+.32,d:d/2+.3});points.push({id,label,x,z:z+d/2+1.05,r:1.65,door:true})}
+ function building(id,label,x,z,w,d,h,c,r,library=false){house(root,x,z,w,d,h,c,r,library);colliders.push({x,z,w:w/2+.45,d:d/2+.34});points.push({id,label,x,z:z+d/2+1.25,r:1.75,door:true})}
  building('shop','Elora’s Potions',-9,-4.5,5.1,4.6,3,0xb7a58a,0x784b73);
  building('library','Sanctuary Library',3,-9,7.6,5.7,4,0xa4b2aa,0x485c8e,true);
  const tickShrine=buildShrine(root,colliders,points);
@@ -51,7 +51,43 @@ export function buildOutdoor(){
  const treePositions=[];
  for(let i=0;i<28;i++){const a=i*Math.PI*2/28,x=Math.cos(a)*17.4,z=Math.sin(a)*13.4;const size=.8+rand()*.65;if(Math.hypot(x-8.5,z-7.2)<6.25||Math.hypot(x-12,z+4)<3.85)continue;tree(root,x,z,size);treePositions.push([x,z,size]);colliders.push({x,z,w:.65,d:.65});if(i%3===0&&Math.hypot(x*.91-8.5,z*.91-7.2)>5.15)rock(root,x*.91,z*.91,.6)}
  for(const [x,z] of [[-14,-6],[-13,5],[-9,9],[-5,10],[14,8],[15,-7],[-6,-10],[8,-12]]){const size=.8+rand()*.4;if(Math.hypot(x-8.5,z-7.2)<6.25||Math.hypot(x-12,z+4)<3.85)continue;tree(root,x,z,size);treePositions.push([x,z,size]);colliders.push({x,z,w:.75,d:.75});rock(root,x+1.1,z+.4,.4)}
- for(let i=0;i<18;i++){const a=i*Math.PI*2/18;rock(root,Math.cos(a)*18.3,Math.sin(a)*14.4,1.1+rand()*.65)}
+ // Continuous natural boundary, with a rock barricade and two layered
+ // woodland belts. Ground continues far past the playable area, so no
+ // platform edge or empty space is visible even on landscape screens.
+ const boundary=group(root),forest=group(root);
+ let borderSeed=1047;const br=()=>{borderSeed=(Math.imul(borderSeed,1664525)+1013904223)>>>0;return borderSeed/4294967296};
+ function boundaryRock(x,z,s){
+  const r=rock(boundary,x,z,s);r.scale.set(1.13,.94,.88);r.position.y=s*.42;
+  colliders.push({x,z,w:s*.94,d:s*.76});
+ }
+ function borderTree(x,z,s,solid){
+  tree(solid?boundary:forest,x,z,s);
+  if(solid){treePositions.push([x,z,s]);colliders.push({x,z,w:.48*s,d:.48*s});}
+ }
+ // Keep the library back wall and the arena approach intact. All gaps
+ // between individual boulders are backed by the solid perimeter bounds.
+ for(const sign of [-1,1]){
+  for(let x=-17.8;x<=17.9;x+=1.72){
+   const z=sign*(13.65+.18*Math.sin(x*.8));
+   boundaryRock(x,z,1.03+br()*.34);
+   if(Math.round((x+18)/1.72)%2===0)borderTree(x+.3,z+sign*.93,1.12+br()*.48,true);
+  }
+  for(let z=-12.5;z<=12.8;z+=1.72){
+   const x=sign*(17.55+.19*Math.sin(z*.9));
+   boundaryRock(x,z,1.04+br()*.34);
+   if(Math.round((z+13)/1.72)%2===0)borderTree(x+sign*.95,z+.2,1.12+br()*.48,true);
+  }
+ }
+ // Outer forest is decorative only, never part of the navigable map.
+ for(const sign of [-1,1]){
+  for(let row=0;row<3;row++){
+   const zz=sign*(16.9+row*4.0);
+   for(let x=-27;x<=27;x+=3.8)borderTree(x+(br()-.5)*1.8,zz+(br()-.5)*1.8,1.05+br()*.8,false);
+   const xx=sign*(21+row*4.0);
+   for(let z=-15;z<=15;z+=3.8)borderTree(xx+(br()-.5)*1.8,z+(br()-.5)*1.8,1.0+br()*.85,false);
+  }
+ }
+ batchStatic(boundary);batchStatic(forest);
  // Place lamps on grass only: clearance from paving, canopy, buildings,
  // shrine and arena. Prefer specific path verges and the quest board.
  const lamps=[];
@@ -62,9 +98,9 @@ export function buildOutdoor(){
    &&colliders.every(c=>Math.abs(c.x-x)>c.w+.64||Math.abs(c.z-z)>c.d+.64)
    &&lamps.every(([lx,lz])=>Math.hypot(lx-x,lz-z)>2.45);
  }
- for(const [px,pz] of [[-4.3,-2.8],[-7.2,1.6],[-2.4,5.2],[1.5,10.1],[3.7,1.0],[5.2,-4.6],[10.3,1.5],[12.7,2.0],[-10.8,-.2]]){
+ for(const [px,pz] of [[-4.3,-2.8],[-7.2,1.6],[-2.4,5.2],[1.5,10.1],[3.7,1.0],[5.2,-4.6],[10.3,1.5],[3.1,6.5],[-10.8,-.2]]){
   let best=null,dist=Infinity;for(let dx=-6;dx<=6;dx++)for(let dz=-6;dz<=6;dz++){const x=px+dx*.2,z=pz+dz*.2,d=Math.hypot(dx,dz);if(d<dist&&validLamp(x,z)){best=[x,z];dist=d}}
   if(best){const [x,z]=best;lantern(root,x,z);lamps.push(best);colliders.push({x,z,w:.31,d:.31});}
  }
- return {root,colliders,points,bounds:{x:16.2,z:12.3},spawn:[0,9],title:'Lupen’s Sanctuary',tick:tickShrine};
+ return {root,colliders,points,bounds:{x:16.0,z:12.0},spawn:[0,9],title:'Lupen’s Sanctuary',tick:tickShrine};
 }

@@ -2,37 +2,32 @@ import * as T from 'three';
 import {mesh,box,group,tree,lantern,rock,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
+import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,addConnectingRoad,addEntranceScenery} from './sanctuary-3d-road.mjs?v=0.355.145';
 export const FIELD_SLOTS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
 export const FOREST_LOOT=[['huliburRoot','Hulibur Root',-3,-10],['redRooSap','Red Roo Sap',3,-5],['picoRoot','Pico Root',-4,2],['blueRooSap','Blue Roo Sap',4,8],['huliburRoot','Hulibur Root',-3,13],['redRooSap','Red Roo Sap',3,17]];
 export function buildForest(asset,storageKey){
  const root=new T.Group(),staticRoot=group(root),vegetation=group(root),actors=group(root),lamps=[],rocks=[],colliders=[],points=[],loot=[],rogues=[];
  let seed=1951;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- const land=new T.PlaneGeometry(90,100,45,50);land.rotateX(-Math.PI/2);
- const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),v=.5+.25*Math.sin(x*.57+z*.23)+.20*Math.cos(z*.63-x*.18);const c=new T.Color(0x354e42).lerp(new T.Color(0x59795b),Math.max(0,Math.min(1,v)));colors.push(c.r,c.g,c.b)}
+ const land=new T.PlaneGeometry(104,160,104,160);land.rotateX(-Math.PI/2);land.translate(0,0,14);
+ const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),c=grassColor(x,z+FOREST_OFFSET);colors.push(c.r,c.g,c.b)}
  land.setAttribute('color',new T.Float32BufferAttribute(colors,3));staticRoot.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));
- // Detailed packed earth with worn tracks, dusty shoulders and scattered stones.
- const center=z=>Math.sin((z+20)*.16)*.55,width=z=>2.04+.17*Math.sin(z*.67)+.10*Math.sin(z*2.8),roadDist=(x,z)=>Math.abs(x-center(z));
- const verts=[],cols=[],rows=144,lanes=12;
- function roadVertex(i,j){const z=-24+i/3,u=j/lanes*2-1;verts.push(center(z)+u*width(z)+.06*Math.sin(i*.8+j*2.6)*Math.abs(u),.058,z);const edge=Math.pow(Math.abs(u),2.5),rut=Math.exp(-Math.pow((Math.abs(u)-.42)*8,2));const c=new T.Color(0x806347).lerp(new T.Color(0xa58c65),edge*.72).lerp(new T.Color(0x5e4b39),rut*.24);c.multiplyScalar(.96+.045*Math.sin(i*.83+j*2.3)+.035*Math.cos(i*.36-j)+.075*Math.sin(i*.13+j*1.8)*Math.cos(i*.36+j*.71));cols.push(c.r,c.g,c.b)}
- for(let i=0;i<rows;i++)for(let j=0;j<lanes;j++){roadVertex(i,j);roadVertex(i,j+1);roadVertex(i+1,j+1);roadVertex(i,j);roadVertex(i+1,j+1);roadVertex(i+1,j)}
- const road=new T.BufferGeometry();road.setAttribute('position',new T.Float32BufferAttribute(verts,3));road.setAttribute('color',new T.Float32BufferAttribute(cols,3));road.computeVertexNormals();staticRoot.add(new T.Mesh(road,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})));
- const roadDetails=group(root);
- for(let row=0;row<16;row++){const z=-23+row*.45;for(let i=-3;i<=3;i++)if(rand()>Math.pow(row/16,1.25)){const x=center(z)+i*.47+(row%2)*.23;const m=mesh(roadDetails,new T.CylinderGeometry(.25,.28,.035,6),[0x96988d,0x838c87,0xa9a69a,0x8f9388][(row+i+8)%4],x,.088,z);m.rotation.y=Math.PI/6+(rand()-.5)*.24;m.scale.setScalar(1-row*.018)}}
- for(let i=0;i<420;i++){const z=-22+rand()*45,side=rand()<.5?-1:1,u=rand()<.66?.68+rand()*.30:rand()*.7,x=center(z)+side*width(z)*u;const q=.035+rand()*.075;const m=mesh(roadDetails,new T.DodecahedronGeometry(q,0),[0x9b8c72,0x716d60,0xb1a084,0x826b4d][i%4],x,.086,z);m.scale.set(1.4,.38,.9);m.rotation.y=rand()*6.28}
- // Surface mottling is part of the road vertex colors, not overlapping flat decals.
- // Keep the same random sequence so existing trees and grass stay in place.
- for(let i=0;i<105;i++)for(let j=0;j<4;j++)rand();
- batchStatic(roadDetails);
+ // World-aligned road continues well past the playable trail in both directions.
+ const center=z=>roadCenter(z+FOREST_OFFSET),width=z=>roadWidth(z+FOREST_OFFSET),roadDist=(x,z)=>Math.abs(x-center(z));
+ addConnectingRoad(root,FOREST_OFFSET,0,105,3);
  // Same grass blades and small blossoms as Lupen Sanctuary.
  const grass=[],grassColors=[],flowers=[],flowerColors=[];
  function triangle(target,cs,a,b,c,color){target.push(...a,...b,...c);for(let i=0;i<3;i++)cs.push(color.r,color.g,color.b)}
- for(let i=0;i<4900;i++){const x=(rand()-.5)*35,z=(rand()-.5)*52;if(roadDist(x,z)<width(z)+.14)continue;const n=3+Math.floor(rand()*4),color=new T.Color([0x4b7750,0x628953,0x375f4b,0x74985c,0x517e60][Math.floor(rand()*5)]);for(let j=0;j<n;j++){const a=rand()*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a),h=.10+rand()*.26,w=.035+rand()*.035,bx=x+(rand()-.5)*.20,bz=z+(rand()-.5)*.20;triangle(grass,grassColors,[bx-dz*w,.014,bz+dx*w],[bx+dz*w,.014,bz-dx*w],[bx+dx*h*.30,h,bz+dz*h*.30],color)}
+ for(let i=0;i<11200;i++){const x=(rand()-.5)*49,z=-44+rand()*119;if(roadDist(x,z)<width(z)+.14)continue;const n=3+Math.floor(rand()*4),color=new T.Color([0x4b7750,0x628953,0x375f4b,0x74985c,0x517e60][Math.floor(rand()*5)]);for(let j=0;j<n;j++){const a=rand()*Math.PI*2,dx=Math.cos(a),dz=Math.sin(a),h=.10+rand()*.26,w=.035+rand()*.035,bx=x+(rand()-.5)*.20,bz=z+(rand()-.5)*.20;triangle(grass,grassColors,[bx-dz*w,.014,bz+dx*w],[bx+dz*w,.014,bz-dx*w],[bx+dx*h*.30,h,bz+dz*h*.30],color)}
  if(i%17===0){const c=new T.Color(i%2?0xd7c6ed:0xf0d8a0),h=.23;for(let j=0;j<5;j++){const a=j*2*Math.PI/5,b=a+.7;triangle(flowers,flowerColors,[x,h,z],[x+Math.cos(a)*.09,h+.04,z+Math.sin(a)*.09],[x+Math.cos(b)*.09,h+.04,z+Math.sin(b)*.09],c)}}}
  for(const [v,c] of [[grass,grassColors],[flowers,flowerColors]]){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(v,3));g.setAttribute('color',new T.Float32BufferAttribute(c,3));g.computeVertexNormals();root.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true})))}
  // Broad navigable clearings on either side of the road; trees frame the battlefield.
- for(let i=0;i<110;i++){const x=(rand()-.5)*48,z=(rand()-.5)*65;if(Math.abs(x)<8.5&&Math.abs(z)<25)continue;const size=.8+rand()*.75;tree(vegetation,x,z,size);if(Math.abs(x)<15&&Math.abs(z)<23)colliders.push({x,z,w:.48*size,d:.48*size})}
- for(let i=0;i<95;i++){const x=(rand()-.5)*29,z=(rand()-.5)*48;if(Math.abs(x)<2.5||Math.abs(x)<7.8&&Math.abs(z)<17)continue;const size=.13+rand()*.25;rock(vegetation,x,z,size);rocks.push({x,z,r:size*1.2})}
- for(const z of [-19,-11,-3,5,13,20]){const x=(Math.floor((z+19)/8)%2?1:-1)*2.9;const lamp=group(root,x,0,z);lantern(lamp,0,0);lamps.push({x,z,root:lamp});colliders.push({x,z,w:.32,d:.32})}
+ for(let i=0;i<260;i++){const x=(rand()-.5)*62,z=-43+rand()*120;if((z<-8&&z>-25&&Math.abs(x)<10)||(Math.abs(x)<8.5&&Math.abs(z)<25)||roadDist(x,z)<width(z)+2.6)continue;const size=.8+rand()*.75;tree(vegetation,x,z,size);if(Math.abs(x)<15&&Math.abs(z)<23)colliders.push({x,z,w:.48*size,d:.48*size})}
+ for(let i=0;i<190;i++){const x=(rand()-.5)*36,z=-40+rand()*110;if((z<-8&&z>-25&&Math.abs(x)<10)||roadDist(x,z)<width(z)+.7||Math.abs(x)<7.8&&Math.abs(z)<17)continue;const size=.13+rand()*.25;rock(vegetation,x,z,size);rocks.push({x,z,r:size*1.2})}
+ addEntranceScenery(root,FOREST_OFFSET,colliders,lamps);
+ // Keep the far trail looking inhabited instead of ending at a bare boundary.
+ for(const z of [-3,5,13,20,28,36,44,52]){const x=center(z)+(Math.floor((z+19)/8)%2?1:-1)*(width(z)+.9);const lamp=group(root,x,0,z);lantern(lamp,0,0);lamps.push({x,z,root:lamp});if(z<=22)colliders.push({x,z,w:.43,d:.43})}
+ // Layer additional trees beyond the southern play limit, leaving the winding path visible.
+ for(let row=0;row<5;row++)for(const side of [-1,1])for(let col=0;col<5;col++){const z=26+row*7+rand()*2.5,x=center(z)+side*(width(z)+3.4+col*3.4+rand()*1.1);tree(vegetation,x,z,1+rand()*.65)}
  batchStatic(vegetation);
  function readCooldown(id){try{return Number(localStorage.getItem(storageKey+'.'+id))||0}catch{return 0}}
  function setCooldown(id,ms){try{localStorage.setItem(storageKey+'.'+id,String(Date.now()+ms))}catch{}}

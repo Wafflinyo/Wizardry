@@ -1108,7 +1108,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.194").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.195").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -1733,7 +1733,7 @@
     return Builds.shuffle(deck,rng);
   }
   function towerProfile(floor,slot,rng=Math.random){
-    const level=Math.min(20,floor);
+    const level=Math.min(Builds.MAX_LEVEL,floor);
     const profile=Builds.cpu(CARDS,slot,rng,level);
     const boss=slot===0?towerBosses[floor]:null;
     const elite=!boss&&floor>=5&&slot===0;
@@ -4939,7 +4939,7 @@
   // Reserve new seats now; activate them only at the next planning boundary.
   function scaleFieldEnemy(u,partySize=1){
     if(!u||u.team!==1||!Builds)return;
-    const level=Math.max(1,Math.min(20,configuredProfile?.level||u.level||1)),budget=Math.min(level,Object.values(configuredProfile?.skills||{}).reduce((s,n)=>s+n,0)),keys=['hp','mana',...u.masteries];
+    const level=Math.max(1,Math.min(Builds.MAX_LEVEL,configuredProfile?.level||u.level||1)),budget=Math.min(Builds.baseline(level).points,Object.values(configuredProfile?.skills||{}).reduce((s,n)=>s+n,0)),keys=['hp','mana',...u.masteries];
     u.level=level;u.skills=Object.fromEntries(keys.map(k=>[k,0]));
     for(let i=0;i<budget;i++)u.skills[keys[Math.floor(Math.random()*keys.length)]]++;
     const stats=Builds.stats(u),balance=Builds.fieldEnemyBalance(partySize);u.hp=u.maxHp=Math.max(1,Math.round(stats.hp*balance.hp));u.mana=u.maxMana=stats.mana;u.towerDamageScale=balance.damage;

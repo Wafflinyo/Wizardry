@@ -1,20 +1,21 @@
 import * as T from 'three';
 // These axes enclose the projected eight-slot layout, including the slot radii.
-export const FIELD_CAMERA_Y=25,FIELD_CAMERA_Z=70;
+export const FIELD_CAMERA_X=24,FIELD_CAMERA_Y=42,FIELD_CAMERA_Z=60;
+export const WORLD_CAMERA_YAW=Math.atan2(FIELD_CAMERA_X,FIELD_CAMERA_Z);
 // Maintain the same projected slot locations at the lower viewing angle.
 // Rescale the world-space depth of the boundary and clearing together.
-const oldSin=33/Math.hypot(33,63),newSin=FIELD_CAMERA_Y/Math.hypot(FIELD_CAMERA_Y,FIELD_CAMERA_Z);
+const oldSin=33/Math.hypot(33,63),newSin=FIELD_CAMERA_Y/Math.hypot(FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z);
 const depthScale=oldSin/newSin;
 export const FIELD_RX=8.6,FIELD_RZ=8.6*depthScale,FIELD_Z=4.7*depthScale;
-function fieldLocal(x,z,center){const a=center.fieldYaw||0,c=Math.cos(a),s=Math.sin(a),dx=x-center.x,dz=z-center.z;return [dx*c-dz*s,(dx*s+dz*c)/(center.fieldDepth||1)]}
+function fieldLocal(x,z,center){const a=center.fieldYaw??WORLD_CAMERA_YAW,c=Math.cos(a),s=Math.sin(a),dx=x-center.x,dz=z-center.z;return [dx*c-dz*s,(dx*s+dz*c)/(center.fieldDepth||1)]}
 export function insideField(x,z,center,pad=0){const [lx,lz]=fieldLocal(x,z,center);return (lx/(FIELD_RX+pad))**2+((lz-FIELD_Z)/(FIELD_RZ+pad))**2<=1}
-function fieldOrigin(center){const a=center.fieldYaw||0,d=FIELD_Z*(center.fieldDepth||1);return {x:center.x+Math.sin(a)*d,z:center.z+Math.cos(a)*d}}
+function fieldOrigin(center){const a=center.fieldYaw??WORLD_CAMERA_YAW,d=FIELD_Z*(center.fieldDepth||1);return {x:center.x+Math.sin(a)*d,z:center.z+Math.cos(a)*d}}
 // A ground decal, not a raised arena wall. The footprint remains exactly
 // the same as insideField, while the visible mark looks weathered into soil.
 export const FIELD_MARK_Y=.074;
 function markNoise(i,salt=0){const v=Math.sin(i*127.1+salt*311.7)*43758.5453;return v-Math.floor(v)}
 export function createFieldRing(parent,center){
- const root=new T.Group(),origin=fieldOrigin(center);root.position.set(origin.x,FIELD_MARK_Y,origin.z);root.rotation.y=center.fieldYaw||0;root.scale.z=center.fieldDepth||1;parent.add(root);
+ const root=new T.Group(),origin=fieldOrigin(center);root.position.set(origin.x,FIELD_MARK_Y,origin.z);root.rotation.y=center.fieldYaw??WORLD_CAMERA_YAW;root.scale.z=center.fieldDepth||1;parent.add(root);
  const n=320,vertices=[],colors=[],indices=[];
  // Feathered dark scuff, narrow ochre trace, and eroded outer shoulder.
  // Alpha is per-vertex so actual dirt texture, grass and stones show through.
@@ -59,4 +60,4 @@ export function sceneClearer(root,grassUniforms,loot){
  return {begin,fade,finish,contains};
 }
 export function fieldGrassMaterial(uniforms){const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true});
- m.onBeforeCompile=s=>{s.uniforms.fieldCenter=uniforms.center;s.uniforms.fieldFade=uniforms.fade;s.vertexShader='varying vec2 vFieldGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFieldGround=(modelMatrix*vec4(position,1.0)).xz;');s.fragmentShader='varying vec2 vFieldGround; uniform vec2 fieldCenter; uniform float fieldFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec2 fieldP=(vFieldGround-fieldCenter)/vec2('+FIELD_RX.toFixed(6)+','+FIELD_RZ.toFixed(6)+'); float fieldInside=1.0-smoothstep(0.86,1.02,length(fieldP)); float fieldNoise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(fieldNoise<fieldInside*fieldFade) discard;')};m.customProgramCacheKey=()=> 'wizardry-field-grass-v2';return m}
+ m.onBeforeCompile=s=>{s.uniforms.fieldCenter=uniforms.center;s.uniforms.fieldFade=uniforms.fade;s.vertexShader='varying vec2 vFieldGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFieldGround=(modelMatrix*vec4(position,1.0)).xz;');s.fragmentShader='varying vec2 vFieldGround; uniform vec2 fieldCenter; uniform float fieldFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec2 fieldD=vFieldGround-fieldCenter; vec2 fieldP=vec2(fieldD.x*0.92847669-fieldD.y*0.37139068,fieldD.x*0.37139068+fieldD.y*0.92847669)/vec2('+FIELD_RX.toFixed(6)+','+FIELD_RZ.toFixed(6)+'); float fieldInside=1.0-smoothstep(0.86,1.02,length(fieldP)); float fieldNoise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(fieldNoise<fieldInside*fieldFade) discard;')};m.customProgramCacheKey=()=> 'wizardry-field-grass-v2';return m}

@@ -22,4 +22,4 @@ export function sampleMotion(track,now){
  const age=Math.min(160,Math.max(0,t-last.stamp)),dt=Math.max(80,last.stamp-before.stamp),dx=(last.x-before.x)/dt,dz=(last.z-before.z)/dt,cap=Math.min(1,.0042/Math.max(.000001,Math.hypot(dx,dz)));
  return {...last,x:last.x+dx*age*cap,z:last.z+dz*age*cap};
 }
-export function fieldSlot(center,x,y){const sin=25/Math.hypot(25,70);return {x:center.x+(x-500)*.019,z:center.z+(y-365)*.019/sin}}
+export function fieldSlot(center,x,y){const yaw=Math.atan2(8,20),sin=14/Math.hypot(8,14,20),lx=(x-500)*.019,lz=(y-365)*.019/sin;return {x:center.x+lx*Math.cos(yaw)+lz*Math.sin(yaw),z:center.z-lx*Math.sin(yaw)+lz*Math.cos(yaw)}}

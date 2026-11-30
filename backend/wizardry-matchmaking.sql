@@ -178,7 +178,7 @@ begin
       or (key not in ('hp','mana') and not (actor->'profile'->'masteries' ? key) and value::text<>'0')) then
       raise exception 'Invalid skill allocation.';
     end if;
-    if (select coalesce(sum(value::text::int),0) from jsonb_each(payload->'towerSkills'))>(actor->'profile'->>'level')::int then
+    if (select coalesce(sum(value::text::int),0) from jsonb_each(payload->'towerSkills'))>greatest(0,(actor->'profile'->>'level')::int-1) then
       raise exception 'Skill allocation exceeds the wizard level.';
     end if;
     p=jsonb_set(p,'{skills}',payload->'towerSkills');
@@ -261,7 +261,7 @@ begin
    select jsonb_agg(
      jsonb_set(case when r.battle_state->>'winner'='0' then
        jsonb_set(x,'{profile}',(x->'profile')||jsonb_build_object(
-         'level',case when (case when coalesce((x->'profile'->>'towerCleared')::boolean,false) and x->'profile' ? 'rogue' then coalesce((x->'profile'->'rogue'->>'replayFloor')::int,1) when (x->'profile'->>'level')::int=20 and coalesce((x->'profile'->>'finalBossUnlocked')::boolean,(x->'profile'->>'towerCleared')::boolean,false) then 21 else (x->'profile'->>'level')::int end)=floor_no then least(20,(x->'profile'->>'level')::int+1) else (x->'profile'->>'level')::int end,
+         'level',case when (case when coalesce((x->'profile'->>'towerCleared')::boolean,false) and x->'profile' ? 'rogue' then coalesce((x->'profile'->'rogue'->>'replayFloor')::int,1) when (x->'profile'->>'level')::int=20 and coalesce((x->'profile'->>'finalBossUnlocked')::boolean,(x->'profile'->>'towerCleared')::boolean,false) then 21 else (x->'profile'->>'level')::int end)=floor_no then least(21,(x->'profile'->>'level')::int+1) else (x->'profile'->>'level')::int end,
          'lastTowerWin',r.battle_state->'tower'->>'id',
          'finalBossUnlocked',coalesce((x->'profile'->>'finalBossUnlocked')::boolean,false) or ((case when coalesce((x->'profile'->>'towerCleared')::boolean,false) and x->'profile' ? 'rogue' then coalesce((x->'profile'->'rogue'->>'replayFloor')::int,1) when (x->'profile'->>'level')::int=20 and coalesce((x->'profile'->>'finalBossUnlocked')::boolean,(x->'profile'->>'towerCleared')::boolean,false) then 21 else (x->'profile'->>'level')::int end)=floor_no and floor_no>=20),
          'towerCleared',coalesce((x->'profile'->>'towerCleared')::boolean,false) or ((case when coalesce((x->'profile'->>'towerCleared')::boolean,false) and x->'profile' ? 'rogue' then coalesce((x->'profile'->'rogue'->>'replayFloor')::int,1) when (x->'profile'->>'level')::int=20 and coalesce((x->'profile'->>'finalBossUnlocked')::boolean,(x->'profile'->>'towerCleared')::boolean,false) then 21 else (x->'profile'->>'level')::int end)=floor_no and floor_no=21)

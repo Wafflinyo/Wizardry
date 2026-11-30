@@ -1,10 +1,10 @@
 create function public.wizardry_casual_verified(p_profile jsonb,p_token text)
 returns boolean language sql stable security invoker set search_path='' as $$
- select coalesce(p_profile->>'level'='20' and p_token ~ '^[0-9a-f]{64}$' and exists(
+ select coalesce(p_profile->>'level'='21' and p_token ~ '^[0-9a-f]{64}$' and exists(
    select 1 from public.wizardry_account_sessions s join public.wizardry_accounts a on a.id=s.account_id
    cross join lateral jsonb_array_elements(a.wizards) w
    where s.token_hash=encode(extensions.digest(p_token,'sha256'),'hex') and s.expires_at>now()
-   and w->>'id'=p_profile->>'id' and w->>'level'='20'
+   and w->>'id'=p_profile->>'id' and w->>'level'='21'
    and w->'masteries'=p_profile->'masteries' and w->'skills'=p_profile->'skills'
    and w->'deck'=p_profile->'deck'
  ),false);
@@ -47,7 +47,7 @@ begin
    select * into b from public.wizardry_test_lobbies where id=proposal.party_b for update;
    valid:=a.phase='lobby' and b.phase='lobby' and a.proposal_id=proposal.id and b.proposal_id=proposal.id and a.room_size=b.room_size
     and jsonb_array_length(a.players)=a.room_size and jsonb_array_length(b.players)=b.room_size
-    and not exists(select 1 from jsonb_array_elements(a.players||b.players) x where x->>'isCpu'='true' or x->>'ready' is distinct from 'true' or x->>'casualVerified' is distinct from 'true' or x->'profile'->>'level' is distinct from '20');
+    and not exists(select 1 from jsonb_array_elements(a.players||b.players) x where x->>'isCpu'='true' or x->>'ready' is distinct from 'true' or x->>'casualVerified' is distinct from 'true' or x->'profile'->>'level' is distinct from '21');
    if not coalesce(valid,false) then
     update public.wizardry_test_lobbies set proposal_id=null,queued_at=null where proposal_id=proposal.id;
     delete from public.wizardry_match_proposals where id=proposal.id;
@@ -68,7 +68,7 @@ begin
  if p_action='queue' then
   if not leader then raise exception 'Only the party leader can find a match.';end if;
   if r.proposal_id is not null then raise exception 'Respond to the current match offer first.';end if;
-  if jsonb_array_length(r.players)<>r.room_size or exists(select 1 from jsonb_array_elements(r.players) x where x->>'isCpu'='true' or x->>'team'<>'0' or x->>'ready' is distinct from 'true' or x->>'casualVerified' is distinct from 'true' or x->'profile'->>'level' is distinct from '20') then
+  if jsonb_array_length(r.players)<>r.room_size or exists(select 1 from jsonb_array_elements(r.players) x where x->>'isCpu'='true' or x->>'team'<>'0' or x->>'ready' is distinct from 'true' or x->>'casualVerified' is distinct from 'true' or x->'profile'->>'level' is distinct from '21') then
    raise exception 'Fill every party seat and have everyone ready up first.';
   end if;
   update public.wizardry_test_lobbies set queued_at=coalesce(queued_at,now()),updated_at=now() where id=p_room returning * into r;
@@ -83,7 +83,7 @@ begin
    where q.id<>r.id and q.room_kind='party' and q.phase='lobby' and q.room_size=r.room_size
    and q.queued_at is not null and q.proposal_id is null and q.expires_at>now() and q.updated_at>now()-interval '20 seconds'
    and jsonb_array_length(q.players)=q.room_size
-   and not exists(select 1 from jsonb_array_elements(q.players) x where x->>'isCpu'='true' or x->>'team'<>'0' or x->>'ready' is distinct from 'true' or x->>'casualVerified' is distinct from 'true' or x->'profile'->>'level' is distinct from '20')
+   and not exists(select 1 from jsonb_array_elements(q.players) x where x->>'isCpu'='true' or x->>'team'<>'0' or x->>'ready' is distinct from 'true' or x->>'casualVerified' is distinct from 'true' or x->'profile'->>'level' is distinct from '21')
    and not exists(select 1 from jsonb_array_elements(q.players) x join jsonb_array_elements(r.players) y on x->>'key'=y->>'key')
    order by q.queued_at,q.id limit 1 for update skip locked;
   if found then
@@ -105,7 +105,7 @@ begin
  if action_name='create' then
   delete from public.wizardry_test_lobbies where expires_at<now();
   if (select count(*) from public.wizardry_test_lobbies where phase<>'closed')>=200 then raise exception 'Test lobbies are busy. Please try again later.'; end if;
-  if payload->>'casual'='true' and not public.wizardry_casual_verified(payload->'profile',payload->>'accountToken') then raise exception 'Casual requires your saved level-20 wizard. Sign in and sync your progress.';end if;
+  if payload->>'casual'='true' and not public.wizardry_casual_verified(payload->'profile',payload->>'accountToken') then raise exception 'Casual requires your saved level-21 wizard. Sign in and sync your progress.';end if;
   pid=gen_random_uuid()::text;
   insert into public.wizardry_test_lobbies(players,room_kind) values(jsonb_build_array(jsonb_build_object('peerId',pid,'key',actor_key,'profile',payload->'profile','team',0,'slot',0,'ready',false,'casualVerified',payload->>'casual'='true')),case when payload->>'casual'='true' and coalesce(payload->'profile'->>'towerLobby','false')<>'true' then 'party' else 'custom' end) returning * into r;
  else
@@ -128,7 +128,7 @@ begin
   if r.room_kind='party' and action_name in('seat','cpuAdd','cpuRemove','start') then raise exception 'Casual parties stay together. Use Find Match.';end if;
   if r.room_kind='match' and action_name in('join','seat','cpuAdd','cpuRemove','size','ready') then raise exception 'Matchmaking teams are locked.';end if;
   if action_name='join' and actor is null then
-   if r.room_kind='party' and not public.wizardry_casual_verified(payload->'profile',payload->>'accountToken') then raise exception 'Casual requires your saved level-20 wizard. Sign in and sync your progress.';end if;
+   if r.room_kind='party' and not public.wizardry_casual_verified(payload->'profile',payload->>'accountToken') then raise exception 'Casual requires your saved level-21 wizard. Sign in and sync your progress.';end if;
    if tower is distinct from coalesce(payload->'profile'->>'towerLobby'='true',false) then
     raise exception 'Use the matching Tower or Online Battles menu to join this lobby.';
    end if;
@@ -177,7 +177,7 @@ begin
       or (key not in ('hp','mana') and not (actor->'profile'->'masteries' ? key) and value::text<>'0')) then
       raise exception 'Invalid skill allocation.';
     end if;
-    if (select coalesce(sum(value::text::int),0) from jsonb_each(payload->'towerSkills'))>(actor->'profile'->>'level')::int then
+    if (select coalesce(sum(value::text::int),0) from jsonb_each(payload->'towerSkills'))>greatest(0,(actor->'profile'->>'level')::int-1) then
       raise exception 'Skill allocation exceeds the wizard level.';
     end if;
     p=jsonb_set(p,'{skills}',payload->'towerSkills');
@@ -260,7 +260,7 @@ begin
    select jsonb_agg(
      jsonb_set(case when r.battle_state->>'winner'='0' then
        jsonb_set(x,'{profile}',(x->'profile')||jsonb_build_object(
-         'level',case when (case when coalesce((x->'profile'->>'towerCleared')::boolean,false) and x->'profile' ? 'rogue' then coalesce((x->'profile'->'rogue'->>'replayFloor')::int,1) when (x->'profile'->>'level')::int=20 and coalesce((x->'profile'->>'finalBossUnlocked')::boolean,(x->'profile'->>'towerCleared')::boolean,false) then 21 else (x->'profile'->>'level')::int end)=floor_no then least(20,(x->'profile'->>'level')::int+1) else (x->'profile'->>'level')::int end,
+         'level',case when (case when coalesce((x->'profile'->>'towerCleared')::boolean,false) and x->'profile' ? 'rogue' then coalesce((x->'profile'->'rogue'->>'replayFloor')::int,1) when (x->'profile'->>'level')::int=20 and coalesce((x->'profile'->>'finalBossUnlocked')::boolean,(x->'profile'->>'towerCleared')::boolean,false) then 21 else (x->'profile'->>'level')::int end)=floor_no then least(21,(x->'profile'->>'level')::int+1) else (x->'profile'->>'level')::int end,
          'lastTowerWin',r.battle_state->'tower'->>'id',
          'finalBossUnlocked',coalesce((x->'profile'->>'finalBossUnlocked')::boolean,false) or ((case when coalesce((x->'profile'->>'towerCleared')::boolean,false) and x->'profile' ? 'rogue' then coalesce((x->'profile'->'rogue'->>'replayFloor')::int,1) when (x->'profile'->>'level')::int=20 and coalesce((x->'profile'->>'finalBossUnlocked')::boolean,(x->'profile'->>'towerCleared')::boolean,false) then 21 else (x->'profile'->>'level')::int end)=floor_no and floor_no>=20),
          'towerCleared',coalesce((x->'profile'->>'towerCleared')::boolean,false) or ((case when coalesce((x->'profile'->>'towerCleared')::boolean,false) and x->'profile' ? 'rogue' then coalesce((x->'profile'->'rogue'->>'replayFloor')::int,1) when (x->'profile'->>'level')::int=20 and coalesce((x->'profile'->>'finalBossUnlocked')::boolean,(x->'profile'->>'towerCleared')::boolean,false) then 21 else (x->'profile'->>'level')::int end)=floor_no and floor_no=21)

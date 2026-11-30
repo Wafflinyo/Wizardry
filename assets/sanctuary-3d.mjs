@@ -6,14 +6,14 @@ import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.173';
 import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.159';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.194';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.195';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.183';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.183';
-import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.194';
+import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.195';
 import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.181';
-import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.182';
+import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.195';
 const isWild=id=>id==='forest'||id==='lokinRoad'||id==='lokinTown';
 // Match the combat canvas's 2x pixel ratio on normal phones; bound GPU work
 // on very large desktops instead of globally downscaling the battlefield.
@@ -36,7 +36,7 @@ function fieldCameraFrame(vw,vh,zoom=0){
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
-import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_Y,FIELD_CAMERA_Z,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.194';
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.195';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
@@ -80,7 +80,7 @@ try{
  function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(action)action.crossFadeTo(next,.15,false);action=next;clipName=name;}
  const shadow=new T.Mesh(new T.CircleGeometry(.36,16),new T.MeshBasicMaterial({color:0x10221b,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;player.add(shadow);
  function groundY(x,z){if(inside)return 0;const r=Math.hypot(x-8.5,z-7.2),s=Math.hypot(x-12,z+4);return r<3.95?.24:r<4.45?.14:s<1.90?.40:s<2.12?.34:s<2.33?.18:0}
- function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinTown'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-36,36);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.45;fill.intensity=.35;el('title').textContent=zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-25,28);focus.z=T.MathUtils.clamp(focus.z,-27,27);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x+(inside==='lokinTown'?8:0),focus.y+(inside&&!isWild(inside)?17:14),focus.z+(inside&&!isWild(inside)?18:20));camera.lookAt(focus)}
+ function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinTown'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-36,36);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.45;fill.intensity=.35;el('title').textContent=zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-25,28);focus.z=T.MathUtils.clamp(focus.z,-27,27);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x+8,focus.y+14,focus.z+20);camera.lookAt(focus)}
  function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=inside==='lokinRoad'?LOKIN_ENTRY_YAW:inside==='lokinTown'?0:Math.PI;updateCamera(1)}
  let cinematic=intro?'wake':null,cinTime=0,departIndex=0,picked=false;
  const canResume=savedLocation&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.z)&&walkable(savedLocation.x,savedLocation.z);
@@ -171,7 +171,7 @@ try{
    const target=slot||p,oldX=e.root.position.x,oldZ=e.root.position.z,dist=Math.hypot(target.x-oldX,target.z-oldZ);
    if(dist>6)e.root.position.set(target.x,groundY(target.x,target.z),target.z);
    else{const k=1-Math.exp(-dt*(watching?8:14));e.root.position.x+=(target.x-oldX)*k;e.root.position.z+=(target.z-oldZ)*k;e.root.position.y=groundY(e.root.position.x,e.root.position.z)}
-   const speed=Math.hypot(e.root.position.x-oldX,e.root.position.z-oldZ)/Math.max(.001,dt),yaw=watching?Math.PI/2:p.yaw;
+   const speed=Math.hypot(e.root.position.x-oldX,e.root.position.z-oldZ)/Math.max(.001,dt),yaw=watching?Math.PI/2+WORLD_CAMERA_YAW:p.yaw;
    const delta=Math.atan2(Math.sin(yaw-e.root.rotation.y),Math.cos(yaw-e.root.rotation.y));e.root.rotation.y+=delta*Math.min(1,dt*12);
    const casting=watching&&u&&partyBattle.state?.animation?.source===u.id;
    const name=watching?(casting?'BattleCast':'BattleIdle'):speed>.15?(p.running?'Run':'Walk'):'Idle';
@@ -180,7 +180,7 @@ try{
    e.action?.setEffectiveTimeScale(watching?1:name==='Idle'?1:Math.max(.4,Math.min(1.75,speed/(p.running?3.85:1.02))));e.mixer.update(dt);
   }
   for(const [id,e] of remoteActors)if(!seen.has(id)){e.root.visible=false;if(!partyPeers[id]){scene.remove(e.root);e.mixer.stopAllAction();e.rig.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()});remoteActors.delete(id)}}
-  circle.visible=!!(active&&inside==='forest'&&!encounter&&partyBattle.center);if(circle.visible)circle.position.set(partyBattle.center.x,FIELD_MARK_Y,partyBattle.center.z+FIELD_Z);
+  circle.visible=!!(active&&inside==='forest'&&!encounter&&partyBattle.center);if(circle.visible)circle.position.set(partyBattle.center.x+Math.sin(WORLD_CAMERA_YAW)*FIELD_Z,FIELD_MARK_Y,partyBattle.center.z+Math.cos(WORLD_CAMERA_YAW)*FIELD_Z);
  }
   // The host's snapshot drives a lightweight 3D view for party members
  // who have not entered the arena. No local simulation of damage or turns.
@@ -194,7 +194,7 @@ try{
   for(const r of zone.rogues){
    if(!observed.keys.has(r.id))continue;
    const u=enemies.find(v=>v.fieldJoinKey===r.id),slot=u?fieldSlot(b.center,u.x,u.y):fieldSlot(b.center,FIELD_SLOTS[1][0][0],FIELD_SLOTS[1][0][1]);
-   r.actor.visible=!u||u.hp>0;r.cone.visible=false;r.actor.position.x=slot.x;r.actor.position.z=slot.z;r.actor.position.y=0;r.actor.rotation.y=-Math.PI/2;
+   r.actor.visible=!u||u.hp>0;r.cone.visible=false;r.actor.position.x=slot.x;r.actor.position.z=slot.z;r.actor.position.y=0;r.actor.rotation.y=-Math.PI/2+WORLD_CAMERA_YAW;
    r.play(u&&b.state?.animation?.source===u.id?'BattleCast':'BattleIdle');r.mixer.update(dt);
   }
   if(!joinPending&&performance.now()>=joinRetry&&!transitioning&&!cinematic&&!modalOpen()&&worldVitals?.hp>0&&!['ending','finished'].includes(b.state?.phase)&&insideField(player.position.x,player.position.z,b.center,.20)){
@@ -221,10 +221,9 @@ try{
   // Raycast every battle slot from the new camera; the combat canvas retains
   // its established 1000x730 coordinate system and targeting.
   const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);
-  const angled=battlePreview&&town,yaw=angled?Math.atan2(8,20):0;
-  // Same azimuth and elevation as the town camera, with normal combat framing.
-  if(angled){const sin=14/Math.hypot(8,14,20);center.fieldYaw=yaw;center.fieldDepth=(FIELD_CAMERA_Y/Math.hypot(FIELD_CAMERA_Y,FIELD_CAMERA_Z))/sin;}
-  bc.position.set(center.x+(angled?8*3:0),angled?14*3:FIELD_CAMERA_Y,center.z+(angled?20*3:FIELD_CAMERA_Z));bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
+  const angled=true,yaw=WORLD_CAMERA_YAW;
+  center.fieldYaw=yaw;center.fieldDepth=1;
+  bc.position.set(center.x+FIELD_CAMERA_X,FIELD_CAMERA_Y,center.z+FIELD_CAMERA_Z);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[],alliedGoals=[];
   for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(side===0)alliedGoals[i]=v.clone();if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.49,.55,48),new T.MeshBasicMaterial({color:side?0xd9a389:0x9bc6dc,side:T.DoubleSide,transparent:true,opacity:.48,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.079;ring.userData.baseOpacity=.48;slots.add(ring)}
   const boundary=createFieldRing(scene,center);zone.prepareBattle(center,bc,slots.children.map(n=>n.position.clone()));for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
@@ -445,6 +444,8 @@ try{
  let last=performance.now();const vec=new T.Vector2();
  renderer.setAnimationLoop(now=>{if(encounter?.sent&&!encounter.returning)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   vec.set((keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y);if(vec.length()>1)vec.normalize();
+  // WASD / joystick remain screen-relative under the fixed angled camera.
+  const sx=vec.x,sz=vec.y,c=Math.cos(WORLD_CAMERA_YAW),s=Math.sin(WORLD_CAMERA_YAW);vec.set(sx*c+sz*s,-sx*s+sz*c);
   const moving=!encounter&&!cinematic&&!transitioning&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!el('worldInventoryDialog')?.open&&!uiStory?.open&&vec.length()>.1;
   // Match translation to the authored in-place strides (walk 1.08s,
   // run .72s). Scale gait playback with actual movement, not input alone.

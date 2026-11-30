@@ -18,7 +18,7 @@ Deno.serve(async(req:Request)=>{
    const builds=(globalThis as any).WizardryBuilds;
    const tower=payload.tower===true&&body.action!=='cpuAdd';
    const wizard=builds.normalize(payload.profile,cards,true);
-   if(!tower&&body.action==='create'&&payload.casual===true&&wizard.level!==20)throw Error('Casual matchmaking requires a saved level-20 wizard.');
+   if(!tower&&body.action==='create'&&payload.casual===true&&wizard.level!==21)throw Error('Casual matchmaking requires a saved level-21 wizard.');
    payload.profile={...wizard,towerLobby:tower};
   }
   if(body.action==='ready'&&typeof payload.ready!=='boolean')throw Error('Invalid ready state.');

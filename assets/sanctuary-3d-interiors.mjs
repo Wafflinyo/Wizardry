@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {box,cyl,group,potion,bookshelf,lantern} from './sanctuary-3d-props.mjs?v=0.355.127';
+import {box,cyl,group,potion,bookshelf,lantern} from './sanctuary-3d-props.mjs?v=0.355.128';
 export function buildInterior(id){
  const shop=id==='shop',root=new T.Group(),colliders=[],points=[],w=shop?9:12,d=shop?8:10;
  box(root,w,.24,d,0x6f5847,0,-.12,0);

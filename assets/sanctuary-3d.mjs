@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.127';
-import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.127';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.127';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.127';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.127';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.128';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.128';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.128';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.128';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.128';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -17,13 +17,13 @@ try{
  const settings=el('settings'),runOption=el('alwaysRun');runOption.checked=alwaysRun;
  el('openSettings').onclick=()=>settings.showModal();el('closeSettings').onclick=()=>settings.close();
  runOption.onchange=()=>{alwaysRun=runOption.checked;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};
- const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.127');addBattleAnimations(T,asset.animations);
+ const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.128');addBattleAnimations(T,asset.animations);
  const player=new T.Group();player.add(asset.scene);scene.add(player);
  const fields={};for(const [k,v] of Object.entries(randomWizardLook()))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};configureWizardModel(T,asset,k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();
  const mixer=new T.AnimationMixer(asset.scene);let action=null,clipName=null;
  function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(action)action.crossFadeTo(next,.15,false);action=next;clipName=name;}
  const shadow=new T.Mesh(new T.CircleGeometry(.36,16),new T.MeshBasicMaterial({color:0x10221b,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;player.add(shadow);
- function groundY(x,z){const r=Math.hypot(x-8.5,z-7.2);return !inside&&r<3.9?.21:!inside&&r<4.5?.14:0}
+ function groundY(x,z){if(inside)return 0;const r=Math.hypot(x-8.5,z-7.2),s=Math.hypot(x-12,z+4);return r<3.95?.24:r<4.45?.14:s<1.90?.40:s<2.12?.34:s<2.33?.18:0}
  function updateCamera(dt){focus.lerp(player.position,1-Math.exp(-dt*7));if(inside){focus.set(0,0,0)}camera.position.set(focus.x,focus.y+17,focus.z+18);camera.lookAt(focus)}
  function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=Math.PI;updateCamera(1)}
  spawn(zone.spawn);play('Idle');
@@ -36,10 +36,10 @@ try{
  function walkable(x,z){const b=zone.bounds;return Math.abs(x)<=b.x&&Math.abs(z)<=b.z&&!zone.colliders.some(c=>Math.abs(x-c.x)<c.w+.29&&Math.abs(z-c.z)<c.d+.29)}
  let outdoorReturn=[0,9];const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function switchZone(id){if(transitioning)return;transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
-  if(!inside)outdoorReturn=[player.position.x,player.position.z];const previous=zone;scene.remove(previous.root);previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose()}});
+  if(!inside)outdoorReturn=[player.position.x,player.position.z];const previous=zone;scene.remove(previous.root);previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
   inside=id==='exit'?null:id;zone=inside?buildInterior(inside):buildOutdoor();scene.add(zone.root);bindFlickers();el('title').textContent=zone.title;spawn(inside?zone.spawn:outdoorReturn);resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;
  }
- const descriptions={shrine:'Saloz’s active teleportation shrine. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Walkable training grounds. Combat still uses the existing Card Tester arena.',elora:'Potion shop interior preview. Buying and crafting remain in the original Sanctuary Preview.',books:'Spell library interior preview. The existing rotating stock is unchanged.'};
+ const descriptions={shrine:'The active Teleportation Shrine connects Lupen’s refuges. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Register here for a practice battle. Combat still uses the existing Card Tester arena.',elora:'Potion shop interior preview. Buying and crafting remain in the original Sanctuary Preview.',books:'Spell library interior preview. The existing rotating stock is unchanged.'};
  function use(){if(transitioning||settings.open||!near)return;if(near.door){void switchZone(near.id);return}el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
  interact.onclick=use;el('closeInfo').onclick=()=>el('info').close();
  let last=performance.now();const vec=new T.Vector2();

@@ -5,7 +5,7 @@ import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
 export const FIELD_SLOTS=[[[265,410],[130,475],[180,550],[330,605]],[[735,390],[870,455],[820,530],[670,590]]];
 export const FOREST_LOOT=[['huliburRoot','Hulibur Root',-3,-10],['redRooSap','Red Roo Sap',3,-5],['picoRoot','Pico Root',-4,2],['blueRooSap','Blue Roo Sap',4,8],['huliburRoot','Hulibur Root',-3,13],['redRooSap','Red Roo Sap',3,17]];
 export function buildForest(asset,storageKey){
- const root=new T.Group(),staticRoot=group(root),actors=group(root),colliders=[],points=[],loot=[],rogues=[];
+ const root=new T.Group(),staticRoot=group(root),vegetation=group(root),actors=group(root),colliders=[],points=[],loot=[],rogues=[];
  let seed=1951;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const land=new T.PlaneGeometry(90,100,45,50);land.rotateX(-Math.PI/2);
  const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),v=.5+.25*Math.sin(x*.61+z*.34)+.17*Math.cos(z*.87);const c=new T.Color(0x354f3d).lerp(new T.Color(0x6d8050),v);colors.push(c.r,c.g,c.b)}
@@ -15,10 +15,10 @@ export function buildForest(asset,storageKey){
  const road=new T.BufferGeometry();road.setAttribute('position',new T.Float32BufferAttribute(verts,3));road.setAttribute('color',new T.Float32BufferAttribute(cols,3));road.computeVertexNormals();staticRoot.add(new T.Mesh(road,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1})));
  for(let row=0;row<11;row++){const z=-22+row*.46;for(let i=-3;i<=3;i++)if(rand()>row/11){const m=mesh(staticRoot,new T.CylinderGeometry(.26,.29,.045,6),0x858c81,i*.47+(row%2)*.23,.055,z);m.rotation.y=Math.PI/6}}
  // Broad navigable clearings on either side of the road; trees frame the battlefield.
- for(let i=0;i<110;i++){const x=(rand()-.5)*48,z=(rand()-.5)*65;if(Math.abs(x)<8.5&&Math.abs(z)<25)continue;const size=.8+rand()*.75;tree(staticRoot,x,z,size);if(Math.abs(x)<15&&Math.abs(z)<23)colliders.push({x,z,w:.48*size,d:.48*size})}
- for(let i=0;i<95;i++){const x=(rand()-.5)*29,z=(rand()-.5)*48;if(Math.abs(x)<2.5||Math.abs(x)<7.8&&Math.abs(z)<17)continue;rock(staticRoot,x,z,.13+rand()*.25)}
- for(const z of [-19,-11,-3,5,13,20]){const x=(z%2?1:-1)*2.9;lantern(staticRoot,x,z);colliders.push({x,z,w:.32,d:.32})}
- batchStatic(staticRoot);
+ for(let i=0;i<110;i++){const x=(rand()-.5)*48,z=(rand()-.5)*65;if(Math.abs(x)<8.5&&Math.abs(z)<25)continue;const size=.8+rand()*.75;tree(vegetation,x,z,size);if(Math.abs(x)<15&&Math.abs(z)<23)colliders.push({x,z,w:.48*size,d:.48*size})}
+ for(let i=0;i<95;i++){const x=(rand()-.5)*29,z=(rand()-.5)*48;if(Math.abs(x)<2.5||Math.abs(x)<7.8&&Math.abs(z)<17)continue;rock(vegetation,x,z,.13+rand()*.25)}
+ for(const z of [-19,-11,-3,5,13,20]){const x=(Math.floor((z+19)/8)%2?1:-1)*2.9;lantern(staticRoot,x,z);colliders.push({x,z,w:.32,d:.32})}
+ batchStatic(vegetation);
  function readCooldown(id){try{return Number(localStorage.getItem(storageKey+'.'+id))||0}catch{return 0}}
  function setCooldown(id,ms){try{localStorage.setItem(storageKey+'.'+id,String(Date.now()+ms))}catch{}}
  for(let i=0;i<FOREST_LOOT.length;i++){

@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.139';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.139';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.140';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.140';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.139';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.140';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.139';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.139';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.140';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.140';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -20,16 +20,16 @@ try{
  const intro=story?.phase==='intro',wakePreview=intro||new URLSearchParams(location.search).get('start')==='basement';
  const savedLocation=story&&!intro&&story.resumeLocation&&[null,'shop','library','libraryBasement','forest'].includes(story.resumeLocation.inside)?story.resumeLocation:null;
  let inside=wakePreview?'libraryBasement':savedLocation?savedLocation.inside:story&&story.quest!=='accepted'?'library':null,zone=inside&&inside!=='forest'?buildInterior(inside):buildOutdoor(),transitioning=false,near=null;scene.add(zone.root);
- function roomLighting(){const warm=inside&&inside!=='library'&&inside!=='forest';scene.background.setHex(inside?0x1c2428:0x172b38);key.color.setHex(warm?0xffe0b0:0xbad5ff);key.intensity=inside?1.25:2.1;fill.intensity=inside?.85:.65;}roomLighting();el('title').textContent=zone.title;
+ function roomLighting(){const room=inside&&inside!=='forest',warm=room&&inside!=='library';scene.background.setHex(room?0x1c2428:0x172b38);key.color.setHex(warm?0xffe0b0:0xbad5ff);key.intensity=room?1.25:2.1;fill.intensity=room?.85:.65;}roomLighting();el('title').textContent=zone.title;
  let flickers=[];function bindFlickers(){flickers=[];zone.root.traverse(n=>{if(typeof n.userData.flicker==='function')flickers.push(n.userData.flicker)})}bindFlickers();
  let alwaysRun=false;try{alwaysRun=localStorage.getItem('wizardry.sanctuary.alwaysRun')==='true'}catch{}
  const settings=el('settings'),runOption=el('alwaysRun');runOption.checked=alwaysRun;
  el('openSettings').onclick=()=>{if(!intro||!cinematic)settings.showModal()};el('closeSettings').onclick=()=>settings.close();
  runOption.onchange=()=>{alwaysRun=runOption.checked;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};
  const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.135');addBattleAnimations(T,asset.animations);
- const forestAsset={scene:asset.scene.clone(true),animations:asset.animations};
+ const forestAsset={scene:asset.scene.clone(true),animations:asset.animations};forestAsset.scene.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});
  function makeZone(id){return id==='forest'?buildForest(forestAsset,story?.locationKey||'wizardry.forest.test'):id?buildInterior(id):buildOutdoor()}
- if(inside==='forest'){scene.remove(zone.root);zone=makeZone('forest');scene.add(zone.root);roomLighting();el('title').textContent=zone.title;bindFlickers()}
+ if(inside==='forest'){scene.remove(zone.root);zone.root.traverse(n=>{if(n.isMesh)n.geometry.dispose()});zone=makeZone('forest');scene.add(zone.root);roomLighting();el('title').textContent=zone.title;bindFlickers()}
  const dai=createDaiDiara(asset);scene.add(dai.root);let daiTalking=false,daiLine=0;
  function placeDai(){
   dai.root.visible=story?(story.phase==='intro'?inside==='libraryBasement':inside==='library'):inside==='libraryBasement';daiTalking=false;
@@ -93,9 +93,9 @@ try{
  addEventListener('pagehide',saveWorldLocation);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWorldLocation()});
  let encounter=null,safeUntil=performance.now()+4500,toast='',toastUntil=0;
  async function pickLoot(l){
-  if(l.pending||Date.now()<l.ready)return;l.pending=true;
+  if(l.pending||Date.now()<l.ready)return;const source=zone;l.pending=true;
   if(!story){zone.collect(l);toast='Collected '+l.label;toastUntil=performance.now()+2500;return}
-  try{const request=crypto.randomUUID();await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{window.removeEventListener('message',receive);reject(Error('Pickup not saved'))},6000);function receive(e){if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='wizardry-story-ack'||e.data.request!==request)return;clearTimeout(timeout);window.removeEventListener('message',receive);e.data.ok?resolve():reject(Error(e.data.error||'Pickup failed'))}window.addEventListener('message',receive);parent.postMessage({type:'wizardry-world-loot',frame:story.frame,request,item:l.item,node:l.id},location.origin)});zone.collect(l);toast='Collected '+l.label}catch(e){l.pending=false;toast=e.message}toastUntil=performance.now()+2500;
+  try{const request=crypto.randomUUID();await new Promise((resolve,reject)=>{const timeout=setTimeout(()=>{window.removeEventListener('message',receive);reject(Error('Pickup not saved'))},6000);function receive(e){if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='wizardry-story-ack'||e.data.request!==request)return;clearTimeout(timeout);window.removeEventListener('message',receive);e.data.ok?resolve():reject(Error(e.data.error||'Pickup failed'))}window.addEventListener('message',receive);parent.postMessage({type:'wizardry-world-loot',frame:story.frame,request,item:l.item,node:l.id},location.origin)});source.collect(l);toast='Collected '+l.label}catch(e){l.pending=false;toast=e.message}toastUntil=performance.now()+2500;
  }
  function beginEncounter(rogue){
   if(encounter||!story)return;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';

@@ -4913,6 +4913,14 @@
     completeRoundPlanning();
   }
   // Reserve new seats now; activate them only at the next planning boundary.
+  function scaleFieldEnemy(u,partySize=1){
+    if(!u||u.team!==1||!Builds)return;
+    const level=Math.max(1,Math.min(20,configuredProfile?.level||u.level||1)),budget=Math.min(level,Object.values(configuredProfile?.skills||{}).reduce((s,n)=>s+n,0)),keys=['hp','mana',...u.masteries];
+    u.level=level;u.skills=Object.fromEntries(keys.map(k=>[k,0]));
+    for(let i=0;i<budget;i++)u.skills[keys[Math.floor(Math.random()*keys.length)]]++;
+    const stats=Builds.stats(u),balance=Builds.fieldEnemyBalance(partySize);u.hp=u.maxHp=Math.max(1,Math.round(stats.hp*balance.hp));u.mana=u.maxMana=stats.mana;u.towerDamageScale=balance.damage;
+    u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u);
+  }
   function queueFieldJoin(entry){
     if(!state?.fieldBattle||!['planning','resolving'].includes(state.phase)||!window.WizardryFieldJoin)return null;
     const queue=state.fieldJoinQueue||(state.fieldJoinQueue=[]),reserved=window.WizardryFieldJoin.reserve(state.units,queue,entry);
@@ -4929,7 +4937,7 @@
       u.fieldJoinKey=entry.key;u.name=team?(entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard'):entry.profile?.name||'Training Ally';u.model3D=true;u.worldLook=entry.look;
       if(!team&&entry.vitals){u.hp=clamp(entry.vitals.hp,1,u.maxHp);u.mana=clamp(entry.vitals.mana,0,u.maxMana)}
       if(team){if(entry.look?.variant==='shadowling')u.masteries=['dark'];else if(entry.look?.variant==='corrupt')u.masteries=enemyMasteries('dark');else assignRogue(u,entry.affinity||['wind','fire','earth','ice'][index]);u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([k])=>['hp','mana',...u.masteries].includes(k)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level)}
-      [u.x,u.y]=FIELD_SLOTS[team][index];startHand(u);state.units.push(u);
+      [u.x,u.y]=FIELD_SLOTS[team][index];if(team)scaleFieldEnemy(u,state.fieldPartySize);else startHand(u);state.units.push(u);
       recordBattleEvent(u.name+' joined the encounter.');
     }
   }
@@ -8536,7 +8544,7 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
+    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
     queueFieldJoin,prepareRemoteField:()=>{state.phase='waiting';state.plans={};state.humanByTeam={0:null,1:null};paintUI();},fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
     clearFieldBattle:()=>{closeStatusInfo();fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},

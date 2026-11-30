@@ -83,6 +83,17 @@ function normalize(raw){const d=raw&&typeof raw==='object'?raw:{};return {versio
 function storageKey(owner,id){return 'wizardry.sanctuary.preview.v1.'+encodeURIComponent(owner)+'.'+encodeURIComponent(id);}
 function open(storage,owner,profile,library={}){const key=storageKey(owner,profile?.id||'standalone');let data=normalize(),notice='';try{data=normalize(JSON.parse(storage.getItem(key)||'null'));}catch{notice='Preview storage unavailable. Changes stay in memory.';}return {storage,key,data,profile:profile||null,library,page:data.current==='sanctuary'?'hub':'destination',travel:null,arrivalMethod:'travel',category:'all',selected:'',shopMode:'',shopMessage:'',notice};}
 function persist(ctx,next){ctx.data=normalize(next);try{ctx.storage.setItem(ctx.key,JSON.stringify(ctx.data));ctx.notice='Preview inventory saved on this device.';}catch{ctx.notice='Preview storage unavailable. Changes stay in memory.';}}
+function potionUnlockLevel(id){return ['health','mana'].includes(id)?1:5}
+function potionUnlocked(ctx,id){return !ctx.profile||ctx.profile.level>=potionUnlockLevel(id)}
+function addWorldGold(ctx,amount){if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid reward');const next=normalize({...ctx.data,gold:ctx.data.gold+amount});ctx.storage.setItem(ctx.key,JSON.stringify(next));ctx.data=next;return next.gold}
+function shopPurchase(ctx,id,mode){
+ const p=potionStock.find(x=>x.id===id);if(!p||!['buy','craft'].includes(mode))return {ok:false,message:'Unknown potion.'};
+ if(!potionUnlocked(ctx,id))return {ok:false,message:'Unlocks at Level '+potionUnlockLevel(id)+'.'};
+ const craft=mode==='craft',cost=craft?CRAFT_FEE:p.price,owned=ctx.data.items[id]||0;
+ if(owned>=999999||ctx.data.gold<cost||craft&&!canCraft(ctx.data,p))return {ok:false,message:owned>=999999?'Inventory is full.':ctx.data.gold<cost?'Not enough gold.':'Missing crafting ingredients.'};
+ const next={...ctx.data.items,[id]:owned+1};if(craft)for(const [key,n] of Object.entries(p.ingredients))next[key]-=n;
+ const data=normalize({...ctx.data,gold:ctx.data.gold-cost,items:next});ctx.storage.setItem(ctx.key,JSON.stringify(data));ctx.data=data;return {ok:true,message:(craft?'Crafted ':'Purchased ')+p.name+'.'};
+}
 function consumePotion(ctx,id){
  if(!potionStock.some(p=>p.id===id)||(ctx.data.items[id]||0)<1)return false;
  const next=normalize({...ctx.data,items:{...ctx.data.items,[id]:ctx.data.items[id]-1}});
@@ -110,15 +121,7 @@ function act(ctx,action,value){
  if((action==='buyPotion'||action==='craftPotion')&&ctx.page==='shop'){
   const craft=action==='craftPotion',mode=craft?'craft':'buy';
   if(ctx.shopMode!==mode)return;
-  const potion=potionStock.find(p=>p.id===value);if(!potion)return;
-  const owned=ctx.data.items[potion.id]||0,cost=craft?CRAFT_FEE:potion.price;
-  if(owned>=999999){ctx.shopMessage='Your potion inventory is full.';return;}
-  if(ctx.data.gold<cost){ctx.shopMessage='Not enough gold.';return;}
-  if(craft&&!canCraft(ctx.data,potion)){ctx.shopMessage='You do not have all the ingredients.';return;}
-  const next={...ctx.data.items,[potion.id]:owned+1};
-  if(craft)for(const [id,n] of Object.entries(potion.ingredients))next[id]-=n;
-  persist(ctx,{...ctx.data,gold:ctx.data.gold-cost,items:next});
-  ctx.shopMessage=(craft?'Crafted ':'Purchased ')+potion.name+' · added to inventory.';return;
+  const result=shopPurchase(ctx,value,mode);ctx.shopMessage=result.message;return;
  }
  if(action==='librarySampleGold'&&!ctx.profile&&ctx.data.gold<1000){persist(ctx,{...ctx.data,gold:1000});return;}
  if(action==='buyLibrarySpell'){
@@ -171,9 +174,9 @@ function shop(c){
  if(!mode)return scene+dialogue+'<p class="san-note">Tap the potion shelf or crafting table to get started.</p>'+btn('Leave the shop','hub','','gold');
  const balance='<div class="san-balance"><small>Preview gold</small><strong>◈ '+c.data.gold.toLocaleString()+'</strong></div>';
  const cards=potionStock.map(p=>{
-  const owned=c.data.items[p.id]||0,allowed=craft?canCraft(c.data,p):c.data.gold>=p.price&&owned<999999;
+  const owned=c.data.items[p.id]||0,locked=!potionUnlocked(c,p.id),allowed=!locked&&(craft?canCraft(c.data,p):c.data.gold>=p.price&&owned<999999);
   const ingredients=craft?'<ul class="san-recipe">'+Object.entries(p.ingredients).map(([id,n])=>{const have=c.data.items[id]||0;return '<li class="'+(have>=n?'ready':'missing')+'">'+esc(items.find(i=>i.id===id).name)+' <b>'+have+' / '+n+'</b></li>';}).join('')+'</ul>':'';
-  return '<article class="san-panel san-potion-card">'+potionArt(p.id)+'<h2>'+esc(p.name)+'</h2><p>'+esc(p.effect)+'</p><small>Owned: '+owned+'</small>'+ingredients+'<button type="button" class="san-btn gold" data-sanctuary="'+(craft?'craftPotion':'buyPotion')+'" data-value="'+esc(p.id)+'" '+(allowed?'':'disabled')+'>'+(craft?'Craft · 10 gold':'Buy · '+p.price+' gold')+'</button></article>';
+  return '<article class="san-panel san-potion-card" style="position:relative">'+(locked?'<div style="position:absolute;inset:0;background:#091721cc;z-index:2;display:grid;place-items:center;border-radius:inherit;color:#e7cb91;font-weight:bold">Locked · Level 5</div>':'')+potionArt(p.id)+'<h2>'+esc(p.name)+'</h2><p>'+esc(p.effect)+'</p><small>Owned: '+owned+'</small>'+ingredients+'<button type="button" class="san-btn gold" data-sanctuary="'+(craft?'craftPotion':'buyPotion')+'" data-value="'+esc(p.id)+'" '+(allowed?'':'disabled')+'>'+(craft?'Craft · 10 gold':'Buy · '+p.price+' gold')+'</button></article>';
  }).join('');
  return scene+dialogue+'<section id="san-shop-menu" class="san-panel san-shop-menu"><div class="san-heading"><div><h2>'+(craft?'Craft Potions':'Potions for Sale')+'</h2><p>'+(craft?'Use your ingredients and pay 10 gold for each potion crafted.':'Choose a potion to purchase one copy.')+'</p></div>'+balance+'</div>'+(c.shopMessage?'<p class="san-shop-feedback" role="status">'+esc(c.shopMessage)+'</p>':'')+'<div class="san-shop-stock">'+cards+'</div><p class="san-note">Preview only · potions and gold are saved in the local preview inventory. Usable in the world and solo field battles.</p>'+btn('Close '+(craft?'crafting':'shelf'),'shopMode')+'</section>'+btn('Leave the shop','hub','','gold');
 }
@@ -189,5 +192,5 @@ function sanctuaryLibrary(c){
 }
 function future(c){const h=hubs.find(x=>x[0]===c.page);const detail={shop:'Elora will sell potions, buy materials and craft supplies. The working shop and potion pouch are not part of Phase 1.',wardrobe:'Equipment slots, stat bonuses and loot drops arrive in Phase 2. Your current wizard appearance is unchanged.',grimoire:'Exit the preview to edit your current wizard and grimoire.',battles:'Exit the preview to access existing online battles.',tower:'The existing tower is accessible from the normal wizard hub. Story gating is not active yet.'};return '<div class="san-panel san-future"><span class="san-icon">'+icon(h?.[1]||'tower')+'</span>'+heading('ROADMAP PREVIEW',esc(h?.[2]),esc(detail[c.page]))+btn('Back to sanctuary','hub','','gold')+'</div>';}
 function render(c){return '<main class="san-preview'+(c.page==='hub'?' san-hub-page':'')+'">'+((c.page==='welcome'||c.page==='welcomeQuest')?welcome(c):c.page==='hub'?hub(c):c.page==='map'?map(c):c.page==='inventory'?inventory(c):c.page==='raids'?raids(c):c.page==='quests'?quests(c):c.page==='shop'?shop(c):c.page==='destination'?destination(c):c.page==='battles'?battlegrounds(c):c.page==='library'?sanctuaryLibrary(c):future(c))+(c.page==='hub'?'':nav(c))+'<div class="san-banner"><span>PHASE 1 · IN-GAME PREVIEW</span><small>Sandbox only · existing saves and battles unaffected</small></div><footer class="san-footer" role="status">'+esc(c.notice||'Preview progress stays on this device. Content is subject to approval.')+'</footer></main>';}
-root.WizardrySanctuary={open,act,render,normalize,storageKey,regions,items,rarities,libraryRotation,routeBetween,travelTick,potionStock,mainQuests,grantStarter,grantJourneySupplies,grantGroundLoot,consumePotion};if(typeof module!=='undefined')module.exports=root.WizardrySanctuary;
+root.WizardrySanctuary={open,act,render,normalize,storageKey,regions,items,rarities,libraryRotation,routeBetween,travelTick,potionStock,mainQuests,grantStarter,grantJourneySupplies,grantGroundLoot,consumePotion,potionUnlockLevel,shopPurchase,addWorldGold};if(typeof module!=='undefined')module.exports=root.WizardrySanctuary;
 })(typeof window!=='undefined'?window:globalThis);

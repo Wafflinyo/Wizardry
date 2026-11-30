@@ -155,8 +155,25 @@ function normalize(input,cards,progression=false){
  if(deck.length!==required||(progression&&deck.length!==p.deck?.length))throw Error('Your grimoire must contain exactly '+required+' unlocked cards from your selected mastery elements.');
  const counts={};for(const id of deck){counts[id]=(counts[id]||0)+1;if(counts[id]>(rogue?rogue.owned[id]:MAX_COPIES))throw Error('Your grimoire contains more copies than are owned.');}
  const name=String(p.name||'').trim().replace(/[\u0000-\u001f]/g,'').slice(0,24);if(name.length<2)throw Error('Choose a wizard name with 2–24 characters.');
- return {...gearLook(p),...(rogue?{rogue}:{}),id:typeof p.id==='string'?p.id.slice(0,60):'',name,level,masteries,skills,deck,finalBossUnlocked:level===20&&(p.finalBossUnlocked===true||p.towerCleared===true),towerCleared:level===20&&p.finalBossUnlocked===true&&p.towerCleared===true,lastTowerWin:typeof p.lastTowerWin==='string'?p.lastTowerWin.slice(0,60):'',hat:['hood','top','round','wide','scholar'].includes(p.hat)?p.hat:'pointed',robe:'classic',headHair:["medium","long","curlyMedium","curlyLong"].includes(p.headHair)?p.headHair:"none",facialHair:p.facialHair==='none'?'none':'original',robeColor:Object.hasOwn(clothingOptions,p.robeColor)?p.robeColor:colors[0],hatColor:Object.hasOwn(clothingOptions,p.hatColor)?p.hatColor:colors[0],skinColor:skins.includes(p.skinColor)?p.skinColor:skins[0]};
+ return {...gearLook(p),...(rogue?{rogue}:{}),id:typeof p.id==='string'?p.id.slice(0,60):'',name,level,masteries,skills,deck,...(Number.isFinite(p.xp)?{xp:level>=20?0:Math.max(0,Math.floor(p.xp)),xpToNext:fieldXpToNext(level)}:{}),finalBossUnlocked:level===20&&(p.finalBossUnlocked===true||p.towerCleared===true),towerCleared:level===20&&p.finalBossUnlocked===true&&p.towerCleared===true,lastTowerWin:typeof p.lastTowerWin==='string'?p.lastTowerWin.slice(0,60):'',hat:['hood','top','round','wide','scholar'].includes(p.hat)?p.hat:'pointed',robe:'classic',headHair:["medium","long","curlyMedium","curlyLong"].includes(p.headHair)?p.headHair:"none",facialHair:p.facialHair==='none'?'none':'original',robeColor:Object.hasOwn(clothingOptions,p.robeColor)?p.robeColor:colors[0],hatColor:Object.hasOwn(clothingOptions,p.hatColor)?p.hatColor:colors[0],skinColor:skins.includes(p.skinColor)?p.skinColor:skins[0]};
 }
+function fieldXpToNext(level){return level>=20?0:120+60*(Math.max(1,level)-1)}
+function fieldReward(level,kind){const l=Math.max(1,Math.min(20,Math.floor(level)||1)),factor=kind==='shadowling'?1.15:kind==='corrupt'?1.10:1;return {xp:Math.round((55+10*l)*factor),gold:Math.round((18+5*l)*factor)}}
+function awardFieldXp(cards,profile,amount){
+ const p={...profile};let xp=Math.max(0,Math.floor(Number(p.xp)||0))+Math.max(0,Math.floor(Number(amount)||0));
+ if(p.rogue)p.rogue=cleanRogue(p.rogue,cards,p.masteries);
+ while(p.level<20&&xp>=fieldXpToNext(p.level)){
+  xp-=fieldXpToNext(p.level);p.level++;
+  // Reuse the existing spell-offer system; don't replace pending choices.
+  if(p.rogue&&!p.rogue.pending&&p.rogue.schedule.some(n=>n<=p.level)){
+   const reached=p.rogue.schedule.find(n=>n<=p.level);p.rogue.pending=makeOffer(cards,p,p.level);
+   if(p.rogue.pending)p.rogue.seen=[...new Set([...p.rogue.seen,...p.rogue.pending.groups.flatMap(g=>g.ids)])];
+   p.rogue.schedule=p.rogue.schedule.filter(n=>n!==reached);
+  }
+ }
+ p.xp=p.level>=20?0:xp;p.xpToNext=fieldXpToNext(p.level);return p;
+}
+function fieldEnemyBalance(partySize=1){const n=Math.max(1,Math.min(4,Math.floor(partySize)||1));return {hp:.85+.12*(n-1),damage:.85+.03*(n-1)}}
 function stats(p){const b=baseline(p.level);return {hp:b.hp+150*(p.skills.hp||0),mana:b.mana+2*(p.skills.mana||0),remaining:b.points-Object.values(p.skills).reduce((a,b)=>a+b,0)};}
 const masteryPercentPerPoint=1.5;
 function masteryBonusPercent(p,school){return masteryPercentPerPoint*(p?.skills?.[school]||0);}
@@ -179,5 +196,5 @@ function makeDeck(cards,masteries,rng=Math.random){const legal=shuffle(cards.fil
 function cpu(cards,index=0,rng=Math.random,level=20){const masteries=shuffle(elements,rng).slice(0,2),skills={hp:0,mana:0};for(const e of masteries)skills[e]=0;for(let i=0;i<level;i++){const keys=['hp','mana',...masteries];skills[keys[Math.floor(rng()*keys.length)]]++;}
  const bag=cards.filter(c=>masteries.includes(c.school)).flatMap(c=>[c.id,c.id,c.id]),deck=shuffle(bag,rng).slice(0,24);
  return normalize({name:['Ash','Mira','Rune','Vesper','Bram','Nyx','Sora','Rowan'][index%8]+' '+names[masteries[0]],level,masteries,skills,deck,robeColor:colors[Math.floor(rng()*colors.length)],hatColor:colors[Math.floor(rng()*colors.length)],skinColor:skins[Math.floor(rng()*skins.length)]},cards);}
-root.WizardryBuilds={elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
+root.WizardryBuilds={elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
 })(typeof window!=='undefined'?window:globalThis);

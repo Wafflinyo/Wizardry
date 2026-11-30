@@ -146,13 +146,13 @@ export function createShadowling(T){
   pelvis.position.y=walk?(run?.865:.88)-.013*Math.cos(cycle*2):.96+.018*Math.sin(w)-.67*fall;
   // Keep the hip frame level during locomotion so the planted-foot IK is exact.
   pelvis.rotation.set(.08*fall,0,-.12*fall);
-  torso.rotation.set((run?.29:.16)+.025*Math.sin(w)-.28*wind+.30*strike+.55*fall,walk?.10*Math.cos(cycle):.07*Math.sin(w*.5)*(1-fall),walk?.035*Math.sin(cycle):.12*fall);
-  head.rotation.set(-.13-.07*wind+.19*strike+.27*fall,.08*Math.sin(w*.6)*(1-fall),-.04*fall);
+  torso.rotation.set((run?.29:.16)+.025*Math.sin(w)-.065*wind+.08*strike+.55*fall,walk?.10*Math.cos(cycle):.07*Math.sin(w*.5)*(1-fall)+.075*wind-.035*strike,walk?.035*Math.sin(cycle):.12*fall-.025*wind);
+  head.rotation.set(-.13+.045*wind+.065*strike+.27*fall,.08*Math.sin(w*.6)*(1-fall)-.10*wind,-.04*fall);
   for(const a of arms){
    const s=a.s,breath=.045*Math.sin(w+s);
    const forward=walk?armGait(time,period,s,run):0;
    // X rotation is negative for forward swing (+Z) in this down-pointing rig.
-   let shoulderX=-.10,shoulderZ=.23,elbowX=-.64-breath,elbowZ=.035;
+   let shoulderX=-.10,shoulderY=0,shoulderZ=.23,elbowX=-.64-breath,elbowZ=.035;
    let wristX=.065,wristY=-.025,wristZ=-.045;
    let fingerCurl=.20+.025*Math.sin(w);
    if(walk){
@@ -162,20 +162,34 @@ export function createShadowling(T){
     elbowZ=.025;
     wristX=.055-.085*forward;wristY=-.025;wristZ=-.035;
    }else if(cast){
-    // Gather -> raise -> forward release -> follow-through -> recover.
-    // The wrist follows the forearm with a slight delayed roll and flex.
-    shoulderX=castTrack(p,[[0,-.10],[.20,-.55],[.40,-1.42],[.59,-1.72],[.76,-1.05],[1,-.10]]);
-    shoulderZ=castTrack(p,[[0,.23],[.21,.43],[.40,.55],[.60,.18],[.76,.28],[1,.23]]);
-    elbowX=castTrack(p,[[0,-.64],[.20,-1.05],[.39,-1.48],[.59,-.28],[.75,-.48],[1,-.64]]);
-    elbowZ=castTrack(p,[[0,.035],[.28,.14],[.46,.08],[.65,.025],[1,.035]]);
-    wristX=castTrack(p,[[0,.065],[.24,.18],[.43,.36],[.58,.05],[.69,-.24],[.83,-.06],[1,.065]]);
-    wristY=castTrack(p,[[0,-.025],[.27,.16],[.45,.27],[.62,-.12],[.80,-.09],[1,-.025]]);
-    wristZ=castTrack(p,[[0,-.045],[.28,-.10],[.47,.08],[.65,.12],[.82,.015],[1,-.045]]);
-    fingerCurl=castTrack(p,[[0,.20],[.29,.31],[.48,.13],[.63,-.16],[.79,.06],[1,.20]]);
+    // The character's right hand (local -X) alone draws the rune.
+    // Reach forward to chest height, trace a curved angular glyph across
+    // three points, flick the wrist to release, and return to the idle pose.
+    if(s===-1){
+     shoulderX=castTrack(p,[[0,-.10],[.17,-.72],[.29,-1.05],[.43,-.71],[.55,-.93],[.68,-.62],[.79,-.75],[1,-.10]]);
+     shoulderY=castTrack(p,[[0,0],[.17,.02],[.29,.20],[.43,-.25],[.55,.09],[.68,-.18],[.79,-.05],[1,0]]);
+     shoulderZ=castTrack(p,[[0,.23],[.17,.16],[.29,.06],[.43,.32],[.55,.12],[.68,.26],[.79,.17],[1,.23]]);
+     elbowX=castTrack(p,[[0,-.64],[.17,-1.12],[.29,-1.30],[.43,-1.02],[.55,-1.19],[.68,-.74],[.79,-.48],[1,-.64]]);
+     elbowZ=castTrack(p,[[0,.035],[.17,.055],[.29,-.06],[.43,.12],[.55,-.04],[.68,.09],[.79,.015],[1,.035]]);
+     // The hand leads the stroke with small, offset flexion, roll and
+     // lateral deviation rather than moving as a rigid extension of the arm.
+     wristX=castTrack(p,[[0,.065],[.15,-.10],[.25,.24],[.40,-.19],[.53,.24],[.64,-.15],[.74,-.32],[.85,.12],[1,.065]]);
+     wristY=castTrack(p,[[0,-.025],[.16,.10],[.28,.27],[.42,-.29],[.55,.22],[.67,-.17],[.77,.08],[1,-.025]]);
+     wristZ=castTrack(p,[[0,-.045],[.17,-.12],[.29,.22],[.43,-.21],[.55,.15],[.68,-.16],[.77,.08],[1,-.045]]);
+     fingerCurl=castTrack(p,[[0,.20],[.17,.02],[.29,-.24],[.43,-.16],[.55,-.23],[.68,-.12],[.76,-.35],[.88,.10],[1,.20]]);
+    }else{
+     // Relaxed off-hand: no mirrored trace, no overhead lift. A small
+     // elbow and wrist response follows the weight shift of the torso.
+     const ease=Math.sin(Math.PI*p)**2;
+     shoulderX=-.10-.055*ease;shoulderZ=.23+.035*ease;
+     elbowX=-.64-.085*ease;elbowZ=.035+.015*ease;
+     wristX=.065+.045*ease;wristY=-.025;wristZ=-.045+.025*ease;
+     fingerCurl=.20+.025*ease;
+    }
    }else if(defeat){
     shoulderX=-.10+.40*fall;shoulderZ=.23+.10*fall;elbowX=-.64-.20*fall;
    }
-   a.shoulder.rotation.set(shoulderX,0,s*shoulderZ);
+   a.shoulder.rotation.set(shoulderX,s*shoulderY,s*shoulderZ);
    a.elbow.rotation.set(elbowX,0,s*elbowZ);
    // Keep wrists nearly aligned to the forearms. Inward claw geometry is
    // independent of the wrist angle, so the entire hand need not turn inward.
@@ -187,9 +201,9 @@ export function createShadowling(T){
   }
   for(const l of legs){
    if(walk){plantLeg(l,phaseAt(time,period,l.s),run);continue}
-   l.hip.rotation.set(-.17-.16*wind-.72*fall,0,l.s*.045);
-   l.knee.rotation.set(.28+.30*wind+1.03*fall,0,0);
-   l.foot.rotation.set(-.11-.14*wind-.18*fall,0,0);
+   l.hip.rotation.set(-.17-.04*wind-.72*fall,0,l.s*.045);
+   l.knee.rotation.set(.28+.075*wind+1.03*fall,0,0);
+   l.foot.rotation.set(-.11-.035*wind-.18*fall,0,0);
   }
   if(defeat){root.rotation.z=fall*.65;root.position.y=-.02*fall}
  }

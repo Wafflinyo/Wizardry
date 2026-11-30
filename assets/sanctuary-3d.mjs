@@ -3,17 +3,20 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.170';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.173';
 import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.159';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.172';
-import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.172';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.173';
+import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.173';
 const isWild=id=>id==='forest'||id==='lokinRoad';
-import {createFieldRing,ringFade,FIELD_MARK_Y} from './sanctuary-3d-field.mjs?v=0.355.172';
-import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.172';
+// Match the combat canvas's 2x pixel ratio on normal phones; bound GPU work
+// on very large desktops instead of globally downscaling the battlefield.
+function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_Y,FIELD_CAMERA_Z,FIELD_Z} from './sanctuary-3d-field.mjs?v=0.355.173';
+import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.173';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement);
@@ -128,7 +131,7 @@ try{
    const inFight=active&&partyBattle.members?.[id];e.root.visible=!inFight&&!cinematic;const dest=new T.Vector3(peer.pos.x,groundY(peer.pos.x,peer.pos.z),peer.pos.z);e.root.position.lerp(dest,Math.min(1,dt*8));const delta=Math.atan2(Math.sin(peer.pos.yaw-e.root.rotation.y),Math.cos(peer.pos.yaw-e.root.rotation.y));e.root.rotation.y+=delta*Math.min(1,dt*9);const name=peer.pos.walking?(peer.pos.running?'Run':'Walk'):'Idle';if(e.clip!==name){const next=e.mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().play();if(e.action)e.action.crossFadeTo(next,.16,false);e.action=next;e.clip=name}e.mixer.update(dt);
   }
   for(const [id,e] of remoteActors)if(!seen.has(id)){e.root.visible=false;if(!partyPeers[id]){scene.remove(e.root);e.mixer.stopAllAction();e.rig.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()});remoteActors.delete(id)}}
-  circle.visible=!!(active&&inside==='forest'&&!encounter);if(circle.visible)circle.position.set(partyBattle.center.x,FIELD_MARK_Y,partyBattle.center.z+4.7);
+  circle.visible=!!(active&&inside==='forest'&&!encounter);if(circle.visible)circle.position.set(partyBattle.center.x,FIELD_MARK_Y,partyBattle.center.z+FIELD_Z);
  }
  let worldVitals=null,regenAt=performance.now()+1000,manaAt=performance.now()+20000;
  function syncWorldVitals(next=null){if(!story)return;try{worldVitals=next||parent.WizardryReadWorldVitals?.()||worldVitals}catch{}if(worldVitals){el('worldVitals').hidden=false;el('worldLevel').hidden=false;window.WizardryWorldVitals.draw(worldVitals)}}
@@ -143,10 +146,11 @@ try{
   if(encounter||!story||!worldVitals||worldVitals.hp<=0||(!remote&&partyBattle?.status==='active'))return;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';
   const routeII=inside==='lokinRoad',mx=(player.position.x+rogue.actor.position.x)/2,mz=(player.position.z+rogue.actor.position.z)/2;
   const center=remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp(mx,routeII?-19:rogue.corrupt?-29:-1,routeII?22:rogue.corrupt?-13:1),0,T.MathUtils.clamp(mz,routeII?-23:-11,routeII?18:13));
-  // Pull the orthographic camera back along the same sightline. Its projected slots stay identical,
-  // but near-plane clipping can no longer slice trees and the ground at the bottom of a tall screen.
+  // Lower the sightline to 19.7 degrees, close to the 3D wizard portrait rig.
+  // Raycast every battle slot from the new camera; the combat canvas retains
+  // its established 1000x730 coordinate system and targeting.
   const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);
-  bc.position.set(center.x,33,center.z+63);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
+  bc.position.set(center.x,FIELD_CAMERA_Y,center.z+FIELD_CAMERA_Z);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[],alliedGoals=[];
   for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(side===0)alliedGoals[i]=v.clone();if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.49,.55,48),new T.MeshBasicMaterial({color:side?0xd9a389:0x9bc6dc,side:T.DoubleSide,transparent:true,opacity:.48,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.079;ring.userData.baseOpacity=.48;slots.add(ring)}
   const boundary=createFieldRing(scene,center);zone.prepareBattle(center,bc,slots.children.map(n=>n.position.clone()));for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
@@ -174,8 +178,8 @@ try{
   // projects the same eight slots and the same customized models over this view.
   player.visible=false;zone.actors.visible=false;e.slots.visible=false;
   // Capture a full-viewport fallback, not a cropped 1000x730 arena image.
-  renderer.setPixelRatio(1);renderer.setSize(w,h,false);renderer.render(scene,camera);
-  let image='';try{image=renderer.domElement.toDataURL('image/jpeg',.86)}catch{}
+  const captureDensity=fieldRenderDensity(w,h);renderer.setPixelRatio(captureDensity);renderer.setSize(w,h,false);renderer.render(scene,camera);
+  let image='';try{image=renderer.domElement.toDataURL('image/jpeg',.94)}catch{}
   // Keep the original world alive. The parent battle canvas requests a live
   // terrain layer from this exact camera, using the same world-to-screen transform
   // as its spell effects and slots. No per-frame JPEG encoding or scene rebuild.
@@ -187,7 +191,7 @@ try{
    try{
     const k=[Math.round(w),Math.round(h),scale,ox,oy].join(':');
     if(k===lastKey&&time-lastDraw<80)return buffer;
-    const density=Math.min(1.25,1050/Math.max(w,h)),rw=Math.max(1,Math.round(w*density)),rh=Math.max(1,Math.round(h*density));
+    const density=fieldRenderDensity(w,h),rw=Math.max(1,Math.round(w*density)),rh=Math.max(1,Math.round(h*density));
     if(buffer.width!==rw||buffer.height!==rh||lastKey===''){buffer.width=rw;buffer.height=rh;renderer.setPixelRatio(1);renderer.setSize(rw,rh,false)}
     liveCamera.left=-9.5-ox/scale*.019;liveCamera.right=-9.5+(w-ox)/scale*.019;
     liveCamera.top=6.935+oy/scale*.019;liveCamera.bottom=6.935-(h-oy)/scale*.019;liveCamera.updateProjectionMatrix();
@@ -200,7 +204,7 @@ try{
      if(accepted){e.joined.add(rogue.id);return true}return false;
     });
     for(const flicker of flickers)flicker(time/1000);zone.fadeBattle?.(1);
-    renderer.render(scene,liveCamera);ctx.clearRect(0,0,rw,rh);ctx.drawImage(renderer.domElement,0,0,rw,rh);
+    renderer.render(scene,liveCamera);ctx.clearRect(0,0,rw,rh);ctx.imageSmoothingEnabled=false;ctx.drawImage(renderer.domElement,0,0,rw,rh);
     lastKey=k;lastDraw=time;return buffer;
    }catch(err){failed=true;console.warn('Live field view unavailable:',err);return null}
   };

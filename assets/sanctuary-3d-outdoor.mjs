@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mesh,box,cyl,group,rock,tree,lantern,house,board,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {buildShrine,buildBattleground} from './sanctuary-3d-landmarks.mjs?v=0.355.135';
-import {addConnectingRoad,addEntranceScenery,roadCenter,roadWidth,earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.170';
+import {addConnectingRoad,addEntranceScenery,roadCenter,roadWidth,earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
 export function buildOutdoor(){
  const root=new T.Group(),colliders=[],points=[];
  // Faceted ground with smoothly varying color rather than floating flat patches.

@@ -1,10 +1,10 @@
 import * as T from 'three';
 import {mesh,group,rock,tree,lantern,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.172';
-import {earthMaterial,FOREST_OFFSET} from './sanctuary-3d-road.mjs?v=0.355.170';
+import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.173';
+import {earthMaterial,FOREST_OFFSET} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
-import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.172';
+import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.173';
 
 // Keep the authored map and its terrain UVs in local space, then rotate
 // the entire scenery 90 degrees about Y: (x,z) -> (z,-x).
@@ -64,7 +64,7 @@ export function buildLokinRoad(asset,storageKey='wizardry.lokinroad.test'){
  const propParent=(x,z)=>{if(Math.abs(x)>40||z<-39||z>46)return scenery;const g=fieldProp(root,x,z);individual.push(g);return g};
  const clearing=(x,z)=>anchors.some(a=>Math.hypot(x-a[0],z-a[1])<4.1);
  let seed=84123;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- const ground=new T.PlaneGeometry(126,128,126,128);ground.rotateX(-Math.PI/2);ground.translate(0,0,5);const pos=ground.getAttribute('position'),colors=[];
+ const ground=new T.PlaneGeometry(166,168,166,168);ground.rotateX(-Math.PI/2);ground.translate(0,0,5);const pos=ground.getAttribute('position'),colors=[];
  for(let i=0;i<pos.count;i++){const c=grassColor(pos.getX(i),pos.getZ(i));colors.push(c.r,c.g,c.b)}
  ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(ground,earthMaterial(ground,(x,z)=>[worldX(z),worldZ(x)+FOREST_OFFSET])));addRoad(root);
  // Sparse dead grass and scattered rocks, leaving the road shoulders clear.

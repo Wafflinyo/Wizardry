@@ -17,14 +17,14 @@ export function earthGrain(){
  const cell=(x,z,scale,salt)=>{const ix=((x%scale)+scale)%scale,iz=((z%scale)+scale)%scale;return hash(ix,iz,salt)};
  const noise=(x,z,scale,salt)=>{const a=x*scale/n,b=z*scale/n,ix=Math.floor(a),iz=Math.floor(b),u=a-ix,v=b-iz;return (cell(ix,iz,scale,salt)*(1-u)+cell(ix+1,iz,scale,salt)*u)*(1-v)+(cell(ix,iz+1,scale,salt)*(1-u)+cell(ix+1,iz+1,scale,salt)*u)*v};
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){
-  const coarse=noise(x,y,19,11),fine=noise(x,y,73,21),grain=noise(x,y,163,31);
+  const coarse=noise(x,y,9,11),fine=noise(x,y,29,21),grain=noise(x,y,103,31);
   // Small irregular angular grains and larger packed-earth patches; contrast
   // survives the mobile camera without a busy high-frequency shimmer.
-  const fleck=grain>.78?-30:grain<.19?13:0;
-  const v=Math.round(clamp(232+(coarse-.5)*32+(fine-.5)*35+(grain-.5)*18+fleck,162,255));
+  const fleck=grain>.73?-38:grain<.22?19:0;
+  const v=Math.round(clamp(230+(coarse-.5)*55+(fine-.5)*57+(grain-.5)*32+fleck,125,255));
   const k=(y*n+x)*4;data[k]=data[k+1]=data[k+2]=v;data[k+3]=255;
  }
- const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.name='Seamless packed earth detail';tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=8;tex.colorSpace=T.NoColorSpace;tex.needsUpdate=true;return earthTexture=tex;
+ const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.name='Seamless packed earth detail';tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=16;tex.colorSpace=T.NoColorSpace;tex.needsUpdate=true;return earthTexture=tex;
 }
 export function earthMaterial(geometry,mapPoint=(x,z)=>[x,z],road=false){
  const p=geometry.getAttribute('position'),uv=new Float32Array(p.count*2);
@@ -34,7 +34,7 @@ export function earthMaterial(geometry,mapPoint=(x,z)=>[x,z],road=false){
 }
 // Same earth palette at every junction; corruption changes color, not material.
 export function packedDirtColor(x,z,d,decay,ground,coverage=1){
- const edge=smooth(-.42,.03,d),alpha=coverage*(1-smooth(-.10,.30,d));
+ const edge=smooth(-.31,.03,d),alpha=coverage*(1-smooth(-.07,.24,d));
  const c=new T.Color(0x87694c).lerp(new T.Color(0x51453e),decay).lerp(new T.Color(0xa58c65).lerp(new T.Color(0x61564b),decay),edge*.44);
  const mottling=.98+.06*Math.sin(x*5.2+z*2.3)+.045*Math.cos(z*3.1-x*1.6)+.055*Math.sin(x*1.8-z*2.7)*Math.cos(x*2.9+z*.83);
  return c.multiplyScalar(mottling).lerp(ground,1-alpha);

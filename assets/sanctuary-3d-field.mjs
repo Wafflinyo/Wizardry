@@ -1,6 +1,11 @@
 import * as T from 'three';
 // These axes enclose the projected eight-slot layout, including the slot radii.
-export const FIELD_RX=8.6,FIELD_RZ=8.6,FIELD_Z=4.7;
+export const FIELD_CAMERA_Y=25,FIELD_CAMERA_Z=70;
+// Maintain the same projected slot locations at the lower viewing angle.
+// Rescale the world-space depth of the boundary and clearing together.
+const oldSin=33/Math.hypot(33,63),newSin=FIELD_CAMERA_Y/Math.hypot(FIELD_CAMERA_Y,FIELD_CAMERA_Z);
+const depthScale=oldSin/newSin;
+export const FIELD_RX=8.6,FIELD_RZ=8.6*depthScale,FIELD_Z=4.7*depthScale;
 export function insideField(x,z,center,pad=0){return ((x-center.x)/(FIELD_RX+pad))**2+((z-center.z-FIELD_Z)/(FIELD_RZ+pad))**2<=1}
 // A ground decal, not a raised arena wall. The footprint remains exactly
 // the same as insideField, while the visible mark looks weathered into soil.
@@ -52,4 +57,4 @@ export function sceneClearer(root,grassUniforms,loot){
  return {begin,fade,finish,contains};
 }
 export function fieldGrassMaterial(uniforms){const m=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true});
- m.onBeforeCompile=s=>{s.uniforms.fieldCenter=uniforms.center;s.uniforms.fieldFade=uniforms.fade;s.vertexShader='varying vec2 vFieldGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFieldGround=(modelMatrix*vec4(position,1.0)).xz;');s.fragmentShader='varying vec2 vFieldGround; uniform vec2 fieldCenter; uniform float fieldFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec2 fieldP=(vFieldGround-fieldCenter)/vec2(8.6,8.6); float fieldInside=1.0-smoothstep(0.86,1.02,length(fieldP)); float fieldNoise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(fieldNoise<fieldInside*fieldFade) discard;')};m.customProgramCacheKey=()=> 'wizardry-field-grass-v1';return m}
+ m.onBeforeCompile=s=>{s.uniforms.fieldCenter=uniforms.center;s.uniforms.fieldFade=uniforms.fade;s.vertexShader='varying vec2 vFieldGround;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvFieldGround=(modelMatrix*vec4(position,1.0)).xz;');s.fragmentShader='varying vec2 vFieldGround; uniform vec2 fieldCenter; uniform float fieldFade;\n'+s.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec2 fieldP=(vFieldGround-fieldCenter)/vec2('+FIELD_RX.toFixed(6)+','+FIELD_RZ.toFixed(6)+'); float fieldInside=1.0-smoothstep(0.86,1.02,length(fieldP)); float fieldNoise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715)))); if(fieldNoise<fieldInside*fieldFade) discard;')};m.customProgramCacheKey=()=> 'wizardry-field-grass-v2';return m}

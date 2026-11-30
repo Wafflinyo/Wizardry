@@ -45,7 +45,7 @@ function arrive(c,id,method){persist(c,{...c.data,current:id,region:id});c.trave
 const items=[
 ['huliburRoot','Hulibur Root','materials',0,'leaf','Potion crafting ingredient.'],
 ['redRooSap','Red Roo Sap','materials',0,'potion','Potion crafting ingredient.'],
-['caballLeaves','Caball Leaves','materials',0,'leaf','Potion crafting ingredient.'],
+['caballLeaves','Caball Leaves','materials',2,'leaf','Potion crafting ingredient.'],
 ['picoRoot','Pico Root','materials',0,'leaf','Potion crafting ingredient.'],
 ['blueRooSap','Blue Roo Sap','materials',0,'potion','Potion crafting ingredient.'],
 ['kingoFlower','Kingo Flower','materials',0,'leaf','Potion crafting ingredient.'],
@@ -61,10 +61,10 @@ const items=[
 ['ancient','Ancient Essence','materials',4,'crystal','Rare reagent from powerful foes.'],
 ['fragment','Thornmaw Key Fragment','materials',1,'key','Five fragments are proposed to form one key.'],
 ...rarities.map((r,i)=>['thornmaw-'+i,'Thornmaw’s Key','keys',i,'key','Preview '+r.toLowerCase()+' raid key. Higher tiers will unlock better loot.']),
-['health','Minor Health Potion','potions',0,'potion','Restores 250 HP.'],
-['mana','Minor Mana Potion','potions',0,'potion','Restores 3 mana.'],
-['majorHealth','Major Health Potion','potions',1,'potion','Restores 500 HP.'],
-['majorMana','Major Mana Potion','potions',1,'potion','Restores 6 mana.'],
+['health','Minor Health Potion','potions',1,'potion','Restores 250 HP.'],
+['mana','Minor Mana Potion','potions',1,'potion','Restores 3 mana.'],
+['majorHealth','Major Health Potion','potions',2,'potion','Restores 500 HP.'],
+['majorMana','Major Mana Potion','potions',2,'potion','Restores 6 mana.'],
 ['strength','Strength Potion','potions',1,'potion','+15% next damaging spell.'],
 ['robe','Thornmaw’s Vestments','gear',2,'robe','Example robe: +200 HP, +3% Nature mastery. Bonuses are not active.']
 ].map(([id,name,type,rarity,icon,desc])=>({id,name,type,rarity,icon,desc}));
@@ -85,6 +85,12 @@ function open(storage,owner,profile,library={}){const key=storageKey(owner,profi
 function persist(ctx,next){ctx.data=normalize(next);try{ctx.storage.setItem(ctx.key,JSON.stringify(ctx.data));ctx.notice='Preview inventory saved on this device.';}catch{ctx.notice='Preview storage unavailable. Changes stay in memory.';}}
 function potionUnlockLevel(id){return ['health','mana'].includes(id)?1:5}
 function potionUnlocked(ctx,id){return !ctx.profile||ctx.profile.level>=potionUnlockLevel(id)}
+function grantBossLoot(ctx,loot,gold){
+ if(!Number.isSafeInteger(gold)||gold<0||!Array.isArray(loot))throw Error('Invalid boss reward');
+ const next={...ctx.data,items:{...ctx.data.items},gold:ctx.data.gold+gold};
+ for(const d of loot){if(d.kind!=='item')continue;if(!items.some(i=>i.id===d.id)||!Number.isSafeInteger(d.qty)||d.qty<1)throw Error('Invalid boss item');next.items[d.id]=(next.items[d.id]||0)+d.qty;}
+ ctx.data=normalize(next);ctx.storage.setItem(ctx.key,JSON.stringify(ctx.data));return ctx.data;
+}
 function addWorldGold(ctx,amount){if(!Number.isSafeInteger(amount)||amount<0)throw Error('Invalid reward');const next=normalize({...ctx.data,gold:ctx.data.gold+amount});ctx.storage.setItem(ctx.key,JSON.stringify(next));ctx.data=next;return next.gold}
 function shopPurchase(ctx,id,mode){
  const p=potionStock.find(x=>x.id===id);if(!p||!['buy','craft'].includes(mode))return {ok:false,message:'Unknown potion.'};
@@ -192,5 +198,5 @@ function sanctuaryLibrary(c){
 }
 function future(c){const h=hubs.find(x=>x[0]===c.page);const detail={shop:'Elora will sell potions, buy materials and craft supplies. The working shop and potion pouch are not part of Phase 1.',wardrobe:'Equipment slots, stat bonuses and loot drops arrive in Phase 2. Your current wizard appearance is unchanged.',grimoire:'Exit the preview to edit your current wizard and grimoire.',battles:'Exit the preview to access existing online battles.',tower:'The existing tower is accessible from the normal wizard hub. Story gating is not active yet.'};return '<div class="san-panel san-future"><span class="san-icon">'+icon(h?.[1]||'tower')+'</span>'+heading('ROADMAP PREVIEW',esc(h?.[2]),esc(detail[c.page]))+btn('Back to sanctuary','hub','','gold')+'</div>';}
 function render(c){return '<main class="san-preview'+(c.page==='hub'?' san-hub-page':'')+'">'+((c.page==='welcome'||c.page==='welcomeQuest')?welcome(c):c.page==='hub'?hub(c):c.page==='map'?map(c):c.page==='inventory'?inventory(c):c.page==='raids'?raids(c):c.page==='quests'?quests(c):c.page==='shop'?shop(c):c.page==='destination'?destination(c):c.page==='battles'?battlegrounds(c):c.page==='library'?sanctuaryLibrary(c):future(c))+(c.page==='hub'?'':nav(c))+'<div class="san-banner"><span>PHASE 1 · IN-GAME PREVIEW</span><small>Sandbox only · existing saves and battles unaffected</small></div><footer class="san-footer" role="status">'+esc(c.notice||'Preview progress stays on this device. Content is subject to approval.')+'</footer></main>';}
-root.WizardrySanctuary={open,act,render,normalize,storageKey,regions,items,rarities,libraryRotation,routeBetween,travelTick,potionStock,mainQuests,grantStarter,grantJourneySupplies,grantGroundLoot,consumePotion,potionUnlockLevel,shopPurchase,addWorldGold};if(typeof module!=='undefined')module.exports=root.WizardrySanctuary;
+root.WizardrySanctuary={open,act,render,normalize,storageKey,regions,items,rarities,libraryRotation,routeBetween,travelTick,potionStock,mainQuests,grantStarter,grantJourneySupplies,grantGroundLoot,consumePotion,potionUnlockLevel,shopPurchase,addWorldGold,grantBossLoot};if(typeof module!=='undefined')module.exports=root.WizardrySanctuary;
 })(typeof window!=='undefined'?window:globalThis);

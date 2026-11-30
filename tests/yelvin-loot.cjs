@@ -1,0 +1,10 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path');
+const arena=fs.readFileSync(path.join(__dirname,'../arena.js'),'utf8');
+const cards=new Function(arena.slice(arena.indexOf('const CARDS='),arena.indexOf('function testSpellArt'))+';return CARDS;')();
+const holder={};new Function('window',fs.readFileSync(path.join(__dirname,'../assets/wizard-system-v135.js'),'utf8'))(holder);const B=holder.WizardryBuilds;
+let seed=42;const rng=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
+const byId=Object.fromEntries(cards.map(c=>[c.id,c]));
+for(let i=0;i<500;i++){const deck=B.yelvinDeck(cards,rng);assert.equal(deck.length,24);for(const school of ['dark','wind']){const own=deck.filter(id=>byId[id].school===school);assert.equal(own.length,12);assert.equal(own.filter(id=>byId[id].cost===1).length,3);assert.equal(own.filter(id=>B.spellTier(cards,byId[id])===2).length,2);assert.equal(new Set(own.filter(id=>B.spellTier(cards,byId[id])===2)).size,1);assert(own.every(id=>B.spellTier(cards,byId[id])<=2));}}
+for(const c of cards)if(c.damage>0||c.coatDamage||c.water_prisonDamage||c.sinkDamage||c.retaliation||['thornwrap','ringoffire','cursedhold','reflectiveice','crystalicemirrors','acidair'].includes(c.id))assert(B.staggerAmount(c)>0,c.id);
+for(const school of B.elements)assert.equal(B.YELVIN_EPIC_CARDS.filter(id=>byId[id]?.school===school&&B.spellTier(cards,byId[id])===2).length,2);
+const seen=new Set();for(let i=0;i<10000;i++){const r=B.rollYelvinLoot(cards,{rogue:{owned:{}}},rng);assert(r.rolls>=2&&r.rolls<=5);assert.equal(r.loot.length,r.rolls);assert(r.gold>=180&&r.gold<=300+r.loot.filter(d=>d.kind==='gold').reduce((n,d)=>n+d.qty,0));for(const d of r.loot){seen.add(d.rarity);if(d.kind==='card'){assert.equal(B.spellTier(cards,byId[d.id]),d.rarity==='epic'?2:1);if(d.rarity==='epic')assert(B.YELVIN_EPIC_CARDS.includes(d.id));}}}assert.equal(seen.size,4);

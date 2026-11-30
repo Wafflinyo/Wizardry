@@ -42,7 +42,48 @@ const MAX_COPIES=4;
 const GRIMOIRE_LEVELS=Object.freeze([2,5,8,10,15,21]);
 function spellTier(cards,card){const i=unlockOrder(cards,card.school).findIndex(c=>c.id===card.id);return i<10?1:i<14?2:i<17?3:4;}
 function levelTier(level){return Math.max(1,Math.min(4,Math.ceil(level/5)));}
-function staggerAmount(card){const base=Math.max(card.damage||0,(card.hitDamage||0)*(card.hits||1),card.coatDamage||0,card.water_prisonDamage||0,card.seedDamage||0,card.burnDamage||0,card.poisonDamage||0,card.frostDamage||0,card.curseDamage||0,card.id==='thornwrap'?150:0);return base>0?Math.max(5,Math.round(base/10)):0;}
+// Fixed stagger per damaging cast per target; delayed-only spells stagger on impact.
+const STAGGER_WEIGHT={earth:.16,lightning:.145,ice:.115,wind:.105,fire:.09,water:.085,dark:.075,nature:.065};
+const STAGGER_OVERRIDES={rockblast:16,shockblast:14,iceblast:10,windblast:9,blazingembers:8,waterblast:7,darkblast:7,solarblast:6,
+ bender:85,cyclops:105,meteorshower:65,earthquake:90,rogginbowler:90,sentinelfissure:95,landray:60,tectoniccrush:100,giantarmadillo:95,quicksilver:75,
+ volt:48,thunder:80,electriceel:70,zeus:120,thunderbirds:90,thundergoddrums:70,chainedjavelin:55,shortcircuit:55,electrodisc:48,lightningball:45,stormlizard:65,
+ yeti:72,bear:65,heizmann:85,mammothiceshard:105,frostboundcolossus:80,doublepick:60,glacierlance:65,shatterpoint:48,
+ windfist:65,ronin:48,wind:55,wynzor:88,windrazor:72,vacuumburst:65,galegriffin:76,skyserpent:85,pressuredrop:42,razorang:35,
+ crabgiant:35,octo:52,whale:48,poseidon:75,hydrocannon:62,croc:72,shark:55,hydroserpent:45,ripcurrent:45,
+ infernotitan:88,dragon:65,burningpheonix:85,kamikaze:60,hellhound:45,volcaniceruption:45,sunfire:60,
+ stampede:64,centaur:50,tree:55,venustrap:38,killerbees:25,bulletseed:18,
+ reaper:80,abyssaldevourer:75,phantomcavalry:48,soulharvest:42,soulghoul:26,undead:35,jack:28,wickedwitch:32,darksorcerer:34,
+ static:18,soul:10,waterprison:12,acidair:10,quicksand:25,thornwrap:12,gunpowderkiss:15,ringoffire:8,guardianroots:12,faultlinebulwark:26,cursedhold:30,crystalicemirrors:20,reflectiveice:20};
+function staggerAmount(card){
+ if(Object.hasOwn(STAGGER_OVERRIDES,card.id))return STAGGER_OVERRIDES[card.id];
+ const hitTotal=(card.id==='penguins'||card.id==='ronin')?(card.damage||0)*3:(card.hitDamage||0)*(card.hits||1);
+ const base=Math.max(card.damage||0,hitTotal,card.coatDamage||0,card.water_prisonDamage||0,card.seedDamage||0,card.burnDamage||0,card.poisonDamage||0,card.frostDamage||0,card.curseDamage||0,card.retaliation||0,card.sinkDamage||0,card.mineDamage||0);
+ if(!base)return 0;
+ return Math.max(5,Math.round((base*(STAGGER_WEIGHT[card.school]||.09)+(card.stunChance||card.flinchChance||card.freezeChance||0)*25)*(card.target==='all_enemies'?.82:1)/2)*2);
+}
+const YELVIN_EPIC_CARDS=Object.freeze(['flamingflamingo','flamewheel','waterprison','whale','landray','sandwarrior','claritystrike','livewire','thornyhug','briarremedy','windrazor','pressuredrop','soulghoul','cursedhold','doublepick','coldstorage']);
+function yelvinDeck(cards,rng=Math.random){
+ const result=[];
+ for(const school of ['dark','wind']){
+  const ordered=unlockOrder(cards,school),blast=ordered.find(c=>c.cost===1&&spellTier(cards,c)===1),tier2=shuffle(ordered.filter(c=>spellTier(cards,c)===2),rng)[0];
+  if(!blast||!tier2)throw Error('Yelvin deck catalog incomplete');
+  result.push(blast.id,blast.id,blast.id,tier2.id,tier2.id,...shuffle(ordered.filter(c=>spellTier(cards,c)===1&&c.id!==blast.id),rng).slice(0,7).map(c=>c.id));
+ }
+ if(result.length!==24)throw Error('Yelvin deck must contain 24 cards');return shuffle(result,rng);
+}
+function rollYelvinLoot(cards,profile,rng=Math.random){
+ const pick=arr=>arr[Math.min(arr.length-1,Math.floor(rng()*arr.length))],range=(lo,hi)=>lo+Math.floor(rng()*(hi-lo+1)),rolls=range(2,5),loot=[],owned={...profile?.rogue?.owned};let gold=range(180,300);
+ const items=(ids,rarity)=>({kind:'item',id:pick(ids),rarity,qty:1});
+ function cardDrop(tier,rarity){const pool=cards.filter(c=>spellTier(cards,c)===tier&&(tier!==2||YELVIN_EPIC_CARDS.includes(c.id))&&(owned[c.id]||0)<MAX_COPIES);if(!pool.length)return null;const card=pick(pool);owned[card.id]=(owned[card.id]||0)+1;return {kind:'card',id:card.id,rarity,qty:1};}
+ for(let i=0;i<rolls;i++){
+  const p=rng();let drop;
+  if(p<.45)drop=items(['huliburRoot','picoRoot','redRooSap','blueRooSap','orangeRooSap'],'common');
+  else if(p<.83){drop=rng()<.5?items(['health','mana'],'uncommon'):cardDrop(1,'uncommon');if(!drop)drop=items(['health','mana'],'uncommon');}
+  else if(p<.98){const v=rng();drop=v<.34?items(['majorHealth','majorMana'],'rare'):v<.67?items(['caballLeaves'],'rare'):{kind:'gold',qty:range(60,120),rarity:'rare'};}
+  else {drop=rng()<.75?cardDrop(2,'epic'):null;if(!drop)drop={kind:'gold',qty:range(200,400),rarity:'epic'};}
+  if(drop.kind==='gold')gold+=drop.qty;loot.push(drop);
+ }return {gold,loot,rolls};
+}
 
 function unlockLevel(index,masteryCount){
  const single=masteryCount===1;
@@ -210,5 +251,5 @@ function makeDeck(cards,masteries,rng=Math.random){const legal=shuffle(cards.fil
 function cpu(cards,index=0,rng=Math.random,level=MAX_LEVEL){const masteries=shuffle(elements,rng).slice(0,2),skills={hp:0,mana:0};for(const e of masteries)skills[e]=0;for(let i=0;i<baseline(level).points;i++){const keys=['hp','mana',...masteries];skills[keys[Math.floor(rng()*keys.length)]]++;}
  const bag=cards.filter(c=>masteries.includes(c.school)).flatMap(c=>[c.id,c.id,c.id]),deck=shuffle(bag,rng).slice(0,24);
  return normalize({name:['Ash','Mira','Rune','Vesper','Bram','Nyx','Sora','Rowan'][index%8]+' '+names[masteries[0]],level,masteries,skills,deck,robeColor:colors[Math.floor(rng()*colors.length)],hatColor:colors[Math.floor(rng()*colors.length)],skinColor:skins[Math.floor(rng()*skins.length)]},cards);}
-root.WizardryBuilds={MAX_LEVEL,GRIMOIRE_LEVELS,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
+root.WizardryBuilds={MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,rollYelvinLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
 })(typeof window!=='undefined'?window:globalThis);

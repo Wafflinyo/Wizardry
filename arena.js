@@ -1108,7 +1108,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.197").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.198").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -1142,8 +1142,8 @@
     delete u.minionPreview;
     delete u.defeatPreview;
     delete u.bossId;
-    delete u.staggerMax;delete u.stagger;delete u.staggerBreak;
-    if(type==="yelvin"){u.name="Corrupt Yelvin";u.worldLook={variant:"yelvin"};u.stagger=0;u.staggerMax=300;u.staggerBreak=false;u.masteries=enemyMasteries("dark");u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);return;}
+    delete u.staggerMax;delete u.stagger;delete u.staggerBreak;delete u.yelvinBoss;delete u.yelvinGrowth;delete u.yelvinDarkCasts;u.statuses=u.statuses.filter(st=>!['yelvin_barrier','death_ray'].includes(st.kind));
+    if(type==="yelvin"){configureYelvin(u,1);return;}
     if(u.minionId){u.name=minionModels[type].name;if(minionModels[type].rogue)assignRogue(u,'wind');else{delete u.roguePalette;u.masteries=enemyMasteries(['corruptedWizard','corruptedBeast'].includes(type)?'dark':eliteSchools[type]);}return;}
     const boss=testerBoss(type);
     if(boss){
@@ -2076,7 +2076,7 @@
     const label=conflict??(emptyTide?"no active environmental rune":sealed?"healing sealed by Dark Grounds":full?(a.card.fieldRounds||a.card.kind==="aromatherapy"?"caster":"target")+" has four runes":Math.round(a.effectiveAccuracy*100)+"% accuracy");
     tally(c,success?"casts":"failed",1);
     if(success){
-      if(c.yelvinBoss&&a.card.school==='dark'){c.yelvinDarkCasts=(c.yelvinDarkCasts||0)+1;if(c.yelvinDarkCasts%5===0){c.yelvinGrowth=(c.yelvinGrowth||0)+1;flash(c,'CORRUPTION +'+c.yelvinGrowth*10+'%','#d4a0ff');recordBattleEvent('Corrupt Yelvin grows more corrupted.');}}
+      if(c.yelvinBoss&&a.card.school==='dark')yelvinDarkCast(c);
       const cost=effectiveSpellCost(c,a.card);
       tally(c,"mana",Math.min(c.mana,cost));
       c.mana=Math.max(0,c.mana-cost);
@@ -2100,7 +2100,7 @@
       c.passedRound=state.round;
       startStage(a,"rune-fail",RUNE_CRUMBLE_MS);
       flash(c,emptyTide?"NO ENVIRONMENTAL RUNE":sealed?"HEALING SEALED":conflict?(a.card.kind==="coldstorage"?"FOUR RUNES":"SHIELD CONFLICT"):full?"FOUR RUNES":"MISS","#f6a7a2");
-      if(shock){consumeStatus(c,"static_shock");const amount=absorbBarrierDamage(c,shock.damage||100);loseHp(getUnit(shock.sourceId),c,amount);flash(c,"STATIC SHOCK −"+amount,"#a5dfff");
+      if(shock){consumeStatus(c,"static_shock");const amount=absorbBarrierDamage(c,shock.damage||100);loseHp(getUnit(shock.sourceId),c,amount,'static');flash(c,"STATIC SHOCK −"+amount,"#a5dfff");
         recordBattleEvent(c.name+" takes 100 damage from Static Shock; the curse expires.");
         if(!c.hp){c.defeatElapsedMs=0;flash(c,"DEFEATED","#ffdb9c");}}
       recordBattleEvent(c.name+"'s "+a.card.name+" missed ("+label+").");
@@ -2866,7 +2866,7 @@
     if(!hold||!source||source.hp<=0||source.team===target.team)return;
 
     const retaliation=absorbBarrierDamage(source,amount*2);
-    loseHp(target,source,retaliation);
+    loseHp(target,source,retaliation,'cursedhold');
     flash(source,"CURSED HOLD −"+retaliation,"#e2b0ff").cursedHold={x:target.x,y:target.y-72};
     recordBattleEvent(target.name+"'s Cursed Hold strikes "+source.name+" for "+retaliation+" damage.");
     if(source.hp<=0){
@@ -2874,11 +2874,12 @@
       flash(source,"DEFEATED","#ffd5b0");
     }
   }
-  function loseHp(source,target,amount){
+  function loseHp(source,target,amount,staggerCard=null){
     if(amount>0&&petrified(target)){petrifyBlock(target,amount);return 0;}
     const lost=Math.min(target.hp,amount);
     target.hp-=lost;
-    yelvinBarrier(target);
+    if(staggerCard)addStagger(source,target,lost,BY_ID[staggerCard]);
+    if(lost>0)yelvinBarrier(target);
     if(target.hp<=0){consumeStatus(target,"blood_debt");consumeStatus(target,"cold_storage");consumeStatus(target,"thunder_mine");consumeStatus(target,"guardian_roots");consumeStatus(target,"petrify");}
     if(target.hp<=0){consumeStatus(target,"aromatherapy");consumeStatus(target,"reflective_ice");consumeStatus(target,"sand_warrior");consumeStatus(target,"faultline_bulwark");consumeStatus(target,"lifevine");}
     if(target.hp<=0&&state.environment?.ownerId===target.id)consumeStatus(target,ENVIRONMENT_RUNE);
@@ -2936,7 +2937,7 @@
     }
     const ring=target.statuses.find(st=>st.kind==="ring_of_fire"&&state.round<st.expiresRound);
     if(amount>0&&ring&&target.hp>0){
-      const lost=loseHp(getUnit(ring.sourceId),target,100);
+      const lost=loseHp(getUnit(ring.sourceId),target,100,'ringoffire');
       flash(target,"RING OF FIRE −"+lost,"#ff9c60");
       (state.fireRingHits??=[]).push({id:target.id,time:performance.now()});
       recordBattleEvent(target.name+" takes "+lost+" Ring of Fire damage after healing.");
@@ -3140,12 +3141,30 @@
     return true;
   }
   function yelvinScale(n){return 1+.25*(Math.max(1,Math.min(4,n||1))-1);}
-  function yelvinBarrier(u){if(!u?.yelvinBoss||u.hp<=0||u.hp>u.yelvinThreshold||u.yelvinBarrierUsed)return;u.yelvinBarrierUsed=true;u.statuses.push({kind:'yelvin_barrier',school:'dark',value:u.yelvinShield,maxValue:u.yelvinShield,heal:u.yelvinHeal});flash(u,'DARK BARRIER · '+u.yelvinShield+' HP','#c7a0ff');recordBattleEvent('Corrupt Yelvin raises his Dark Barrier.');}
+  function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,yelvinScale:k,hp:Math.round(8000*k),maxHp:Math.round(8000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(300*k),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
+  function addStagger(source,target,amount,card,spell=null){
+    if(amount<=0||!source||source.team===target.team||target.hp<=0||!target.staggerMax||!card?.stagger||target.staggerBreak)return;
+    const scored=spell?(spell.staggerTargets??={}):null;if(scored?.[target.id])return;if(scored)scored[target.id]=true;
+    target.stagger=Math.min(target.staggerMax,(target.stagger||0)+card.stagger);
+    if(target.stagger>=target.staggerMax){target.staggerBreak=true;flash(target,'STAGGERED','#d5a8ff');recordBattleEvent(target.name+' is staggered and will lose the next action.');}
+  }
+  function yelvinDarkCast(c){c.yelvinDarkCasts=(c.yelvinDarkCasts||0)+1;if(c.yelvinDarkCasts%5===0){c.yelvinGrowth=(c.yelvinGrowth||0)+1;flash(c,'CORRUPTION +'+c.yelvinGrowth*10+'%','#d4a0ff').yelvinGrowth=c.id;recordBattleEvent('Corrupt Yelvin grows more corrupted.');}}
+  function beginYelvinRay(boss,preview=false){state.skipCue={source:boss.id,remaining:2400,deathRay:alive(0).map(t=>t.id),preview};recordBattleEvent('Corrupt Yelvin unleashes Death Ray.');paintUI();}
+  function impactYelvinRay(cue){if(cue.applied)return;cue.applied=true;const boss=getUnit(cue.source);if(!boss)return;for(const id of cue.deathRay){const t=getUnit(id);if(!t?.hp)continue;const mark=consumeStatus(t,'death_ray'),amount=Math.round((100+50*(mark?.value||0))*boss.yelvinScale);const dealt=loseHp(boss,t,absorbBarrierDamage(t,cue.preview?Math.min(amount,Math.max(0,t.hp-1)):amount));if(t.hp<=0)t.defeatElapsedMs=0;flash(t,'DEATH RAY −'+dealt,'#db9cff');}paintUI();}
+  function previewYelvinMechanic(which){
+    if(state?.mode!=='tester'||state.phase!=='planning'||testerTargetType!=='yelvin')return false;
+    const boss=alive(1).find(u=>u.yelvinBoss);if(!boss)return false;
+    if(which==='ray'){for(const [i,t] of alive(0).entries()){t.hp=t.maxHp;consumeStatus(t,'death_ray');t.statuses.push({kind:'death_ray',school:'dark',value:i+2,sourceId:boss.id});}state.phase='resolving';beginYelvinRay(boss,true);}
+    else if(which==='barrier'){consumeStatus(boss,'yelvin_barrier');boss.yelvinBarrierUsed=false;boss.hp=boss.yelvinThreshold;yelvinBarrier(boss);paintUI();}
+    else if(which==='growth'){boss.yelvinDarkCasts=Math.floor((boss.yelvinDarkCasts||0)/5)*5+4;yelvinDarkCast(boss);paintUI();}
+    else if(which==='reset'){configureYelvin(boss,1);boss.statuses=[];for(const u of alive(0)){u.hp=u.maxHp;consumeStatus(u,'death_ray');}paintUI();}
+    else return false;return true;
+  }
+  function yelvinBarrier(u){if(!u?.yelvinBoss||u.hp<=0||u.hp>u.yelvinThreshold||u.yelvinBarrierUsed)return;u.yelvinBarrierUsed=true;u.statuses.push({kind:'yelvin_barrier',school:'dark',value:u.yelvinShield,maxValue:u.yelvinShield,heal:u.yelvinHeal});flash(u,'DARK BARRIER · '+u.yelvinShield+' HP','#c7a0ff').yelvinBarrier=u.id;recordBattleEvent('Corrupt Yelvin raises his Dark Barrier.');}
   function yelvinRay(){
     if(!state.yelvinBoss||state.round%10!==0||state.yelvinRayRound===state.round)return false;
     const boss=state.units.find(u=>u.yelvinBoss&&u.hp>0);if(!boss)return false;state.yelvinRayRound=state.round;
-    const targets=[];for(const t of alive(0)){const mark=consumeStatus(t,'death_ray'),amount=Math.round((100+50*(mark?.value||0))*boss.yelvinScale);const dealt=loseHp(boss,t,absorbBarrierDamage(t,amount));if(t.hp<=0)t.defeatElapsedMs=0;flash(t,'DEATH RAY −'+dealt,'#db9cff');targets.push(t.id);}
-    state.skipCue={source:boss.id,remaining:1500,deathRay:targets};recordBattleEvent('Corrupt Yelvin unleashes Death Ray.');paintUI();return true;
+    beginYelvinRay(boss);return true;
   }
   function spellPower(source,card,spell){
     if(!Builds||!source)return 1;
@@ -3171,7 +3190,7 @@
     };
     recordBattleEvent(target.name+"’s Faultline Bulwark absorbs "+absorbed+" damage"+(broken?" and shatters.":"."));
     if(broken&&source.hp>0){
-      const dealt=loseHp(target,source,BY_ID.faultlinebulwark.retaliation);
+      const dealt=loseHp(target,source,BY_ID.faultlinebulwark.retaliation,'faultlinebulwark');
       flash(source,"FAULTLINE SHARDS −"+dealt,"#f2c78b");
       recordBattleEvent(target.name+"’s Faultline Bulwark hits "+source.name+" for "+dealt+" damage.");
       if(source.hp<=0){
@@ -3254,7 +3273,7 @@
     if(!rune||state.round>=rune.expiresRound||rune.lastTriggerRound===state.round)return false;
     rune.lastTriggerRound=state.round;
     const hit=absorbBarrierDamage(source,rune.value);
-    const lost=loseHp(getUnit(rune.sourceId)||target,source,hit);
+    const lost=loseHp(getUnit(rune.sourceId)||target,source,hit,'guardianroots');
     (state.guardianRootBursts??=[]).push({targetId:source.id,time:performance.now()});
     flash(source,"GUARDIAN ROOTS −"+lost,"#c2df82");
     recordBattleEvent(target.name+"'s Guardian Roots retaliate against "+source.name+" for "+lost+" damage.");
@@ -3438,7 +3457,7 @@
         const enemy=split.enemy;
         const reflected=enemy.hp>0?absorbBarrierDamage(enemy,split.reflected):0;
         if(reflected>0){
-          loseHp(target,enemy,reflected);
+          loseHp(target,enemy,reflected,'reflectiveice');
           recordBattleEvent(target.name+"’s Reflective Ice returns "+reflected+" damage to "+enemy.name+".");
           if(enemy.hp<=0){
             enemy.defeatElapsedMs=0;
@@ -3462,14 +3481,7 @@
       if(source.yelvinBoss&&source.team!==target.team&&target.hp>0&&base>0&&directDamage>0){
         const seen=spell?(spell.deathRayTargets??={}):null;if(!seen||!seen[target.id]){if(seen)seen[target.id]=true;const mark=target.statuses.find(st=>st.kind==='death_ray');if(mark)mark.value++;else target.statuses.push({kind:'death_ray',school:'dark',value:1,sourceId:source.id});flash(target,'DEATH RAY ×'+(mark?.value||1),'#cba2ff');}
       }
-      if(directDamage>0&&target.hp>0&&target.staggerMax&&source.team!==target.team&&card?.stagger){
-        const scored=spell?(spell.staggerTargets??={}):null;
-        if(!scored||!scored[target.id]){
-          if(scored)scored[target.id]=true;
-          if(!target.staggerBreak){target.stagger=Math.min(target.staggerMax,(target.stagger||0)+card.stagger);
-            if(target.stagger>=target.staggerMax){target.staggerBreak=true;flash(target,"STAGGERED","#d5a8ff");recordBattleEvent(target.name+" is staggered and will lose the next action.");}}
-        }
-      }
+      addStagger(source,target,directDamage,card,spell);
       if(spell?.puppetCurseMark&&source.team!==target.team&&source.id===spell.puppetCurseCaster)spell.puppetCurseTotal=(spell.puppetCurseTotal||0)+Math.max(0,directDamage);
       healFromLightningRod(rodOwners,redirected,recipient);
       triggerGuardianRoots(source,target,directDamage,spell);
@@ -3479,7 +3491,7 @@
     if(card?.id==="quicksilver"&&spell&&!reflected)return resolveQuicksilver(source,target,impact-redirected,spell,(amount,split)=>{if(split)notes.push("REFLECTIVE ICE");return finish(amount,split);});
     let amount=absorbBarrierDamage(recipient,reflected?impact-redirected:absorbFaultlineDamage(recipient,impact-redirected,source,spell),!reflected,reflected?0:(card?.barrierBonus||0));
     if(reflected){
-      loseHp(getUnit(source.statuses.find(st=>st.kind==="crystal_ice_mirrors")?.sourceId)||target,source,amount);
+      loseHp(getUnit(source.statuses.find(st=>st.kind==="crystal_ice_mirrors")?.sourceId)||target,source,amount,'crystalicemirrors');
       flashSpellDamage(source,amount,"#a7eaff",spell);
       recordBattleEvent(source.name+" takes "+amount+" reflected damage.");
       if(!source.hp){source.defeatElapsedMs=0;flash(source,"DEFEATED","#ffd5b0");}
@@ -3569,7 +3581,7 @@
     if(!coat||card?.school!=="fire"||card.id==="gunpowderkiss"||spell?.runeResult==="failed"||state.round>=coat.expiresRound||coat.lastTriggerRound===state.round||(coat.triggers||0)>=3)return 0;
     coat.lastTriggerRound=state.round;coat.triggers=(coat.triggers||0)+1;
     const wasAlive=target.hp>0,amount=Math.min(target.hp,absorbBarrierDamage(target,coat.value||150));
-    loseHp(getUnit(coat.sourceId)||getUnit(spell?.action?.casterId),target,amount);
+    loseHp(getUnit(coat.sourceId)||getUnit(spell?.action?.casterId),target,amount,'gunpowderkiss');
     (state.gunpowderBursts??=[]).push({targetId:target.id,x:target.x,y:target.y,age:0});
     flash(target,"GUNPOWDER −"+amount,"#ffd38b");
     recordBattleEvent(target.name+"'s Gunpowder Coat sparks and explodes for "+amount+" damage; the coat remains.");
@@ -3710,7 +3722,7 @@
     curse.sinks++;
     const final=curse.sinks===3;
     const caster=getUnit(curse.sourceId);
-    const drained=loseHp(caster,unit,absorbBarrierDamage(unit,curse.drain??BY_ID.quicksand.drain));
+    const drained=loseHp(caster,unit,absorbBarrierDamage(unit,curse.drain??BY_ID.quicksand.drain),'quicksand');
     const message=flash(unit,"SINK "+curse.sinks+" / 3 · −"+drained+" HP","#f3cb87");
     message.quickSandUnit=unit.id;
     message.quickSandDepth=curse.sinks;
@@ -3733,7 +3745,7 @@
     const vine=u.statuses.find(st=>st.kind==="thorny_wrap");
     a.thornTriggered=true;
     const amount=absorbBarrierDamage(u,Math.floor((vine.attemptDamage||150)*grovelandMultiplier("nature")));
-    loseHp(getUnit(vine.sourceId),u,amount);
+    loseHp(getUnit(vine.sourceId),u,amount,'thornwrap');
     flash(u,"THORNS −"+amount,"#b1e781");
     recordBattleEvent(u.name+" attempts "+a.card.name+"; Thorny Wrap tightens for "+amount+" damage.");
     if(!u.hp){u.defeatElapsedMs=0;flash(u,"DEFEATED","#ffdb9c");}
@@ -4070,7 +4082,7 @@
       }
       const drain=Math.floor(effect.value*(seed?grovelandMultiplier(effect.school??"nature"):environmentDamageMultiplier(effect.school??"dark")));
       const caster=getUnit(effect.sourceId);
-      const drained=loseHp(caster,u,absorbBarrierDamage(u,drain));
+      const drained=loseHp(caster,u,absorbBarrierDamage(u,drain),seed?null:'soul');
       effect.remaining--;
       const healed=caster?.hp>0?restoreHp(caster,caster,drained):0;
       if(healed)flash(caster,"+"+healed+" HP",seed?"#a4f5a8":"#ddafe8");
@@ -4101,7 +4113,7 @@
       const school=effect.damageSchool??effect.school??statusSchool(effect,u);
       const fieldMultiplier=kind==="frostbite"&&state.environment?.id==="permafrost"?1:environmentDamageMultiplier(school);
        const damage=Math.floor((effect.value||50)*fieldMultiplier*grovelandMultiplier(school)*wintersEmbraceMultiplier(u,kind));
-      const amount=loseHp(getUnit(effect.sourceId),u,absorbBarrierDamage(u,damage));
+      const amount=loseHp(getUnit(effect.sourceId),u,absorbBarrierDamage(u,damage),kind==='water_prison'?'waterprison':kind==='poison'&&school==='wind'?'acidair':null);
       effect.remaining=Math.max(0,(effect.remaining||1)-1);
       const label=(effect.extreme?"Extreme ":"")+(kind==="water_prison"?"Water Prison":kind);
       flash(u,label.toUpperCase()+" −"+amount,kind==="burn"?"#ffa56a":kind==="poison"?"#b9e878":"#b6eeff");
@@ -4266,7 +4278,7 @@
     const victim=getUnit(d.targetId);
     if(!victim?.hp||!consumeStatus(victim,"thunder_mine"))return;
     const amount=Math.min(victim.hp,absorbBarrierDamage(victim,d.damage));
-    loseHp(getUnit(d.sourceId),victim,amount);
+    loseHp(getUnit(d.sourceId),victim,amount,'thundermine');
     flash(victim,"-"+amount,"#a7eaff");
     recordBattleEvent("Thunder Mine detonates on "+victim.name+" for "+amount+" damage.");
     if(!victim.hp){victim.defeatElapsedMs=0;flash(victim,"DEFEATED","#ffd5b0");}
@@ -4336,7 +4348,7 @@
     if(!caster?.hp||caster.id!==spell.puppetCurseCaster)return 0;
     const mark=spell.puppetCurseMark,amount=Math.min(mark.cap??300,Math.floor((spell.puppetCurseTotal||0)*mark.value));
     if(amount<=0)return 0;
-    const lost=loseHp(getUnit(mark.sourceId)||caster,caster,amount);
+    const lost=loseHp(getUnit(mark.sourceId)||caster,caster,amount,'shadowpuppeteer');
     flash(caster,"PUPPET CURSE −"+lost,"#c5a2ff");
     recordBattleEvent(caster.name+" suffers "+lost+" Puppet Curse damage.");
     if(caster.hp<=0){caster.defeatElapsedMs=0;flash(caster,"DEFEATED","#ffd5b0");}
@@ -5036,12 +5048,13 @@
       ["testerMinionPreview",!!target,"Select a living minion or boss to preview its cast."],
       ["testerDefeatPreview",!!boss,"Select a living guardian, boss or 3D wizard to preview defeat."],
       ["testerFloor21Preview",true,"Preview the floor 21 introduction."],
+      ...['Ray','Barrier','Growth','Reset'].map(name=>['testerYelvin'+name,testerTargetType==='yelvin','Preview Yelvin '+name.toLowerCase()]),
       ["testerDebtFixture",!!bloodDebtTesterTarget(),"Requires a target marked by Blood Debt."],
       ["testerBriarFixture",currentCard()?.kind==="briarremedy","Select Briar Remedy to apply test effects."]
     ];
     for(const [id,available,reason] of config){
       const button=$(id);if(!button)continue;
-      button.hidden=!testing;
+      button.hidden=!testing||(id.startsWith('testerYelvin')&&testerTargetType!=='yelvin');
       button.disabled=!testing||!ready||!available;
       button.title=!ready?"Available during your turn, after the current animation.":reason;
     }
@@ -5836,7 +5849,7 @@
     g.save();g.translate(u.x,u.y);
     drawGroundMarker(g,u,scale);
     const slotScale=scale*unitSlotFactor(u);
-    if(u.hp>0&&u.statuses.some(st=>st.kind==='yelvin_barrier')){const radius=83*(1+Math.min(.65,.075*(u.yelvinGrowth||0)));g.save();g.globalAlpha=.82;const grad=g.createRadialGradient(0,-110,15,0,-110,radius*1.5);grad.addColorStop(0,'#3d1d5a00');grad.addColorStop(.65,'#59328b12');grad.addColorStop(1,'#9f64e67a');g.fillStyle=grad;g.strokeStyle='#b080de';g.lineWidth=2.2;g.beginPath();g.ellipse(0,-105,radius,radius*1.47,0,0,Math.PI*2);g.fill();g.stroke();g.restore();}
+    if(u.hp>0&&u.statuses.some(st=>st.kind==='yelvin_barrier')){const pulse=state.flashes.findLast(f=>f.yelvinBarrier===u.id),radius=83*(1+Math.min(.65,.075*(u.yelvinGrowth||0)))*(pulse?(.55+.45*clamp(pulse.age/.4,0,1)):1);g.save();g.globalAlpha=.82;const grad=g.createRadialGradient(0,-110,15,0,-110,radius*1.5);grad.addColorStop(0,'#3d1d5a00');grad.addColorStop(.65,'#59328b12');grad.addColorStop(1,'#9f64e67a');g.fillStyle=grad;g.strokeStyle='#b080de';g.lineWidth=2.2;g.beginPath();g.ellipse(0,-105,radius,radius*1.47,0,0,Math.PI*2);g.fill();g.stroke();g.restore();}
     // Keep the collapsed pose readable instead of fading it nearly away.
     if(u.hp<=0)g.globalAlpha=.85;
     if(state.auras[u.team]){
@@ -5984,7 +5997,9 @@
           let frame=state.fieldBattle&&fieldActorFrame?fieldActorFrame(u,pose):null;
           if(!frame){loadBattle3D();if(model3DBattle&&!model3DFailed)frame=model3DBattle.frame(u,pose);}
           if(frame){
-            const size=u.worldLook?.variant==='yelvin'?374*(1+Math.min(.65,.075*(u.yelvinGrowth||0))):300,rect={x:-size/2,y:-size*frame.ground,w:size,h:size};
+            const grow=state.flashes.findLast(f=>f.yelvinGrowth===u.id&&f.age<.75),step=(u.yelvinGrowth||0)-(grow?1-clamp(grow.age/.65,0,1):0);
+            const size=u.worldLook?.variant==='yelvin'?374*(1+Math.min(.65,.075*step)):300,rect={x:-size/2,y:-size*frame.ground,w:size,h:size};
+            if(u.yelvinBoss&&u.hp>0&&(u.yelvinGrowth||grow)){g.save();const r=52*(1+Math.min(.65,.075*(u.yelvinGrowth||0))),amp=grow?Math.sin(Math.PI*clamp(grow.age/.75,0,1)):0;g.globalAlpha=.25+amp*.55;g.strokeStyle='#8544b5';g.lineWidth=2+amp*5;for(let i=0;i<3;i++){g.beginPath();g.ellipse(0,-25-i*22,r+amp*30,16+amp*9,0,0,Math.PI*2);g.stroke();}g.fillStyle='#b17be2';for(let i=0;i<12;i++){const theta=i*2.399+time*.002;g.fillRect(Math.cos(theta)*(r+i%3*8),-30-((time*.025+i*13)%120),3+i%3,3+i%3);}g.restore();}
             paintBody(g,ctx=>ctx.drawImage(frame.canvas,rect.x,rect.y,rect.w,rect.h),rect,u.hp>0);
             g.restore();return;
           }
@@ -6946,6 +6961,22 @@
     line(g,centerX+20,centerY-20,centerX-20,centerY+20,"#faa9aa",3);
     g.restore();
   }
+  function drawYelvinRay(ctx,boss,targets,ms){
+    const growth=1+Math.min(.65,.075*(boss.yelvinGrowth||0)),x=boss.x,y=boss.y-103*growth,charge=clamp(ms/850,0,1);
+    ctx.save();ctx.lineCap='round';
+    if(ms<1050){
+      const r=12+charge*24;ctx.globalAlpha=Math.min(1,ms/200);
+      const orb=ctx.createRadialGradient(x,y,0,x,y,r*2);orb.addColorStop(0,'#f4d5ff');orb.addColorStop(.28,'#b16af3');orb.addColorStop(1,'#4d1b7800');ctx.fillStyle=orb;ctx.beginPath();ctx.arc(x,y,r*2,0,Math.PI*2);ctx.fill();
+      for(let i=0;i<3;i++){ctx.strokeStyle=['#a968e3','#51237b','#d6a0ff'][i];ctx.lineWidth=2+i;ctx.beginPath();ctx.ellipse(x,y,r+i*8,r*.65+i*4,ms*.004+i,0,Math.PI*1.6);ctx.stroke();}
+      for(let i=0;i<14;i++){const t=i*2.399+ms*.004,d=(1-charge)*68+24+i%4*6;ctx.fillStyle=i%3?'#9d58cc':'#e5bdff';ctx.beginPath();ctx.arc(x+Math.cos(t)*d,y+Math.sin(t)*d*.7,2+i%3,0,Math.PI*2);ctx.fill();}
+    }
+    if(ms>=850){ctx.globalAlpha=clamp((ms-850)/100,0,1)*clamp((2400-ms)/450,0,1);const pulse=1+.14*Math.sin(ms*.045);
+      for(const t of targets){const tx=t.x,ty=t.y-65;for(const [color,width] of [['#42155d',38],['#7333a4',24],['#bb72ef',12],['#f1ceff',4]]){ctx.strokeStyle=color;ctx.lineWidth=width*pulse;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(tx,ty);ctx.stroke();}
+       const q=clamp((ms-900)/900,0,1),r=14+q*42;ctx.strokeStyle='#d6a0ff';ctx.lineWidth=3;ctx.beginPath();ctx.ellipse(tx,t.y-5,r,r*.35,0,0,Math.PI*2);ctx.stroke();
+       for(let i=0;i<10;i++){const a=i*Math.PI*.2+ms*.002;ctx.fillStyle=i%2?'#8f48c2':'#e1b8ff';ctx.fillRect(tx+Math.cos(a)*r-2,ty+Math.sin(a)*r-2,4,4);}
+      }
+    }ctx.restore();
+  }
   function render(time){
     if(state.fieldBattle)updateFieldVitals();
     if(model3DBattle)model3DBattle.sync([...state.units,...(state.fieldJoinQueue||[]).map(e=>e.preview).filter(Boolean)].filter(u=>!state.fieldBattle||!fieldActorFrame?.hasActor?.(u)));
@@ -7160,9 +7191,13 @@
         renderables.push({type:"photo-transfer",depthY:target.y+.12,priority:2,draw:()=>art.transfer(g,s)});
       }
     }
+    if(state.skipCue?.deathRay){
+      const cue=state.skipCue,boss=getUnit(cue.source),elapsed=2400-cue.remaining;
+      if(boss)renderables.push({type:'yelvin-death-ray',depthY:H+1,priority:4,draw:()=>drawYelvinRay(g,boss,cue.deathRay.map(getUnit).filter(Boolean),elapsed)});
+    }
     if(state.skipCue?.potion){
       const cue=state.skipCue,u=getUnit(cue.source),p=clamp(1-cue.remaining/1200,0,1);
-      if(cue.deathRay&&u)for(const id of cue.deathRay){const t=getUnit(id);if(t)renderables.push({type:'death-ray',depthY:t.y+.3,priority:4,draw:()=>{g.save();g.globalAlpha=Math.min(1,cue.remaining/350);g.strokeStyle='#542478';g.lineWidth=24;g.beginPath();g.moveTo(u.x,u.y-110);g.lineTo(t.x,t.y-60);g.stroke();g.strokeStyle='#d1a2ff';g.lineWidth=7;g.stroke();g.restore();}});}
+
       if(u)renderables.push({type:'potion-use',depthY:u.y+.2,priority:2,draw:()=>{
         const color=cue.effect.hp?'#a8f6a3':cue.effect.mana?'#77c9ff':'#ffc77b',k=unitSlotFactor(u);
         g.save();g.translate(u.x,u.y);g.scale(k,k);
@@ -8478,6 +8513,7 @@
     if(state.skipCue){
       state.skipCue.remaining-=dt;
       const cue=state.skipCue;
+      if(cue.deathRay&&!cue.applied&&cue.remaining<=1500)impactYelvinRay(cue);
       if(cue.potion&&!cue.applied&&cue.remaining<=650){
         cue.applied=true;const u=getUnit(cue.source),e=cue.effect;
         if(u?.hp>0){
@@ -8489,6 +8525,7 @@
       }
       if(state.skipCue.remaining>0)return;
       state.skipCue=null;
+      if(cue.preview){state.phase='planning';paintUI();return;}
       startNextAction();
     }else if(state.animation){
       updateCastSequence(dt);
@@ -8629,13 +8666,13 @@
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
     startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;fieldActorFrame=typeof entry.actorFrame==='function'?entry.actorFrame:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.yelvinBoss=entry.rogue==='yelvin';state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}if(state.yelvinBoss){const boss=state.units.find(u=>u.team===1),n=state.fieldPartySize,k=yelvinScale(n);
-      boss.name='Corrupt Yelvin';boss.worldLook={variant:'yelvin'};boss.yelvinBoss=true;boss.yelvinScale=k;boss.hp=boss.maxHp=Math.round(8000*k);boss.yelvinThreshold=Math.round(2000*k);boss.yelvinShield=Math.round(1200*k);boss.yelvinHeal=Math.round(100*k);boss.yelvinGrowth=0;boss.yelvinDarkCasts=0;boss.stagger=0;boss.staggerMax=Math.round(300*k);boss.staggerBreak=false;boss.masteries=['dark'];boss.towerDamageScale=.90;boss.grimoire=Builds.progressionDeck(CARDS,boss.masteries,Builds.MAX_LEVEL);startHand(boss);
+      configureYelvin(boss,n);
       for(let i=1;i<=Math.min(3,n);i++){const u=makeFieldJoinUnit({team:1,index:i,key:'shadowling'+(i-1),look:{variant:'shadowling'}});u.towerDamageScale*=.8;state.units.push(u);}
     }fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;if(!fieldActorFrame)loadBattle3D();paintUI();},
     queueFieldJoin,prepareRemoteField:()=>{state.phase='waiting';state.plans={};state.humanByTeam={0:null,1:null};paintUI();},fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
     clearFieldBattle:()=>{closeStatusInfo();fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldActorFrame=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;delete document.body.dataset.fieldJoining;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},
-    preloadBattle3D,switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
+    preloadBattle3D,switchTesterTarget,previewYelvinMechanic,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
     startCardTester:(size=1)=>{activeRoster=null;setBattle('tester',size);},
     startLobby:(roster,size)=>{activeRoster=roster.map(p=>({...p,profile:Builds.normalize(p.profile,CARDS,true)}));setBattle('online',size);for(const team of [0,1])state.humanByTeam[team]=state.units.find(u=>u.team===team&&u.peerId===window.WizardrySession?.peerId)?.id||null;state.planningSide=state.units.find(u=>u.peerId===window.WizardrySession?.peerId)?.team||0;paintUI();},
     onlineSnapshot,

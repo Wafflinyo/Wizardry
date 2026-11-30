@@ -2076,7 +2076,7 @@
     const label=conflict??(emptyTide?"no active environmental rune":sealed?"healing sealed by Dark Grounds":full?(a.card.fieldRounds||a.card.kind==="aromatherapy"?"caster":"target")+" has four runes":Math.round(a.effectiveAccuracy*100)+"% accuracy");
     tally(c,success?"casts":"failed",1);
     if(success){
-      if(c.yelvinBoss&&a.card.school==='dark')yelvinDarkCast(c);
+      if(c.yelvinBoss&&a.card.school==='dark'&&a.card.stagger>0) a.yelvinGrowthEligible=true;
       const cost=effectiveSpellCost(c,a.card);
       tally(c,"mana",Math.min(c.mana,cost));
       c.mana=Math.max(0,c.mana-cost);
@@ -2786,7 +2786,7 @@
   const MAX_RUNES=4;
   const DEBUFF_SPELLS=new Set(['undertow','ringoffire','waterprison','lightningrod','drowzyflowers','crystalicemirrors','frozentouch','quicksand','manascourge','gunpowder','decaystrength','acidair','boulderweight','thornwrap','electricalcharge','freezing','souldrain','turbulence','static','trap']);
   const ENVIRONMENT_RUNE="environment_rune";
-  const DEBUFFS=new Set(["grave_mark","puppet_curse","undertow","thunder_mine","ring_of_fire","recharge","pressure_drop","cold_storage","blood_debt",ENVIRONMENT_RUNE,"cursed_hold","aromatherapy",'water_prison','lightning_rod','sleep','curse','crystal_ice_mirrors','frozen_touch','quick_sand','mana_scourge','soulless','decay_mark','boulder_weight','burn','poison','frostbite','fear','fear_turn','fissure_disable','stun','frozen','freezing_temps','thorny_wrap','gunpowder_coat','decaying_strength','soul_drain','healing_seed','turbulence','static_shock','electrical_charge','raging_waters','trap']);
+  const DEBUFFS=new Set(['death_ray','yelvin_growth',"grave_mark","puppet_curse","undertow","thunder_mine","ring_of_fire","recharge","pressure_drop","cold_storage","blood_debt",ENVIRONMENT_RUNE,"cursed_hold","aromatherapy",'water_prison','lightning_rod','sleep','curse','crystal_ice_mirrors','frozen_touch','quick_sand','mana_scourge','soulless','decay_mark','boulder_weight','burn','poison','frostbite','fear','fear_turn','fissure_disable','stun','frozen','freezing_temps','thorny_wrap','gunpowder_coat','decaying_strength','soul_drain','healing_seed','turbulence','static_shock','electrical_charge','raging_waters','trap']);
   const BENEFICIAL_RUNES=new Set(["winters_embrace","fountain_youth","petrify","guardian_roots","photosynthesis","lifevine","healing_aura","calming_waters","flow_state","raging_waters",
     "electrical_charge","tidal_echo","tailwind","blazing_rage","growth","live_wire","reflective_ice","wind_dome","bubble_shield","sand_warrior","faultline_bulwark","solidity","shield","blade"]);
   // Count actual harmful personal runes only, not environmental fields,
@@ -2804,7 +2804,7 @@
     return u?.hp>0?u.statuses.filter(st=>st.kind!=="electrical_charge"&&st.kind!=="raging_waters"&&DEBUFFS.has(st.kind)):[];
   }
   function runeCount(u){
-    return u.statuses.filter(st=>!['death_ray','yelvin_barrier'].includes(st.kind)).length+(state.auras?.[u.team]?1:0);
+    return u.statuses.filter(st=>!['death_ray','yelvin_barrier','yelvin_growth'].includes(st.kind)).length+(state.auras?.[u.team]?1:0);
   }
   // All personal runes share one cap, regardless of polarity or barrier
   // priority. Reapplication does not need a new slot.
@@ -3040,6 +3040,7 @@
     if(at<0)return null;
     const [status]=u.statuses.splice(at,1);
     if(kind==='recharge')u.rechargeRound=null;
+    if(kind==='yelvin_growth'){u.yelvinGrowth=0;u.yelvinDarkCasts=0;}
     if(kind==="lifevine"){
       const partner=getUnit(status.partnerId);
       if(partner?.statuses.some(st=>st.kind==="lifevine"&&st.partnerId===u.id))consumeStatus(partner,kind);
@@ -3141,14 +3142,14 @@
     return true;
   }
   function yelvinScale(n){return 1+.25*(Math.max(1,Math.min(4,n||1))-1);}
-  function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,yelvinScale:k,hp:Math.round(8000*k),maxHp:Math.round(8000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(300*k),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
+  function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:22,maxMana:22,yelvinScale:k,hp:Math.round(8000*k),maxHp:Math.round(8000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(360*k),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
   function addStagger(source,target,amount,card,spell=null){
     if(amount<=0||!source||source.team===target.team||target.hp<=0||!target.staggerMax||!card?.stagger||target.staggerBreak)return;
     const scored=spell?(spell.staggerTargets??={}):null;if(scored?.[target.id])return;if(scored)scored[target.id]=true;
     target.stagger=Math.min(target.staggerMax,(target.stagger||0)+card.stagger);
     if(target.stagger>=target.staggerMax){target.staggerBreak=true;flash(target,'STAGGERED','#d5a8ff');recordBattleEvent(target.name+' is staggered and will lose the next action.');}
   }
-  function yelvinDarkCast(c){c.yelvinDarkCasts=(c.yelvinDarkCasts||0)+1;if(c.yelvinDarkCasts%5===0){c.yelvinGrowth=(c.yelvinGrowth||0)+1;flash(c,'CORRUPTION +'+c.yelvinGrowth*10+'%','#d4a0ff').yelvinGrowth=c.id;recordBattleEvent('Corrupt Yelvin grows more corrupted.');}}
+  function yelvinDarkCast(c){let mark=c.statuses.find(st=>st.kind==='yelvin_growth');if(!mark){c.yelvinGrowth=0;c.yelvinDarkCasts=0;mark={kind:'yelvin_growth',school:'dark',value:0};c.statuses.push(mark);}c.yelvinDarkCasts=(c.yelvinDarkCasts||0)+1;mark.value=c.yelvinDarkCasts;if(c.yelvinDarkCasts%5===0){c.yelvinGrowth=Math.floor(c.yelvinDarkCasts/5);flash(c,'CORRUPTION +'+c.yelvinGrowth*5+'%','#d4a0ff').yelvinGrowth=c.id;recordBattleEvent('Corrupt Yelvin grows more corrupted.');}}
   function beginYelvinRay(boss,preview=false){state.skipCue={source:boss.id,remaining:2400,deathRay:alive(0).map(t=>t.id),preview};recordBattleEvent('Corrupt Yelvin unleashes Death Ray.');paintUI();}
   function impactYelvinRay(cue){if(cue.applied)return;cue.applied=true;const boss=getUnit(cue.source);if(!boss)return;for(const id of cue.deathRay){const t=getUnit(id);if(!t?.hp)continue;const mark=consumeStatus(t,'death_ray'),amount=Math.round((100+50*(mark?.value||0))*boss.yelvinScale);const dealt=loseHp(boss,t,absorbBarrierDamage(t,cue.preview?Math.min(amount,Math.max(0,t.hp-1)):amount));if(t.hp<=0)t.defeatElapsedMs=0;flash(t,'DEATH RAY −'+dealt,'#db9cff');}paintUI();}
   function previewYelvinMechanic(which){
@@ -3156,7 +3157,7 @@
     const boss=alive(1).find(u=>u.yelvinBoss);if(!boss)return false;
     if(which==='ray'){for(const [i,t] of alive(0).entries()){t.hp=t.maxHp;consumeStatus(t,'death_ray');t.statuses.push({kind:'death_ray',school:'dark',value:i+2,sourceId:boss.id});}state.phase='resolving';beginYelvinRay(boss,true);}
     else if(which==='barrier'){consumeStatus(boss,'yelvin_barrier');boss.yelvinBarrierUsed=false;boss.hp=boss.yelvinThreshold;yelvinBarrier(boss);paintUI();}
-    else if(which==='growth'){boss.yelvinDarkCasts=Math.floor((boss.yelvinDarkCasts||0)/5)*5+4;yelvinDarkCast(boss);paintUI();}
+    else if(which==='growth'){for(let i=0;i<5;i++)yelvinDarkCast(boss);paintUI();}
     else if(which==='reset'){configureYelvin(boss,1);boss.statuses=[];for(const u of alive(0)){u.hp=u.maxHp;consumeStatus(u,'death_ray');}paintUI();}
     else return false;return true;
   }
@@ -3169,7 +3170,7 @@
   function spellPower(source,card,spell){
     if(!Builds||!source)return 1;
     if(spell&&spell.damageVariant===undefined)spell.damageVariant=Builds.rollVariant();
-    return (spell?.damageVariant||1)*Builds.multiplier(source,card?.school)*(source.towerDamageScale??1)*(source.yelvinBoss&&card?.school==='dark'?1+.1*(source.yelvinGrowth||0):1);
+    return (spell?.damageVariant||1)*Builds.multiplier(source,card?.school)*(source.towerDamageScale??1)*(source.yelvinBoss&&card?.school==='dark'&&card?.stagger>0&&source.statuses.some(st=>st.kind==='yelvin_growth')?1+.05*(source.yelvinGrowth||0):1);
   }
   function barrierDamagePortion(amount,hp,bonus=0){
     const shieldDamage=Math.min(hp,Math.floor(amount*(1+bonus)));
@@ -3478,6 +3479,7 @@
       if(base>0&&source.team!==target.team&&(card?.id!=="frostboundcolossus"||(amount>0&&!preventsHitEffects(spell,target))))
         attemptMarkedFreeze(target,card,spell,card?.id==="frostboundcolossus"?Math.random():undefined);
       const directDamage=oldHp-target.hp;
+      if(source.yelvinBoss&&source.team!==target.team&&card?.school==='dark'&&base>0&&directDamage>0&&spell&&!spell.yelvinGrowthScored){spell.yelvinGrowthScored=true;yelvinDarkCast(source);}
       if(source.yelvinBoss&&source.team!==target.team&&target.hp>0&&base>0&&directDamage>0){
         const seen=spell?(spell.deathRayTargets??={}):null;if(!seen||!seen[target.id]){if(seen)seen[target.id]=true;const mark=target.statuses.find(st=>st.kind==='death_ray');if(mark)mark.value++;else target.statuses.push({kind:'death_ray',school:'dark',value:1,sourceId:source.id});flash(target,'DEATH RAY ×'+(mark?.value||1),'#cba2ff');}
       }
@@ -6072,7 +6074,7 @@
   }
   function plateAlpha(){return 1;}
   function unitStatuses(u){
-    const rank=st=>['death_ray','yelvin_barrier'].includes(st.kind)?20:(DEBUFFS.has(st.kind)||st.kind==="decay_mark")?10:(st.kind==="wind_dome"||st.kind==="reflective_ice"||st.kind==="sand_warrior"||st.kind==="faultline_bulwark")?4:0;
+    const rank=st=>['death_ray','yelvin_barrier','yelvin_growth'].includes(st.kind)?20:(DEBUFFS.has(st.kind)||st.kind==="decay_mark")?10:(st.kind==="wind_dome"||st.kind==="reflective_ice"||st.kind==="sand_warrior"||st.kind==="faultline_bulwark")?4:0;
     const list=[...u.statuses].sort((a,b)=>rank(b)-rank(a));
     if(state.auras[u.team])list.push({kind:"aura",icon:"◎",value:state.auras[u.team].value});
     return list;
@@ -6103,6 +6105,7 @@
       case "pressure_drop":return {title:"Decay of Strength · Outgoing damage",detail:"All hits of this wizard’s next damaging spell deal 25% less damage. Lasts until used or cleansed."};
       case "cold_storage":return {title:"Cold Storage · Banked resources",detail:"The crystal breaks at the start of round "+st.releaseRound+" and releases up to 2 mana and 150 HP."};
       case "ring_of_fire":return {title:"Ring of Fire · Fire debuff",detail:"100 damage whenever HP is actually restored. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
+      case "yelvin_growth":return {title:'Corruption Growth · '+st.value+' casts',detail:'+'+Math.floor(st.value/5)*5+'% Dark damage. Destroy to reset.'};
       case "death_ray":return {title:"Death Ray · "+st.value+" stacks",detail:"Next Death Ray deals "+Math.round((100+50*st.value)*(state.units.find(v=>v.yelvinBoss)?.yelvinScale||1))+" damage before shields. Triggers on every tenth round; resets after the beam."};
       case "yelvin_barrier":return {title:"Dark Barrier",detail:st.value+" / "+st.maxValue+" shield HP. Restores "+st.heal+" HP each round while intact. Triggers only once."};
       case "grave_mark":return {title:"Grave Mark · Dark debuff",detail:"On defeat, all living allies of the applying caster recover 250 HP each. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
@@ -6378,7 +6381,7 @@
       if(!st)return;
       const r=statusRuneRect(u,i);
       const school=statusSchool(st,u);
-      drawStatusStone(g,r,school,runeColors[school]);if(st.kind==='death_ray'||st.kind==='yelvin_barrier'){g.font='bold 11px system-ui';g.textAlign='center';g.fillStyle='#fff';g.fillText(st.kind==='death_ray'?'×'+st.value:'◆',r.x,r.y+13);}
+      drawStatusStone(g,r,school,runeColors[school]);if(['death_ray','yelvin_barrier','yelvin_growth'].includes(st.kind)){g.font='bold 11px system-ui';g.textAlign='center';g.fillStyle='#fff';g.fillText(st.kind==='yelvin_barrier'?'◆':'×'+st.value,r.x,r.y+13);}
     });
     g.restore();
   }

@@ -22,6 +22,8 @@
     headHair:$("wizardHeadHair"),facialHair:$("wizardFacialHair"),skinColor:$("wizardSkinColor"),confirm:$("confirmTarget"),
     statusPopup:$("statusPopup"),statusName:$("statusName"),
     statusText:$("statusText"),statusClose:$("statusClose")};
+  const statusPopupHome=ui.statusPopup?.parentElement;
+  function restoreStatusPopup(){if(ui.statusPopup&&statusPopupHome&&ui.statusPopup.parentElement!==statusPopupHome)statusPopupHome.appendChild(ui.statusPopup);}
   // Cards use accuracy rolls, never manual tracing. The lightning summon
   // adds a real one-action stun only AFTER a successful damaging cast.
   const CARDS=[
@@ -514,15 +516,18 @@
   function fieldCameraFrame(vw,vh,zoom=0){
     const original=Math.max(.001,Math.min(vw/1000,vh/(vw<700?1080:890)))*1.12;
     const originalY=Math.max(0,Math.min(20,(vh-730*original)*.04));
-    const margin=Math.min(14,vw*.023),limit=Math.max(.001,Math.min((vw-2*margin)/944,(vh-100)/560));
-    const castFit=Math.min(original*1.27,limit);
-    const selectFit=Math.min(original,castFit/1.18);
+    const margin=Math.min(5,vw*.009),limit=Math.max(.001,Math.min((vw-2*margin)/944,(vh-90)/560));
+    const castFit=Math.min(original*1.36,limit);
+    const landscape=vw>vh&&vh<=620;
+    const cardHeight=landscape?Math.max(85,Math.min(145,vh*.33)):Math.max(140,Math.min(222,vh*.28));
+    // Reserve the fan's height, controls, rotation allowance and a small gap.
+    const handTop=vh-cardHeight-74;
+    const selectLimit=Math.max(.001,(handTop-14-48)/(697-150));
+    const selectFit=Math.min(original*1.18,castFit/1.065,selectLimit);
     const fit=selectFit+(castFit-selectFit)*zoom;
-    // Preserve the original ring centre during card selection. Shift the
-    // casting view toward the open middle of the screen, away from the HUD.
     const centerY=originalY+450*original;
-    const selectY=centerY-450*selectFit;
-    const castCenter=Math.max(88+246*castFit,Math.min(vh*.44,vh-76-246*castFit));
+    const selectY=Math.max(48-150*selectFit,Math.min(centerY-450*selectFit,handTop-14-697*selectFit));
+    const castCenter=Math.max(78+246*castFit,Math.min(vh*.44,vh-65-246*castFit));
     const castY=castCenter-450*castFit;
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
@@ -1424,7 +1429,7 @@
       plans:{},sequence:[],queueAt:0,animation:null,winner:null,auras:[null,null],
       flashes:[],log:[],activeCard:null,inspectedStatus:null};
     handSwipe?.reset();
-    ui.statusPopup.hidden=true;
+    ui.statusPopup.hidden=true;restoreStatusPopup();
     ui.status.textContent=testing?(testerBattle?"Battle testing: opponents play from shuffled decks.":"Test any spell with passive allies and opponents. Casts succeed and mana refills between rounds."):mode==="story"?
       "You control "+units[0].name+". All other wizards are CPU-controlled.":
       "PvP local hot-seat simulation only. No real matchmaking or connected friends yet.";
@@ -6088,8 +6093,12 @@
     const top=Math.max(8,fieldBottom+9);
     // On short landscape screens the gap may be too small: keep the panel
     // above cards and scroll its contents rather than covering the hand.
-    const height=Math.max(0,Math.min(180,bottom-Math.max(8,Math.min(top,bottom-76))));
-    return {center:bottom-height/2,maxHeight:height};
+    // A readable inspection window takes priority over other UI. Use the
+    // gap when possible, otherwise overlay the hand/field without clipping.
+    const available=bottom-top;
+    const height=Math.min(210,Math.max(136,available),Math.max(1,vh-24));
+    const center=Math.max(12+height/2,Math.min(vh-12-height/2,(top+bottom)/2));
+    return {center,maxHeight:height};
   }
   let statusLayoutAt=-Infinity;
   function positionFieldStatus(now=performance.now(),force=false){
@@ -6111,7 +6120,8 @@
     }
     const gap=fieldStatusGap(bounds.height,fieldBottom,handTop);
     const style=ui.statusPopup.style;
-    const top=Math.round(gap.center)+'px',height=Math.floor(gap.maxHeight)+'px';
+    const top=Math.round(bounds.top+gap.center)+'px',height=Math.floor(gap.maxHeight)+'px';
+    style.setProperty('--field-status-left',Math.round(bounds.left+bounds.width/2)+'px');
     if(style.getPropertyValue('--field-status-top')!==top)style.setProperty('--field-status-top',top);
     if(style.getPropertyValue('--field-status-height')!==height)style.setProperty('--field-status-height',height);
   }
@@ -6121,13 +6131,14 @@
     state.inspectedStatus={unitId:u.id,kind:st.kind};
     ui.statusName.textContent=info.title;
     ui.statusText.textContent=(school!=="arcane"?element+" rune · ":"")+info.detail;
+    if(state.fieldBattle&&ui.statusPopup.parentElement!==document.body)document.body.appendChild(ui.statusPopup);
     ui.statusPopup.hidden=false;
     positionFieldStatus(performance.now(),true);
   }
   function closeStatusInfo(){
     if(!state)return;
     state.inspectedStatus=null;
-    ui.statusPopup.hidden=true;
+    ui.statusPopup.hidden=true;restoreStatusPopup();
   }
   function hitStatusRune(x,y){
     let closest=null,distance=Infinity;
@@ -8488,7 +8499,7 @@
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
     startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';u.fieldJoinKey=entry.rogue}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
     queueFieldJoin,prepareRemoteField:()=>{state.phase='waiting';state.plans={};state.humanByTeam={0:null,1:null};paintUI();},fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
-    clearFieldBattle:()=>{fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
+    clearFieldBattle:()=>{closeStatusInfo();fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},
     switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
     startCardTester:(size=1)=>{activeRoster=null;setBattle('tester',size);},

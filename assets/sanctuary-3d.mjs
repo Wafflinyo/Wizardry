@@ -17,15 +17,18 @@ const isWild=id=>id==='forest'||id==='lokinRoad';
 function fieldCameraFrame(vw,vh,zoom=0){
     const original=Math.max(.001,Math.min(vw/1000,vh/(vw<700?1080:890)))*1.12;
     const originalY=Math.max(0,Math.min(20,(vh-730*original)*.04));
-    const margin=Math.min(14,vw*.023),limit=Math.max(.001,Math.min((vw-2*margin)/944,(vh-100)/560));
-    const castFit=Math.min(original*1.27,limit);
-    const selectFit=Math.min(original,castFit/1.18);
+    const margin=Math.min(5,vw*.009),limit=Math.max(.001,Math.min((vw-2*margin)/944,(vh-90)/560));
+    const castFit=Math.min(original*1.36,limit);
+    const landscape=vw>vh&&vh<=620;
+    const cardHeight=landscape?Math.max(85,Math.min(145,vh*.33)):Math.max(140,Math.min(222,vh*.28));
+    // Reserve the fan's height, controls, rotation allowance and a small gap.
+    const handTop=vh-cardHeight-74;
+    const selectLimit=Math.max(.001,(handTop-14-48)/(697-150));
+    const selectFit=Math.min(original*1.18,castFit/1.065,selectLimit);
     const fit=selectFit+(castFit-selectFit)*zoom;
-    // Preserve the original ring centre during card selection. Shift the
-    // casting view toward the open middle of the screen, away from the HUD.
     const centerY=originalY+450*original;
-    const selectY=centerY-450*selectFit;
-    const castCenter=Math.max(88+246*castFit,Math.min(vh*.44,vh-76-246*castFit));
+    const selectY=Math.max(48-150*selectFit,Math.min(centerY-450*selectFit,handTop-14-697*selectFit));
+    const castCenter=Math.max(78+246*castFit,Math.min(vh*.44,vh-65-246*castFit));
     const castY=castCenter-450*castFit;
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
@@ -210,6 +213,7 @@ try{
     if(buffer.width!==rw||buffer.height!==rh||lastKey===''){buffer.width=rw;buffer.height=rh;renderer.setPixelRatio(1);renderer.setSize(rw,rh,false)}
     liveCamera.left=-9.5-ox/scale*.019;liveCamera.right=-9.5+(w-ox)/scale*.019;
     liveCamera.top=6.935+oy/scale*.019;liveCamera.bottom=6.935-(h-oy)/scale*.019;liveCamera.updateProjectionMatrix();
+    e.lastFieldFrustum=[liveCamera.left,liveCamera.right,liveCamera.top,liveCamera.bottom];
     renderer.setViewport(0,0,rw,rh);renderer.setScissorTest(false);
     const patrolDt=Number.isFinite(lastDraw)?Math.min(.12,Math.max(0,(time-lastDraw)/1000)):0;
     zone.actors.visible=true;
@@ -227,6 +231,38 @@ try{
  }
  // Return to the original scene instead of replacing the iframe/map.
  window.WizardryJoinRemoteField=b=>{if(inside!=='forest'||encounter||!b||!worldVitals||worldVitals.hp<=0)return false;const rogue=zone.rogues.find(r=>r.id===b.rogue);if(!rogue)return false;beginEncounter(rogue,b);return !!encounter};
+ // Celebration is an ordinary, interruptible overworld animation, never a
+ // battle phase or movement lock.
+ let victoryDance=null,returnCamera=null;
+ function cancelVictoryDance(){
+  if(!victoryDance)return;
+  const d=victoryDance;victoryDance=null;
+  player.position.y=groundY(player.position.x,player.position.z);
+  player.rotation.y=d.yaw;player.rotation.z=0;play('Idle');
+ }
+ function tickVictoryDance(dt,moveRequested){
+  if(!victoryDance)return false;
+  if(moveRequested){cancelVictoryDance();return false}
+  const d=victoryDance;d.time+=dt;
+  if(d.time>=d.duration){cancelVictoryDance();return false}
+  if(!d.clip){
+   const p=d.time/d.duration;player.rotation.y=d.yaw+Math.sin(p*Math.PI*4)*.48;
+   player.position.y=groundY(player.position.x,player.position.z)+Math.max(0,Math.sin(p*Math.PI*4))*.23;
+   player.rotation.z=Math.sin(p*Math.PI*4)*.075;
+  }
+  return true;
+ }
+ function tickReturnCamera(dt){
+  if(!returnCamera)return;
+  const r=returnCamera;r.time+=dt;const t=Math.min(1,r.time/.60),ease=t*t*(3-2*t);
+  const targetPos=camera.position.clone(),targetQuat=camera.quaternion.clone();
+  camera.position.lerpVectors(r.pos,targetPos,ease);camera.quaternion.copy(r.quat).slerp(targetQuat,ease);
+  const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight),v=Math.min(17*h/w,Math.max(6.7,5.25*h/w));
+  const target=[-v*w/h,v*w/h,v,-v];
+  [camera.left,camera.right,camera.top,camera.bottom]=target.map((n,i)=>T.MathUtils.lerp(r.frustum[i],n,ease));camera.updateProjectionMatrix();
+  scene.fog.near=T.MathUtils.lerp(r.fog[0],scene.fog.near,ease);scene.fog.far=T.MathUtils.lerp(r.fog[1],scene.fog.far,ease);
+  if(t>=1){returnCamera=null;camera.far=100;camera.updateProjectionMatrix()}
+ }
  window.WizardryResumeField=(won,vitals,rogueKeys,slotIndex)=>{
   const e=encounter;if(!e||!e.sent||e.returning)return false;
   delete window.WizardryFieldBackdrop;syncWorldVitals(vitals);regenAt=performance.now()+1000;manaAt=performance.now()+20000;
@@ -239,41 +275,26 @@ try{
   else if(Number.isInteger(slotIndex)&&e.alliedGoals?.[slotIndex]&&walkable(e.alliedGoals[slotIndex].x,e.alliedGoals[slotIndex].z)){player.position.copy(e.alliedGoals[slotIndex]);}
   else if(!walkable(player.position.x,player.position.z)){player.position.copy(e.from[0]);player.position.y=groundY(player.position.x,player.position.z)}
   if(Array.isArray(rogueKeys))for(const k of rogueKeys)if(/^(?:rogue[0-2]|corrupt[0-8])$/.test(k))e.joined.add(k);
-  e.returning=true;e.won=!!won;e.returnTime=0;e.returnYaw=player.rotation.y;e.startCam=camera.position.clone();e.startQuat=camera.quaternion.clone();e.startFrustum=[camera.left,camera.right,camera.top,camera.bottom];
-  e.victoryClip=T.AnimationClip.findByName(asset.animations,'Victory')||T.AnimationClip.findByName(asset.animations,'Dance')||asset.animations.find(c=>/victory|dance|celebrat/i.test(c.name));
-  e.celebrate=won?(e.victoryClip?e.victoryClip.duration:1.9):0;
-  e.startFog=[scene.fog.near,scene.fog.far];e.baseY=player.position.y;
-  keys.clear();joy.set(0,0);knob.style.transform='';hint.hidden=true;
-  if(won&&e.victoryClip){play(e.victoryClip.name);action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true}
-  renderer.render(scene,camera);return true;
+  // Clear the encounter immediately, restore controls and begin a camera
+  // transition in parallel with the optional dance.
+  const victoryClip=T.AnimationClip.findByName(asset.animations,'Victory')||T.AnimationClip.findByName(asset.animations,'Dance')||asset.animations.find(c=>/victory|dance|celebrat/i.test(c.name));
+  returnCamera={time:0,pos:camera.position.clone(),quat:camera.quaternion.clone(),frustum:e.lastFieldFrustum||[camera.left,camera.right,camera.top,camera.bottom],fog:[scene.fog.near,scene.fog.far]};
+  [camera.left,camera.right,camera.top,camera.bottom]=returnCamera.frustum;camera.updateProjectionMatrix();
+  scene.remove(e.boundary);e.boundary.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
+  scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
+  zone.restoreBattle(e.rogue,!!won,e.joined);camera.far=200;camera.updateProjectionMatrix();focus.copy(player.position);encounter=null;
+  el('controls').style.visibility='';el('openSettings').hidden=false;hint.hidden=false;
+  safeUntil=performance.now()+5000;regenAt=performance.now()+1000;manaAt=performance.now()+20000;
+  keys.clear();joy.set(0,0);knob.style.transform='';
+  player.rotation.z=0;player.position.y=groundY(player.position.x,player.position.z);
+  if(won){
+   victoryDance={clip:victoryClip,time:0,duration:victoryClip?.duration||1.9,yaw:player.rotation.y};
+   if(victoryClip){play(victoryClip.name);action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true}else play('Idle');
+  }else play('Idle');
+  saveWorldLocation();renderer.render(scene,camera);return true;
  };
- function returnEncounterTick(dt){
-  const e=encounter;e.returnTime+=dt;
-  if(e.won&&e.returnTime<e.celebrate){
-   if(e.victoryClip){play(e.victoryClip.name);action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true}
-   else{ // fallback celebratory footwork and two staff-side hops on the existing rig
-    const t=e.returnTime,p=t/e.celebrate;play('Idle');player.rotation.y=e.returnYaw+Math.sin(p*Math.PI*4)*.48;
-    player.position.y=e.baseY+Math.max(0,Math.sin(p*Math.PI*4))*.23;
-    player.rotation.z=Math.sin(p*Math.PI*4)*.075;
-   }
-   return;
-  }
-  player.position.y=e.baseY;player.rotation.z=0;player.rotation.y=e.returnYaw;play('Idle');
-  const t=Math.min(1,(e.returnTime-e.celebrate)/.95),ease=t*t*(3-2*t),w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
-  const destFocus=player.position.clone();destFocus.x=T.MathUtils.clamp(destFocus.x,inside==='lokinRoad'?-25:-29,inside==='lokinRoad'?28:9);destFocus.z=T.MathUtils.clamp(destFocus.z,inside==='lokinRoad'?-27:-20,inside==='lokinRoad'?27:20);
-  const destPos=destFocus.clone().add(new T.Vector3(0,14,20)),targetCam=camera.clone();targetCam.position.copy(destPos);targetCam.lookAt(destFocus);
-  camera.position.lerpVectors(e.startCam,destPos,ease);camera.quaternion.copy(e.startQuat).slerp(targetCam.quaternion,ease);
-  const v=Math.min(17*h/w,Math.max(6.7,5.25*h/w)),fr=[-v*w/h,v*w/h,v,-v];
-  [camera.left,camera.right,camera.top,camera.bottom]=fr.map((n,i)=>T.MathUtils.lerp(e.startFrustum[i],n,ease));camera.updateProjectionMatrix();
-  scene.fog.near=T.MathUtils.lerp(e.startFog[0],inside==='lokinRoad'?29:31,ease);scene.fog.far=T.MathUtils.lerp(e.startFog[1],inside==='lokinRoad'?58:66,ease);
-  e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=(n.userData.baseOpacity??.48)*(1-ease)});ringFade(e.boundary,1-ease);zone.fadeBattle?.(1-ease);
-  if(t<1)return;
-  scene.remove(e.boundary);e.boundary.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
-  zone.restoreBattle(e.rogue,e.won,e.joined);camera.far=100;focus.copy(destFocus);encounter=null;resize();updateCamera(1);
-  el('controls').style.visibility='';el('openSettings').hidden=false;hint.hidden=false;safeUntil=performance.now()+5000;regenAt=performance.now()+1000;manaAt=performance.now()+20000;saveWorldLocation();
- }
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- async function switchZone(id){if(transitioning)return;if(id==='lokinRoad'&&partyCode){toast='Leave your party before entering Route II for now.';toastUntil=performance.now()+3500;return;}transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
+ async function switchZone(id){if(transitioning)return;if(id==='lokinRoad'&&partyCode){toast='Leave your party before entering Route II for now.';toastUntil=performance.now()+3500;return;}cancelVictoryDance();returnCamera=null;camera.far=100;camera.updateProjectionMatrix();transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
   if(!inside)outdoorReturn=[player.position.x,player.position.z];
   const from=inside;if(from==='library'&&id==='libraryBasement')libraryReturn=[player.position.x,player.position.z];
   const previous=zone;scene.remove(previous.root);previous.dispose?.();previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
@@ -291,6 +312,7 @@ try{
   const moving=!encounter&&!cinematic&&!transitioning&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!uiStory?.open&&vec.length()>.1;
   // Match translation to the authored in-place strides (walk 1.08s,
   // run .72s). Scale gait playback with actual movement, not input alone.
+  const dancing=tickVictoryDance(dt,moving);
   const run=alwaysRun||keys.has('shift'),speed=run?3.85:1.02;
   let traveled=0;
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
@@ -300,7 +322,7 @@ try{
    else if(inside==='lokinRoad'&&player.position.x>=29.55&&Math.abs(player.position.z-LOKIN_RETURN[1])<1.65&&vec.x>0)void switchZone('lokinReturn');
   }
   el('skipCinematic').hidden=!(cinematic==='wake'||cinematic==='depart');
-  const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!encounter?.returning)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.95:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.9:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(isWild(inside)&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('info').open,beginEncounter,now/1000);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter?.returning)returnEncounterTick(dt);else if(encounter)encounterTick(dt);else updateCamera(dt);
+  const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!dancing)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.95:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.9:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(isWild(inside)&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('info').open,beginEncounter,now/1000);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter)encounterTick(dt);else{updateCamera(dt);tickReturnCamera(dt)}
   near=null;let best=Infinity;if(!encounter&&!transitioning&&!cinematic)for(const q of zone.points){if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
   if(!encounter&&!transitioning&&!cinematic&&inside==='forest'&&partyBattle?.status==='active'&&Math.hypot(player.position.x-partyBattle.center.x,player.position.z-partyBattle.center.z)<6.7)near={id:'partyEncounter',label:'Join your party’s battle'};
   interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.id==='partyEncounter'?'Join Battle':near.blocked?'Inspect':near.loot?'Collect':near.id==='footExit'?'Leave Sanctuary':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=encounter?(encounter.returning?'':'Rogue Wizard · entering battle'):now<toastUntil?toast:cinematic==='wake'?'Regaining consciousness…':near?near.label:'';renderer.render(scene,camera);

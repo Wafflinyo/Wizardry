@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {corruptVariant,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.158';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
+import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
 export function randomWizardLook(){
  return {
@@ -34,6 +35,7 @@ export async function createBattleRenderer(){
  const entries=new Map(),baseGeometries=new Set();
  asset.scene.traverse(n=>{if(n.isMesh)baseGeometries.add(n.geometry)});
  function makeEntry(unit){
+  if(unit.worldLook?.variant==='shadowling'){const model=createShadowling(T),buffer=document.createElement('canvas');buffer.width=buffer.height=224;return {root:model.root,model,buffer,ctx:buffer.getContext('2d'),stamp:-Infinity,kind:null,poseKey:null,ground:0}}
   const root=asset.scene.clone(true),materials=new Map();
   root.traverse(n=>{if(n.isMesh){
    const copy=m=>{if(!materials.has(m))materials.set(m,m.clone());return materials.get(m)};
@@ -50,7 +52,7 @@ export async function createBattleRenderer(){
   return {root,mixer,buffer,ctx:buffer.getContext('2d'),staff:cfg.staffNode,look,stamp:-Infinity,kind:null,clip:null,action:null,poseKey:null,ground:0};
  }
  function removeEntry(e){
-  scene.remove(e.root);e.mixer.stopAllAction();e.mixer.uncacheRoot(e.root);
+  scene.remove(e.root);e.mixer?.stopAllAction();e.mixer?.uncacheRoot(e.root);
   const geometries=new Set(),materials=new Set();
   e.root.traverse(n=>{if(n.isMesh){if(!baseGeometries.has(n.geometry))geometries.add(n.geometry);for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m)}});
   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
@@ -62,6 +64,13 @@ export async function createBattleRenderer(){
  function frame(unit,pose){
   let e=entries.get(unit);if(!e){e=makeEntry(unit);entries.set(unit,e)}
   const now=performance.now(),kind=pose.kind;
+  if(e.model){
+   const k=/defeat/i.test(kind)?'Defeat':/idle/i.test(kind)?'Idle':'Cast',t=k==='Idle'?Math.max(0,pose.time)/1000:Math.max(0,Math.min(1,pose.progress||0))*(e.model.durations[k]||3.02);
+   const key=k+':'+Math.floor(t*18);if(e.poseKey===key||now-e.stamp<55&&e.kind===k)return {canvas:e.buffer,ground:e.ground};
+   e.model.pose(k,t);camera.position.set(unit.team?5:-5,3.2,3.0);camera.lookAt(0,1.1,0);camera.updateMatrixWorld(true);e.ground=(1-new T.Vector3(0,0,0).project(camera).y)*.5;
+   scene.add(e.root);try{renderer.render(scene,camera);e.ctx.clearRect(0,0,224,224);e.ctx.drawImage(renderer.domElement,0,0)}finally{scene.remove(e.root)}
+   e.stamp=now;e.kind=k;e.poseKey=key;return {canvas:e.buffer,ground:e.ground};
+  }
   const clip=T.AnimationClip.findByName(asset.animations,kind);
   if(!clip)return null;
   const t=kind==='Idle'||kind==='BattleIdle'?((Math.max(0,pose.time)/1000)%clip.duration):Math.max(0,Math.min(clip.duration-.0001,pose.progress*clip.duration));

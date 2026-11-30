@@ -58,7 +58,7 @@ function addRoad(root){
  batchStatic(pebbles);
 }
 export function buildLokinRoad(asset,storageKey='wizardry.lokinroad.test'){
- const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],points=[{id:'lokinReturn',label:'Return to the Withered Woods',x:LOKIN_RETURN[0],z:LOKIN_RETURN[1],r:1.55,door:true}];
+ const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],points=[{id:'lokinReturn',label:'Return to the Withered Woods',x:LOKIN_RETURN[0],z:LOKIN_RETURN[1],r:1.55,door:true},{id:'lokinTown',label:'Enter Lokin',x:-20.5,z:27.8,r:1.65,door:true}];
  const rogues=[],loot=[],lamps=[],individual=[],uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
  const anchors=[[-11,18],[13,12],[-14,1],[14,-7],[-18,-19],[17,-19]];
  const propParent=(x,z)=>{if(Math.abs(x)>40||z<-39||z>46)return scenery;const g=fieldProp(root,x,z);individual.push(g);return g};

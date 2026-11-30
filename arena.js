@@ -1072,7 +1072,7 @@
   let model3DBattle=null,model3DLoading=null,model3DFailed=false;
   function loadTester3D(){
     if(model3DBattle||model3DLoading||model3DFailed)return;
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.139").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.157").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
   }
   function switchTesterOpponentMode(mode){
     if(state?.mode!=="tester"||state.phase!=="planning"||testerTargetType==="wood"||

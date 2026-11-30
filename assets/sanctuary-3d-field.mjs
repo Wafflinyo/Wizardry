@@ -12,9 +12,10 @@ export function fieldProp(parent,x,z){const g=new T.Group();g.userData.fieldProp
 export function sceneClearer(root,grassUniforms,loot){
  let selected=[],center=null;
  function finish(){for(const item of selected){item.root.visible=item.visible;for(const m of item.meshes){m.mesh.material=m.original;for(const c of m.clones)c.dispose()}}selected=[];center=null;grassUniforms.fade.value=0}
- function begin(at){finish();center=at.clone();grassUniforms.center.value.set(at.x,at.z+FIELD_Z);root.updateMatrixWorld(true);
+ function begin(at,camera=null,slots=[]){finish();center=at.clone();grassUniforms.center.value.set(at.x,at.z+FIELD_Z);root.updateMatrixWorld(true);
+  camera?.updateMatrixWorld(true);const targets=slots.map(v=>{const floor=v.clone().project(camera),head=v.clone().add(new T.Vector3(0,2.6,0)).project(camera);return {x:floor.x,y0:floor.y-.08,y1:head.y+.08}});const projectsOverSlot=b=>{if(!camera)return false;let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){const q=new T.Vector3(x,y,z).project(camera);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)}return targets.some(t=>x1>=t.x-.105&&x0<=t.x+.105&&y1>=t.y0&&y0<=t.y1)};
   const candidates=[];root.traverse(n=>{if(n.userData.fieldProp)candidates.push(n)});
-  for(const g of candidates){const bounds=new T.Box3().setFromObject(g);if(bounds.isEmpty())continue;const x=T.MathUtils.clamp(at.x,bounds.min.x,bounds.max.x),z=T.MathUtils.clamp(at.z+FIELD_Z,bounds.min.z,bounds.max.z);if(!insideField(x,z,at,.05))continue;
+  for(const g of candidates){const bounds=new T.Box3().setFromObject(g);if(bounds.isEmpty())continue;const x=T.MathUtils.clamp(at.x,bounds.min.x,bounds.max.x),z=T.MathUtils.clamp(at.z+FIELD_Z,bounds.min.z,bounds.max.z);if(!insideField(x,z,at,.05)&&!projectsOverSlot(bounds))continue;
    const item={root:g,visible:g.visible,meshes:[]};g.traverse(n=>{if(!n.isMesh)return;const original=n.material,clones=(Array.isArray(original)?original:[original]).map(m=>{const c=m.clone();c.transparent=true;c.depthWrite=false;return c});item.meshes.push({mesh:n,original,clones,opacity:clones.map(m=>m.opacity)});n.material=Array.isArray(original)?clones:clones[0]});selected.push(item)
   }
  }

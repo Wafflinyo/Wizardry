@@ -4,13 +4,13 @@ import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
 import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,addConnectingRoad,addEntranceScenery} from './sanctuary-3d-road.mjs?v=0.355.155';
 import {branchDistance,trailClearance,forestGrass,corruption,deadTree,addRouteHub,routeWalkable} from './sanctuary-3d-routes.mjs?v=0.355.155';
-import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.155';
+import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.157';
 export const FIELD_SLOTS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
 export const FOREST_LOOT=[['huliburRoot','Hulibur Root',-3,-10],['redRooSap','Red Roo Sap',3,-5],['picoRoot','Pico Root',-4,2],['blueRooSap','Blue Roo Sap',4,8],['huliburRoot','Hulibur Root',-3,13],['redRooSap','Red Roo Sap',3,17]];
 export function buildForest(asset,storageKey){
  const root=new T.Group(),staticRoot=group(root),vegetation=group(root),actors=group(root),lamps=[],rocks=[],colliders=[],points=[],loot=[],rogues=[];
  const grassUniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,grassUniforms,loot),individual=[];
- const propParent=(x,z)=>{if(Math.abs(x)>13||z<-17||z>29)return vegetation;const g=fieldProp(root,x,z);individual.push(g);return g};
+ const propParent=(x,z)=>{if(Math.abs(x)>18||z<-24||z>43)return vegetation;const g=fieldProp(root,x,z);individual.push(g);return g};
  let seed=1951;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const land=new T.PlaneGeometry(142,160,142,160);land.rotateX(-Math.PI/2);land.translate(-13,0,14);
  const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),c=forestGrass(x,z);colors.push(c.r,c.g,c.b)}
@@ -32,12 +32,12 @@ export function buildForest(asset,storageKey){
  // Keep the far trail looking inhabited instead of ending at a bare boundary.
  for(const z of [-3,5,13,20,28,36,44,52]){const x=center(z)+(Math.floor((z+19)/8)%2?1:-1)*(width(z)+.9);if(trailClearance(x,z))continue;const lamp=group(fieldProp(root,x,z),x,0,z);lantern(lamp,0,0);lamps.push({x,z,root:lamp});if(z<=22)colliders.push({x,z,w:.43,d:.43})}
  // Layer additional trees beyond the southern play limit, leaving the winding path visible.
- for(let row=0;row<5;row++)for(const side of [-1,1])for(let col=0;col<5;col++){const z=26+row*7+rand()*2.5,x=center(z)+side*(width(z)+3.4+col*3.4+rand()*1.1);tree(vegetation,x,z,1+rand()*.65)}
+ for(let row=0;row<5;row++)for(const side of [-1,1])for(let col=0;col<5;col++){const z=26+row*7+rand()*2.5,x=center(z)+side*(width(z)+3.4+col*3.4+rand()*1.1);tree(propParent(x,z),x,z,1+rand()*.65)}
  // Deliberately frame the Lokin trail with increasingly leafless woodland,
  // while keeping the full road and its shoulders clear of trunks.
  for(let i=0;i<13;i++){const x=-12-i*3.2,z=6.2-Math.max(0,-x-22)*.29;
   for(const side of [-1,1])for(let row=0;row<2;row++){const xx=x+(rand()-.5)*1.4,zz=z+side*(3.9+row*3.2+rand()*1.1);if(branchDistance(xx,zz)<3.4)continue;const size=.85+rand()*.46;
-   if(rand()<corruption(xx))deadTree(vegetation,xx,zz,size,100+i*4+row+side);else tree(vegetation,xx,zz,size);
+   if(rand()<corruption(xx))deadTree(propParent(xx,zz),xx,zz,size,100+i*4+row+side);else tree(propParent(xx,zz),xx,zz,size);
    if(xx>-31&&Math.abs(zz)<22)colliders.push({x:xx,z:zz,w:.44*size,d:.44*size});
   }
  }
@@ -114,5 +114,5 @@ export function buildForest(asset,storageKey){
    if(allow&&dist<4.1&&(dist<.65||dot>Math.cos(.55))&&visible(p,player)){detect(r);return}
   }
  }
- return {root,actors,colliders,points,rogues,loot,bounds:{x:31,z:22},walkBounds:routeWalkable,spawn:[0,-19],title:'Road to Lokin · Outskirts',tick:()=>{},update,fieldPatrol,prepareBattle(center){clearer.begin(center);for(const l of loot)if(clearer.contains(l.x,l.z))l.g.visible=false},fadeBattle(amount){clearer.fade(amount)},restoreBattle(rogue,won,joined=new Set([rogue.id])){clearer.finish();for(const l of lamps)l.root.visible=true;for(const l of loot)l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);actors.visible=true;for(const r of rogues){r.cone.visible=true;if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won){r.ready=Date.now()+60000;setCooldown(r.id,60000)}}r.actor.visible=Date.now()>=r.ready}},collect(l){l.pending=false;l.ready=Date.now()+45000;l.g.visible=false;setCooldown(l.id,45000);l.x=NaN;l.z=NaN},dispose(){clearer.finish();for(const r of rogues){r.mixer.stopAllAction();r.rig.traverse(n=>{if(n.isMesh){if(!bases.has(n.geometry))n.geometry.dispose();for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()}});r.cone.geometry.dispose();r.cone.material.dispose()}root.remove(actors)}};
+ return {root,actors,colliders,points,rogues,loot,bounds:{x:31,z:22},walkBounds:routeWalkable,spawn:[0,-19],title:'Road to Lokin · Outskirts',tick:()=>{},update,fieldPatrol,prepareBattle(center,camera,slots){clearer.begin(center,camera,slots);for(const l of loot)if(clearer.contains(l.x,l.z))l.g.visible=false},fadeBattle(amount){clearer.fade(amount)},restoreBattle(rogue,won,joined=new Set([rogue.id])){clearer.finish();for(const l of lamps)l.root.visible=true;for(const l of loot)l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);actors.visible=true;for(const r of rogues){r.cone.visible=true;if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won){r.ready=Date.now()+60000;setCooldown(r.id,60000)}}r.actor.visible=Date.now()>=r.ready}},collect(l){l.pending=false;l.ready=Date.now()+45000;l.g.visible=false;setCooldown(l.id,45000);l.x=NaN;l.z=NaN},dispose(){clearer.finish();for(const r of rogues){r.mixer.stopAllAction();r.rig.traverse(n=>{if(n.isMesh){if(!bases.has(n.geometry))n.geometry.dispose();for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()}});r.cone.geometry.dispose();r.cone.material.dispose()}root.remove(actors)}};
 }

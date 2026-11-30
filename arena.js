@@ -4879,8 +4879,11 @@
   function admitFieldJoins(){
     if(!state.fieldBattle||!state.fieldJoinQueue?.length)return;
     for(const entry of state.fieldJoinQueue.splice(0)){
-      const {team,index}=entry,u=createUnit((team?ENEMIES:ALLIES)[index],team,index,false,true);
-      u.fieldJoinKey=entry.key;u.name=team?'Rogue Wizard':'Training Ally';u.model3D=true;u.worldLook=entry.look;
+      const {team,index}=entry,previousRoster=activeRoster;
+      if(!team&&entry.peerId&&entry.profile)activeRoster=[{team:0,slot:index,peerId:entry.peerId,profile:Builds.normalize(entry.profile,CARDS,true),isCpu:false}];
+      let u;try{u=createUnit((team?ENEMIES:ALLIES)[index],team,index,false,true)}finally{activeRoster=previousRoster}
+      u.fieldJoinKey=entry.key;u.name=team?'Rogue Wizard':entry.profile?.name||'Training Ally';u.model3D=true;u.worldLook=entry.look;
+      if(!team&&entry.vitals){u.hp=clamp(entry.vitals.hp,1,u.maxHp);u.mana=clamp(entry.vitals.mana,0,u.maxMana)}
       if(team){assignRogue(u,entry.affinity||['wind','fire','earth','ice'][index]);u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([k])=>['hp','mana',...u.masteries].includes(k)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level)}
       [u.x,u.y]=FIELD_SLOTS[team][index];startHand(u);state.units.push(u);
       recordBattleEvent(u.name+' joined the encounter.');
@@ -4948,7 +4951,7 @@
   }
   function updateFieldVitals(){
     if(!state?.fieldBattle)return;
-    const u=state.units.find(v=>v.id===state.humanByTeam[0])||state.units.find(v=>v.team===0&&v.index===0);if(!u)return;
+    const u=window.WizardrySession?.active?state.units.find(v=>v.team===0&&v.peerId===window.WizardrySession.peerId):state.units.find(v=>v.id===state.humanByTeam[0]);if(!u)return;
     const hp=Math.max(0,u.hp),mana=Math.max(0,u.mana),deck=u.drawPile?.length||0;
     const key=[hp,u.maxHp,mana,u.maxMana,deck].join(':');if(key===fieldVitalsKey)return;fieldVitalsKey=key;window.WizardryStoreFieldVitals?.({hp,mana});
     const set=(id,val,max,base,span)=>{const n=$(id);if(!n)return;const h=span*clamp(val/Math.max(1,max),0,1);n.setAttribute('y',String(base-h));n.setAttribute('height',String(h));n.style.y=(base-h)+'px';n.style.height=h+'px';};
@@ -8425,8 +8428,8 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,'rogueWizard','wind');state.fieldBattle=true;state.fieldJoinQueue=[];state.size=4;state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name='Rogue Wizard'}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
-    queueFieldJoin,fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
+    startFieldBattle:(entry)=>{activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,'rogueWizard','wind');state.fieldBattle=true;state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name='Rogue Wizard'}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
+    queueFieldJoin,prepareRemoteField:()=>{state.phase='waiting';state.plans={};state.humanByTeam={0:null,1:null};paintUI();},fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
     clearFieldBattle:()=>{fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},
     switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,

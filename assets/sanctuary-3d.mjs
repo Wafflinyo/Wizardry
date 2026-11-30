@@ -3,12 +3,12 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.135';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.137';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.138';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.138';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.135';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.138';
 import {potion} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.137';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.138';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -17,7 +17,8 @@ try{
  const camera=new T.OrthographicCamera(-10,10,10,-10,.1,100),focus=new T.Vector3();
  const story=new URLSearchParams(location.search).get('story')==='1'?readStory():null;
  const intro=story?.phase==='intro',wakePreview=intro||new URLSearchParams(location.search).get('start')==='basement';
- let inside=wakePreview?'libraryBasement':story&&story.quest!=='accepted'?'library':null,zone=inside?buildInterior(inside):buildOutdoor(),transitioning=false,near=null;scene.add(zone.root);
+ const savedLocation=story&&!intro&&story.resumeLocation&&[null,'shop','library','libraryBasement'].includes(story.resumeLocation.inside)?story.resumeLocation:null;
+ let inside=wakePreview?'libraryBasement':savedLocation?savedLocation.inside:story&&story.quest!=='accepted'?'library':null,zone=inside?buildInterior(inside):buildOutdoor(),transitioning=false,near=null;scene.add(zone.root);
  function roomLighting(){const warm=inside&&inside!=='library';scene.background.setHex(inside?0x1c2428:0x172b38);key.color.setHex(warm?0xffe0b0:0xbad5ff);key.intensity=inside?1.25:2.1;fill.intensity=inside?.85:.65;}roomLighting();el('title').textContent=zone.title;
  let flickers=[];function bindFlickers(){flickers=[];zone.root.traverse(n=>{if(typeof n.userData.flicker==='function')flickers.push(n.userData.flicker)})}bindFlickers();
  let alwaysRun=false;try{alwaysRun=localStorage.getItem('wizardry.sanctuary.alwaysRun')==='true'}catch{}
@@ -41,13 +42,15 @@ try{
  function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x,focus.y+(inside?17:14),focus.z+(inside?18:20));camera.lookAt(focus)}
  function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=Math.PI;updateCamera(1)}
  let cinematic=intro?'wake':null,cinTime=0,departIndex=0,picked=false;
- spawn(wakePreview?zone.wakeSpawn:zone.spawn);play('Idle');
+ const canResume=savedLocation&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.z)&&walkable(savedLocation.x,savedLocation.z);
+ spawn(canResume?[savedLocation.x,savedLocation.z]:wakePreview?zone.wakeSpawn:zone.spawn);
+ if(canResume&&Number.isFinite(savedLocation.yaw))player.rotation.y=savedLocation.yaw;play('Idle');
  const dose=potion(scene,1.31,1.13,-3.35,0xc64c50);dose.visible=inside==='libraryBasement';dose.scale.setScalar(.8);
  if(intro){player.position.set(-2.65,.85,-.27);player.rotation.set(-Math.PI/2,0,0);shadow.visible=false;if(playerCfg.staffNode)playerCfg.staffNode.visible=false;dai.root.position.set(.48,0,1.17);el('controls').style.visibility='hidden';el('blink').style.opacity='1';dai.root.rotation.y=Math.PI;}
  function sendStory(type){return new Promise((resolve,reject)=>{const request=crypto.randomUUID();const timeout=setTimeout(()=>{window.removeEventListener('message',receive);reject(Error('Save connection timed out.'))},12000);function receive(e){if(e.origin!==location.origin||e.source!==parent||e.data?.type!=='wizardry-story-ack'||e.data.request!==request)return;clearTimeout(timeout);window.removeEventListener('message',receive);e.data.ok?resolve():reject(Error(e.data.error||'Save failed.'))}window.addEventListener('message',receive);parent.postMessage({type,frame:story.frame,state:story,request},location.origin)})}
  let giftTime=0;const giftProps=new T.Group();giftProps.visible=false;if(dai.hand){dai.hand.add(giftProps);potion(giftProps,-.05,-.045,.08,0xc64c50).scale.setScalar(.38);potion(giftProps,.075,-.045,.08,0x548fc5).scale.setScalar(.38);}
  const uiStory=story?storyUI(story,{gift:()=>{giftTime=1.45;giftProps.visible=false},save:()=>sendStory('wizardry-story-save'),accept:()=>sendStory('wizardry-story-quest'),travel:()=>parent.postMessage({type:'wizardry-story-travel',frame:story.frame},location.origin),depart:()=>{cinematic='depart';departIndex=0;cinTime=0;daiTalking=false;player.rotation.set(0,Math.PI,0);spawn(zone.wakeSpawn);shadow.visible=true;if(playerCfg.staffNode)playerCfg.staffNode.visible=true;resize()},close:()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''}}):null;
- if(story){el('storyBack').hidden=false;el('normalBack').hidden=true;el('storyBack').onclick=()=>{if(story.phase==='intro'&&!confirm('Leave character creation?'))return;parent.postMessage({type:'wizardry-story-exit',frame:story.frame},location.origin)}}
+ if(story){el('storyBack').hidden=false;el('normalBack').hidden=true;el('storyBack').onclick=()=>{if(story.phase==='intro'&&!confirm('Leave character creation?'))return;saveWorldLocation();parent.postMessage({type:'wizardry-story-exit',frame:story.frame},location.origin)}}
  function faceToward(target){dai.root.rotation.y=Math.atan2(target[0]-dai.root.position.x,target[1]-dai.root.position.z)}
  function walkDai(target,dt){const dx=target[0]-dai.root.position.x,dz=target[1]-dai.root.position.z,d=Math.hypot(dx,dz);if(d<.035)return true;faceToward(target);const step=Math.min(d,dt*(cinematic==='depart'?2.05:1.55));dai.root.position.x+=dx/d*step;dai.root.position.z+=dz/d*step;return false}
  function stashDose(){dose.visible=false;picked=true}
@@ -75,15 +78,24 @@ try{
  function stick(e){const r=pad.getBoundingClientRect();joy.set((e.clientX-r.left-r.width/2)/(r.width*.36),(e.clientY-r.top-r.height/2)/(r.height*.36));if(joy.length()>1)joy.normalize();knob.style.transform='translate('+joy.x*r.width*.28+'px,'+joy.y*r.height*.28+'px)'}
  pad.addEventListener('pointerdown',e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);stick(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer)stick(e)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(e.pointerId===pointer){pointer=null;joy.set(0,0);knob.style.transform=''}});
  function walkable(x,z){const b=zone.bounds;return Math.abs(x)<=b.x&&Math.abs(z)<=b.z&&!zone.colliders.some(c=>Math.abs(x-c.x)<c.w+.29&&Math.abs(z-c.z)<c.d+.29)}
- let outdoorReturn=wakePreview||inside==='library'?[3,-4.90]:[0,9],libraryReturn=null;const wait=ms=>new Promise(r=>setTimeout(r,ms));
+ let outdoorReturn=Array.isArray(savedLocation?.outdoorReturn)?savedLocation.outdoorReturn:(inside==='shop'?[-9,-.95]:wakePreview||inside==='library'?[3,-4.90]:[0,9]),libraryReturn=Array.isArray(savedLocation?.libraryReturn)?savedLocation.libraryReturn:null;
+ let lastLocation='',lastLocationTime=0;
+ function saveWorldLocation(){
+  if(!story?.locationKey||story.phase==='intro'||cinematic||transitioning)return;
+  const p=player.position,entry={inside,x:p.x,z:p.z,yaw:player.rotation.y,outdoorReturn,libraryReturn};
+  const value=JSON.stringify(entry);if(value===lastLocation)return;
+  try{localStorage.setItem(story.locationKey,value);lastLocation=value}catch{}
+ }
+ addEventListener('pagehide',saveWorldLocation);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWorldLocation()});
+ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function switchZone(id){if(transitioning)return;transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
   if(!inside)outdoorReturn=[player.position.x,player.position.z];
   const from=inside;if(from==='library'&&id==='libraryBasement')libraryReturn=[player.position.x,player.position.z];
   const previous=zone;scene.remove(previous.root);previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
-  inside=id==='exit'?null:id;zone=inside?buildInterior(inside):buildOutdoor();scene.add(zone.root);placeDai();placeElora();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(from==='libraryBasement'&&id==='library'?(libraryReturn||zone.basementReturn):inside?zone.spawn:outdoorReturn);resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;
+  inside=id==='exit'?null:id;zone=inside?buildInterior(inside):buildOutdoor();scene.add(zone.root);placeDai();placeElora();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(from==='libraryBasement'&&id==='library'?(libraryReturn||zone.basementReturn):inside?zone.spawn:outdoorReturn);resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;saveWorldLocation();
  }
- const descriptions={shrine:'The active Teleportation Shrine connects Lupen’s refuges. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Register here for a practice battle. Combat still uses the existing Card Tester arena.',elora:ELORA_GREETING,books:'Browse the library spell catalog in the existing Sanctuary Preview. Rotating stock is unchanged.',craft:'Alchemy workbench. Potion crafting remains in the existing Sanctuary Preview.',wakeBed:'The bed where your wizard first wakes up after being brought to Lupen’s Sanctuary.'};
- function use(){if(transitioning||cinematic||uiStory?.open||settings.open||!near)return;if(near.id==='dai'){daiTalking=true;if(uiStory){uiStory.upstairs();return}daiLine=0;showDaiLine();el('daiDialog').showModal();return}if(near.door){void switchZone(near.id);return}el('eloraPortrait').hidden=near.id!=='elora';el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
+ const descriptions={footExit:'The road leads out of Lupen’s Sanctuary toward Lokin and the other regions. Load a wizard to begin a journey.',shrine:'The active Teleportation Shrine connects Lupen’s refuges. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Register here for a practice battle. Combat still uses the existing Card Tester arena.',elora:ELORA_GREETING,books:'Browse the library spell catalog in the existing Sanctuary Preview. Rotating stock is unchanged.',craft:'Alchemy workbench. Potion crafting remains in the existing Sanctuary Preview.',wakeBed:'The bed where your wizard first wakes up after being brought to Lupen’s Sanctuary.'};
+ function use(){if(transitioning||cinematic||uiStory?.open||settings.open||!near)return;if(near.id==='footExit'&&story){saveWorldLocation();parent.postMessage({type:'wizardry-story-travel',frame:story.frame,foot:true},location.origin);return;}if(near.id==='dai'){daiTalking=true;if(uiStory){uiStory.upstairs();return}daiLine=0;showDaiLine();el('daiDialog').showModal();return}if(near.door){void switchZone(near.id);return}el('eloraPortrait').hidden=near.id!=='elora';el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
  function showDaiLine(){el('daiText').textContent=DAI_DIALOGUE[daiLine];el('daiNext').textContent=daiLine===DAI_DIALOGUE.length-1?'Finish':'Continue';}
  el('daiNext').onclick=()=>{if(daiLine+1<DAI_DIALOGUE.length){daiLine++;showDaiLine()}else el('daiDialog').close()};
  el('daiClose').onclick=()=>el('daiDialog').close();el('daiDialog').addEventListener('close',()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''});
@@ -97,8 +109,8 @@ try{
   const run=alwaysRun||keys.has('shift'),speed=run?2.85:1.02;
   let traveled=0;
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
-  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
+  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);updateCamera(dt);
   near=null;let best=Infinity;if(!transitioning&&!cinematic)for(const q of zone.points){if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
-  interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=cinematic==='wake'?'Regaining consciousness…':near?near.label:inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
+  interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.id==='footExit'?'Travel':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=cinematic==='wake'?'Regaining consciousness…':near?near.label:inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
  });el('loading').hidden=true;
 }catch(err){el('loading').textContent='3D Sanctuary could not load: '+err.message;console.error(err)}

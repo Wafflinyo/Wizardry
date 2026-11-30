@@ -10,7 +10,7 @@ export function buildOutdoor(){
  let seed=71;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const paving=group(root),curves=[];
  function path(pts,w){const curve=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(v[0],0,v[1])));curves.push({curve,w})}
- path([[0,11.5],[-.4,7],[.2,4],[0,1]],2.1);path([[0,1],[-3.6,1.4],[-6.2,.0],[-9,-1.15]],1.8);
+ path([[0,15.0],[0,11.5],[-.4,7],[.2,4],[0,1]],2.1);path([[0,1],[-3.6,1.4],[-6.2,.0],[-9,-1.15]],1.8);
  path([[0,1],[1.1,-2.6],[3,-5.1]],1.8);path([[0,1],[4.1,.9],[8,-.6],[12,-1.7]],1.75);
  path([[0,1],[3.1,3.4],[6,5.5],[8.5,7.2]],1.9);path([[0,1],[-1.8,.1],[-2.6,-1.6]],1.5);
  const pathSamples=curves.flatMap(({curve,w})=>curve.getSpacedPoints(Math.ceil(curve.getLength()*5)).map(q=>[q.x,q.z,w]));
@@ -18,7 +18,7 @@ export function buildOutdoor(){
  // cell, including the bevel. Junctions cannot generate duplicate faces.
  const radius=.30,spacingX=Math.sqrt(3)*radius,spacingZ=1.5*radius;
  const stoneColors=[0x96988d,0x838c87,0xa9a69a,0x767f79,0xb0aa9b,0x8f9388];
- for(let row=-30;row<=30;row++)for(let col=-34;col<=34;col++){
+ for(let row=-30;row<=36;row++)for(let col=-34;col<=34;col++){
   const cx=(col+(Math.abs(row)%2)*.5)*spacingX,cz=row*spacingZ;
   const edge=.07*Math.sin(cx*5.9+cz*3.8);
   if(Math.hypot(cx-8.5,cz-7.2)<4.65||Math.hypot(cx-12,cz+4)<2.35)continue;
@@ -49,7 +49,7 @@ export function buildOutdoor(){
  board(root,-2.6,-2.9);points.push({id:'quests',label:'Quest Board',x:-2.6,z:-1.8,r:1.7});colliders.push({x:-2.6,z:-2.9,w:1,d:.24});
  buildBattleground(root,colliders,points);
  const treePositions=[];
- for(let i=0;i<28;i++){const a=i*Math.PI*2/28,x=Math.cos(a)*17.4,z=Math.sin(a)*13.4;const size=.8+rand()*.65;if(Math.hypot(x-8.5,z-7.2)<6.25||Math.hypot(x-12,z+4)<3.85)continue;tree(root,x,z,size);treePositions.push([x,z,size]);colliders.push({x,z,w:.65,d:.65});if(i%3===0&&Math.hypot(x*.91-8.5,z*.91-7.2)>5.15)rock(root,x*.91,z*.91,.6)}
+ for(let i=0;i<28;i++){const a=i*Math.PI*2/28,x=Math.cos(a)*17.4,z=Math.sin(a)*13.4;const size=.8+rand()*.65;if((z>10&&Math.abs(x)<3.0)||Math.hypot(x-8.5,z-7.2)<6.25||Math.hypot(x-12,z+4)<3.85)continue;tree(root,x,z,size);treePositions.push([x,z,size]);colliders.push({x,z,w:.65,d:.65});if(i%3===0&&Math.hypot(x*.91-8.5,z*.91-7.2)>5.15)rock(root,x*.91,z*.91,.6)}
  for(const [x,z] of [[-14,-6],[-13,5],[-9,9],[-5,10],[14,8],[15,-7],[-6,-10],[8,-12]]){const size=.8+rand()*.4;if(Math.hypot(x-8.5,z-7.2)<6.25||Math.hypot(x-12,z+4)<3.85)continue;tree(root,x,z,size);treePositions.push([x,z,size]);colliders.push({x,z,w:.75,d:.75});rock(root,x+1.1,z+.4,.4)}
  // Continuous natural boundary, with a rock barricade and two layered
  // woodland belts. Ground continues far past the playable area, so no
@@ -69,7 +69,7 @@ export function buildOutdoor(){
  for(const sign of [-1,1]){
   for(let x=-17.8;x<=17.9;x+=1.72){
    const z=sign*(13.65+.18*Math.sin(x*.8));
-   boundaryRock(x,z,1.03+br()*.34);
+   if(sign===1&&Math.abs(x)<3.1)continue;boundaryRock(x,z,1.03+br()*.34);
    if(Math.round((x+18)/1.72)%2===0)borderTree(x+.3,z+sign*.93,1.12+br()*.48,true);
   }
   for(let z=-12.5;z<=12.8;z+=1.72){
@@ -82,7 +82,7 @@ export function buildOutdoor(){
  for(const sign of [-1,1]){
   for(let row=0;row<3;row++){
    const zz=sign*(16.9+row*4.0);
-   for(let x=-27;x<=27;x+=3.8)borderTree(x+(br()-.5)*1.8,zz+(br()-.5)*1.8,1.05+br()*.8,false);
+   for(let x=-27;x<=27;x+=3.8){const xx=x+(br()-.5)*1.8,z=zz+(br()-.5)*1.8,s=1.05+br()*.8;if(sign===1&&Math.abs(xx)<3.6)continue;borderTree(xx,z,s,false)}
    const xx=sign*(21+row*4.0);
    for(let z=-15;z<=15;z+=3.8)borderTree(xx+(br()-.5)*1.8,z+(br()-.5)*1.8,1.0+br()*.85,false);
   }
@@ -102,5 +102,6 @@ export function buildOutdoor(){
   let best=null,dist=Infinity;for(let dx=-6;dx<=6;dx++)for(let dz=-6;dz<=6;dz++){const x=px+dx*.2,z=pz+dz*.2,d=Math.hypot(dx,dz);if(d<dist&&validLamp(x,z)){best=[x,z];dist=d}}
   if(best){const [x,z]=best;lantern(root,x,z);lamps.push(best);colliders.push({x,z,w:.31,d:.31});}
  }
+ points.push({id:'footExit',label:'Road out of Lupen’s Sanctuary',x:0,z:11.3,r:1.35});
  return {root,colliders,points,bounds:{x:16.0,z:12.0},spawn:[0,9],title:'Lupen’s Sanctuary',tick:tickShrine};
 }

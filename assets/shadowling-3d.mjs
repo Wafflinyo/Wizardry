@@ -1,0 +1,73 @@
+// Articulated low-poly Shadowling, based on the original violet-clawed minion.
+// Front is +Z. All pieces are 3D meshes with local joint transforms.
+export function createShadowling(T){
+ const root=new T.Group();root.name='Shadowling';
+ const mats=[0x292337,0x382b49,0x483653,0x584061,0x1d1828].map(color=>new T.MeshStandardMaterial({color,roughness:1,flatShading:true,side:T.DoubleSide}));
+ const glow=new T.MeshStandardMaterial({color:0xc75bff,emissive:0xb522ef,emissiveIntensity:1.05,roughness:.65,side:T.DoubleSide});
+ const eye=new T.MeshStandardMaterial({color:0xefb3ff,emissive:0xd14aff,emissiveIntensity:1.3,side:T.DoubleSide});
+ function joint(p,x,y,z,name){const g=new T.Group();g.name=name;g.position.set(x,y,z);p.add(g);return g}
+ const faceted=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:T.DoubleSide});
+ function shape(p,pts,faces,name,material=mats){const positions=[],colors=[],geo=new T.BufferGeometry(),multi=Array.isArray(material);for(let i=0;i<faces.length;i++){const a=faces[i];for(let j=1;j<a.length-1;j++){const c=multi?material[(i*7+j*3)%material.length].color:null;for(const k of [a[0],a[j],a[j+1]]){positions.push(...pts[k]);if(c)colors.push(c.r,c.g,c.b)}}}geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));if(multi)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const m=new T.Mesh(geo,multi?faceted:material);m.name=name;p.add(m);return m}
+ // Faceted taper along an arbitrary curved centreline; sections stay perpendicular
+ // to the limb, so silhouettes remain solid when the creature turns.
+ function taper(p,points,radii,name,n=6){const vs=[],fs=[];for(let i=0;i<points.length;i++){const c=new T.Vector3(...points[i]),d=new T.Vector3(...points[Math.min(i+1,points.length-1)]).sub(new T.Vector3(...points[Math.max(i-1,0)])).normalize(),u=new T.Vector3(0,0,1);if(Math.abs(d.dot(u))>.93)u.set(1,0,0);u.addScaledVector(d,-u.dot(d)).normalize();const v=d.clone().cross(u);const r=Array.isArray(radii[i])?radii[i]:[radii[i],radii[i]];for(let k=0;k<n;k++){const a=k*2*Math.PI/n+Math.PI/6;vs.push(c.clone().addScaledVector(u,Math.cos(a)*r[0]).addScaledVector(v,Math.sin(a)*r[1]).toArray())}}for(let i=0;i<points.length-1;i++)for(let k=0;k<n;k++){const a=i*n+k,b=i*n+(k+1)%n;fs.push([a,b,b+n],[a,b+n,a+n])}fs.push(Array.from({length:n},(_,k)=>n-1-k));fs.push(Array.from({length:n},(_,k)=>(points.length-1)*n+k));return shape(p,vs,fs,name)}
+ function shard(p,a,b,w,d,name){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),u=new T.Vector3(0,0,1);if(Math.abs(v.clone().normalize().dot(u))>.95)u.set(0,1,0);u.cross(v).normalize().multiplyScalar(w);const n=v.clone().cross(u).normalize().multiplyScalar(d);const c=A.clone().lerp(B,.22);return shape(p,[A.toArray(),c.clone().add(u).toArray(),c.clone().add(n).toArray(),c.clone().sub(u).toArray(),c.clone().sub(n).toArray(),B.toArray()],[[0,1,2],[0,2,3],[0,3,4],[0,4,1],[1,5,2],[2,5,3],[3,5,4],[4,5,1]],name)}
+ function fissure(p,pts,width,name){const v=[],fs=[];for(let i=0;i<pts.length;i++){const [x,y,z]=pts[i],w=width*(i===0||i===pts.length-1?.2:1);v.push([x-w,y,z],[x+w,y,z]);if(i){const a=(i-1)*2;fs.push([a,a+1,a+3,a+2])}}return shape(p,v,fs,name,glow)}
+ const pelvis=joint(root,0,.96,0,'Pelvis'),torso=joint(pelvis,0,.11,0,'Spine');
+ taper(pelvis,[[0,-.13,0],[0,.03,0],[0,.16,-.02]],[[.17,.25],[.20,.29],[.16,.18]],'Angular pelvis');
+ taper(torso,[[0,0,0],[0,.19,.025],[0,.43,.06],[0,.60,.09]],[[.13,.15],[.19,.22],[.23,.36],[.17,.22]],'Hunched faceted torso',8);
+ fissure(torso,[[-.06,.51,.259],[.025,.40,.299],[.006,.29,.244],[.09,.20,.207],[.05,.10,.181]],.018,'Violet chest fracture');
+ fissure(torso,[[.025,.40,.301],[.15,.45,.248],[.23,.46,.19]],.012,'Branching fracture');
+ for(const s of [-1,1]){
+  shard(torso,[s*.22,.43,.10],[s*.52,.31,.22],.18,.10,'Pointed shoulder carapace');
+  shard(torso,[s*.18,.47,-.05],[s*.46,.62,-.30],.12,.09,'Back shoulder spike');
+  shard(pelvis,[s*.20,.09,.03],[s*.40,-.27,.15],.14,.085,'Jagged hip shell');
+  shard(pelvis,[s*.13,.06,.12],[s*.12,-.35,.22],.10,.075,'Hip blade');
+ }
+ const head=joint(torso,0,.59,.14,'Head');
+ taper(head,[[0,-.10,.03],[0,.04,.08],[0,.23,.02],[0,.35,-.06]],[[.12,.13],[.20,.235],[.24,.27],[.17,.18]],'Angular shadow head',8);
+ // A black angular mask, not a human face.
+ shape(head,[[-.22,.15,.198],[0,.22,.282],[.22,.15,.198],[.18,-.02,.224],[0,-.12,.255],[-.18,-.02,.224]],[[0,1,5],[1,2,3],[1,3,4],[1,4,5]],'Dark face',mats[4]);
+ for(const s of [-1,1]){
+  shape(head,[[s*.045,.072,.285],[s*.165,.148,.251],[s*.18,.094,.247],[s*.106,.047,.283]],[[0,1,2,3]],'Violet almond eye',eye);
+  shard(head,[s*.12,.25,.11],[s*.21,-.03,.275],.105,.075,'Jagged brow crest');
+  taper(head,[[s*.15,.20,-.07],[s*.29,.34,-.18],[s*.43,.47,-.39],[s*.49,.61,-.38],[s*.57,.57,-.51]],[[.16,.17],[.14,.13],[.09,.085],[.042,.05],[.003,.003]],'Swept crooked horn',5);
+  shard(head,[s*.15,.12,-.08],[s*.33,.015,-.26],.11,.07,'Side head spike');
+ }
+ const arms=[],legs=[];
+ for(const s of [-1,1]){
+  const shoulder=joint(torso,s*.32,.43,.02,'Shoulder '+s);
+  taper(shoulder,[[0,0,0],[s*.06,-.19,.02],[s*.11,-.40,.025]],[[.15,.16],[.12,.13],[.085,.09]],'Long upper arm');
+  const elbow=joint(shoulder,s*.11,-.40,.025,'Elbow '+s);
+  taper(elbow,[[0,0,0],[s*.065,-.18,.035],[s*.065,-.38,.10]],[[.095,.11],[.15,.13],[.08,.07]],'Faceted forearm');
+  fissure(elbow,[[s*.02,-.07,.09],[s*.115,-.19,.155],[s*.055,-.27,.146],[s*.09,-.34,.14]],.014,'Forearm corruption');
+  shard(elbow,[s*.04,-.08,0],[s*.23,.025,-.12],.095,.065,'Elbow spur');
+  const wrist=joint(elbow,s*.065,-.38,.10,'Claw '+s);
+  taper(wrist,[[0,0,0],[0,-.11,.04],[0,-.16,.06]],[[.085,.095],[.095,.155],[.065,.13]],'Broad angular palm');
+  const fingers=[];
+  for(let i=0;i<3;i++){const x=(i-1)*.105,knuckle=joint(wrist,x,-.115,.045,'Finger '+i);taper(knuckle,[[0,0,0],[x*.2,-.13,.04],[x*.12,-.23,.11],[-x*.25,-.27,.19]],[.047,.036,.025,.003],'Hooked claw',5);fingers.push(knuckle)}
+  taper(wrist,[[-s*.105,-.055,.02],[-s*.18,-.12,.07],[-s*.18,-.20,.13],[-s*.11,-.22,.17]],[.048,.042,.026,.003],'Opposing claw',5);
+  arms.push({shoulder,elbow,wrist,fingers,s});
+  const hip=joint(pelvis,s*.19,-.03,0,'Hip '+s);
+  taper(hip,[[0,0,0],[s*.05,-.18,.10],[s*.09,-.39,.13]],[[.16,.19],[.15,.17],[.10,.105]],'Bent thigh');
+  fissure(hip,[[s*.015,-.09,.15],[s*.075,-.22,.245],[s*.02,-.30,.225],[s*.09,-.37,.22]],.014,'Thigh fracture');
+  const knee=joint(hip,s*.09,-.39,.13,'Knee '+s);
+  taper(knee,[[0,0,0],[s*.025,-.19,-.095],[s*.05,-.38,-.10]],[[.10,.11],[.085,.09],[.065,.08]],'Digitigrade shin');
+  shard(knee,[0,-.05,-.04],[s*.15,-.11,-.22],.065,.05,'Rear knee spike');
+  const foot=joint(knee,s*.05,-.38,-.10,'Foot '+s);
+  taper(foot,[[0,0,-.04],[0,-.075,.06],[0,-.12,.17]],[[.075,.095],[.085,.135],[.052,.15]],'Angular foot');
+  for(let i=0;i<3;i++){const x=(i-1)*.091;taper(foot,[[x,-.09,.10],[x*1.3,-.12,.23],[x*1.55,-.14,.34]],[.05,.038,.003],'Pointed toe',5)}
+  legs.push({hip,knee,foot,s});
+ }
+ function pose(kind,time){
+  const w=time*3.2,cast=kind==='Cast'||kind==='BattleCast',walk=kind==='Walk'||kind==='Run',defeat=kind==='Defeat',p=Math.min(1,Math.max(0,time/(defeat?1.65:1.45))),wind=cast?Math.sin(Math.PI*p):0,strike=cast?Math.sin(Math.PI*Math.max(0,(p-.34)/.66)):0,fall=defeat?p*p*(3-2*p):0,step=walk?time*(kind==='Run'?10:6):0;
+  root.position.y=0;root.rotation.set(0,0,0);pelvis.position.y=.96+(walk?.035*Math.cos(step*2):.018*Math.sin(w))-.67*fall;pelvis.rotation.set(.08*fall,walk?.065*Math.sin(step):0,-.12*fall);
+  torso.rotation.set(.16+.025*Math.sin(w)-.28*wind+.30*strike+.55*fall,.07*Math.sin(w*.5)*(1-fall),.12*fall);
+  head.rotation.set(-.13-.07*wind+.19*strike+.27*fall,.08*Math.sin(w*.6)*(1-fall),-.04*fall);
+  for(const a of arms){const s=a.s,sw=walk?Math.sin(step+s*Math.PI*.5):0;a.shoulder.rotation.set(-.10+.38*sw-1.10*wind-.38*strike+.40*fall,0,s*(.23+.22*wind+.10*fall));a.elbow.rotation.set(-.24-.15*Math.sin(w+s)-.70*wind+.28*strike,0,s*.10);a.wrist.rotation.set(.10+.20*wind-.28*strike,0,s*.09);a.fingers.forEach((f,i)=>{f.rotation.x=.14+.12*Math.sin(w+i)-.4*wind+.24*strike})}
+  for(const l of legs){const sw=walk?Math.sin(step+l.s*Math.PI*.5):0;l.hip.rotation.set(-.12+.36*sw-.64*fall,0,l.s*.08);l.knee.rotation.set(.18+.30*Math.max(0,-sw)+.90*fall,0,0);l.foot.rotation.set(-.09-.18*Math.max(0,-sw),0,0)}
+  if(defeat){root.rotation.z=fall*.65;root.position.y=-.02*fall}
+ }
+ pose('Idle',0);
+ return {root,pose,clips:['Idle','Walk','Run','Cast','Defeat'],durations:{Cast:1.45,Defeat:1.65}};
+}

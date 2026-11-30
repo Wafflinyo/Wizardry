@@ -2,16 +2,16 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.158';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.158';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.158';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.159';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.159';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.158';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.158';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.158';
-import {createFieldRing,ringFade} from './sanctuary-3d-field.mjs?v=0.355.158';
-import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.158';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.159';
+import {createFieldRing,ringFade} from './sanctuary-3d-field.mjs?v=0.355.159';
+import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.159';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -133,7 +133,7 @@ try{
  }
  function beginEncounter(rogue,remote=null){
   if(encounter||!story||!worldVitals||worldVitals.hp<=0||(!remote&&partyBattle?.status==='active'))return;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';
-  const center=remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp((player.position.x+rogue.actor.position.x)/2,-1,1),0,T.MathUtils.clamp((player.position.z+rogue.actor.position.z)/2,-11,13));
+  const center=remote?new T.Vector3(remote.center.x,0,remote.center.z):new T.Vector3(T.MathUtils.clamp((player.position.x+rogue.actor.position.x)/2,rogue.corrupt?-29:-1,rogue.corrupt?-13:1),0,T.MathUtils.clamp((player.position.z+rogue.actor.position.z)/2,-11,13));
   // Pull the orthographic camera back along the same sightline. Its projected slots stay identical,
   // but near-plane clipping can no longer slice trees and the ground at the bottom of a tall screen.
   const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);
@@ -154,7 +154,7 @@ try{
   const fit=Math.max(.001,Math.min(w/1000,h/(w<700?1080:890)))*1.12,ox=(w-1000*fit)/2,oy=Math.max(0,Math.min(20,(h-730*fit)*.04));
   const blend=t>=1?1:Math.min(1,dt*5);
   camera.position.lerp(e.bc.position,blend);camera.lookAt(e.center);camera.far=200;
-  const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);scene.fog.near=31+Math.max(0,fogOffset);scene.fog.far=66+Math.max(0,fogOffset);
+  const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);const darkness=corruption(e.center.x);scene.fog.near=31-darkness*9+Math.max(0,fogOffset);scene.fog.far=66-darkness*20+Math.max(0,fogOffset);
   camera.left=T.MathUtils.lerp(camera.left,-9.5-ox/fit*.019,blend);
   camera.right=T.MathUtils.lerp(camera.right,-9.5+(w-ox)/fit*.019,blend);
   camera.top=T.MathUtils.lerp(camera.top,6.935+oy/fit*.019,blend);
@@ -210,7 +210,7 @@ try{
   if(!won){player.position.set(0,0,-19);player.rotation.y=0}
   else if(Number.isInteger(slotIndex)&&e.alliedGoals?.[slotIndex]&&walkable(e.alliedGoals[slotIndex].x,e.alliedGoals[slotIndex].z)){player.position.copy(e.alliedGoals[slotIndex]);}
   else if(!walkable(player.position.x,player.position.z)){player.position.copy(e.from[0]);player.position.y=groundY(player.position.x,player.position.z)}
-  if(Array.isArray(rogueKeys))for(const k of rogueKeys)if(/^rogue[0-2]$/.test(k))e.joined.add(k);
+  if(Array.isArray(rogueKeys))for(const k of rogueKeys)if(/^(rogue|corrupt)[0-2]$/.test(k))e.joined.add(k);
   e.returning=true;e.won=!!won;e.returnTime=0;e.returnYaw=player.rotation.y;e.startCam=camera.position.clone();e.startQuat=camera.quaternion.clone();e.startFrustum=[camera.left,camera.right,camera.top,camera.bottom];
   e.victoryClip=T.AnimationClip.findByName(asset.animations,'Victory')||T.AnimationClip.findByName(asset.animations,'Dance')||asset.animations.find(c=>/victory|dance|celebrat/i.test(c.name));
   e.celebrate=won?(e.victoryClip?e.victoryClip.duration:1.9):0;

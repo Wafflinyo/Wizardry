@@ -1,16 +1,17 @@
 import * as T from 'three';
 import {mesh,box,group,tree,lantern,rock,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.158';
+import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
 import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,addConnectingRoad,addEntranceScenery} from './sanctuary-3d-road.mjs?v=0.355.155';
 import {branchDistance,trailClearance,forestGrass,corruption,deadTree,addRouteHub,routeWalkable} from './sanctuary-3d-routes.mjs?v=0.355.155';
-import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.158';
+import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.159';
 export const FIELD_SLOTS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
 export const FOREST_LOOT=[['huliburRoot','Hulibur Root',-3,-10],['redRooSap','Red Roo Sap',3,-5],['picoRoot','Pico Root',-4,2],['blueRooSap','Blue Roo Sap',4,8],['huliburRoot','Hulibur Root',-3,13],['redRooSap','Red Roo Sap',3,17]];
 export function buildForest(asset,storageKey){
  const root=new T.Group(),staticRoot=group(root),vegetation=group(root),actors=group(root),lamps=[],rocks=[],colliders=[],points=[],loot=[],rogues=[];
  const grassUniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,grassUniforms,loot),individual=[];
- const propParent=(x,z)=>{if(Math.abs(x)>18||z<-24||z>43)return vegetation;const g=fieldProp(root,x,z);individual.push(g);return g};
+ const propParent=(x,z)=>{if(x<-43||x>18||z<-24||z>43)return vegetation;const g=fieldProp(root,x,z);individual.push(g);return g};
  let seed=1951;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const land=new T.PlaneGeometry(142,160,142,160);land.rotateX(-Math.PI/2);land.translate(-13,0,14);
  const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),c=forestGrass(x,z);colors.push(c.r,c.g,c.b)}
@@ -78,26 +79,26 @@ export function buildForest(asset,storageKey){
  }
  // Clone the uncustomized rig before applying any player-specific look.
  const bases=new Set();asset.scene.traverse(n=>{if(n.isMesh)bases.add(n.geometry)});
- function spawnRogue(i){
+ function spawnRogue(i,corrupt=false){
   const rig=asset.scene.clone(true),materials=new Map();rig.traverse(n=>{if(n.isMesh){const copy=m=>{if(!materials.has(m))materials.set(m,m.clone());return materials.get(m)};n.material=Array.isArray(n.material)?n.material.map(copy):copy(n.material)}});
-  const look=randomWizardLook();look.robe=['#69534d','#4d4548','#635c42','#505b56','#5e4559'][Math.floor(Math.random()*5)];look.trim=['#9a815d','#4c4440','#aaa08a'][Math.floor(Math.random()*3)];
-  const fields={};for(const [k,v] of Object.entries(look))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();
-  const actor=group(actors);actor.add(rig);const anchor=[[-4,-4],[4,5],[-4,15]][i];actor.position.set(anchor[0],0,anchor[1]);actor.rotation.y=i*2.1;
-  const cone=new T.Mesh(new T.CircleGeometry(4.1,28,Math.PI/2-.55,1.10),new T.MeshBasicMaterial({color:0xe7a74b,opacity:.15,transparent:true,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3}));cone.rotation.x=Math.PI/2;cone.position.y=.17;cone.renderOrder=3;actor.add(cone);
+  const look=corrupt?{...CORRUPT_VARIANTS[i].look}:randomWizardLook();if(!corrupt){look.robe=['#69534d','#4d4548','#635c42','#505b56','#5e4559'][Math.floor(Math.random()*5)];look.trim=['#9a815d','#4c4440','#aaa08a'][Math.floor(Math.random()*3)];}
+  const fields={};for(const [k,v] of Object.entries(look))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();if(corrupt)corruptWizardModel(T,rig,cfg.staffNode,look.corruptStyle);
+  const actor=group(actors);actor.add(rig);const desired=(corrupt?[[-15,6.6],[-22,6.2],[-28.6,4.4]]:[[-4,-4],[4,5],[-4,15]])[i],anchor=desired.slice();if(corrupt){for(let k=0;k<60;k++){const x=desired[0]+(k===0?0:Math.sin(k*2.4)*1.5),z=desired[1]+(k===0?0:Math.cos(k*2.4)*2.4);if(routeWalkable(x,z)&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.5&&Math.abs(z-c.z)<c.d+.5)){anchor[0]=x;anchor[1]=z;break}}}actor.position.set(anchor[0],0,anchor[1]);actor.rotation.y=i*2.1;
+  const cone=new T.Mesh(new T.CircleGeometry(4.1,28,Math.PI/2-.55,1.10),new T.MeshBasicMaterial({color:corrupt?0xbc69df:0xe7a74b,opacity:.15,transparent:true,side:T.DoubleSide,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-3}));cone.rotation.x=Math.PI/2;cone.position.y=.17;cone.renderOrder=3;actor.add(cone);
   const mixer=new T.AnimationMixer(rig);let current=null,clip='';const play=name=>{if(clip===name)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().play();if(current)current.crossFadeTo(next,.18,false);current=next;clip=name};
-  return {id:'rogue'+i,actor,rig,cone,look,anchor,mixer,play,goal:null,wait:0,ready:readCooldown('rogue'+i)};
+  const id=(corrupt?'corrupt':'rogue')+i;return {id,corrupt,actor,rig,cone,look,anchor,mixer,play,goal:null,wait:0,ready:readCooldown(id)};
  }
- for(let i=0;i<3;i++)rogues.push(spawnRogue(i));
- const clear=(x,z)=>Math.abs(x)<10.3&&Math.abs(z)<21&&routeWalkable(x,z)&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.35&&Math.abs(z-c.z)<c.d+.35);
+ for(let i=0;i<3;i++)rogues.push(spawnRogue(i));for(let i=0;i<3;i++)rogues.push(spawnRogue(i,true));
+ const clear=(x,z,r)=> (r?.corrupt?x<-12&&x>-30.5&&branchDistance(x,z)<5.8:Math.abs(x)<10.3)&&Math.abs(z)<21&&routeWalkable(x,z)&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.35&&Math.abs(z-c.z)<c.d+.35);
  const visible=(a,b)=>!colliders.some(c=>{for(let i=1;i<10;i++){const t=i/10;if(Math.abs(a.x+(b.x-a.x)*t-c.x)<c.w&&Math.abs(a.z+(b.z-a.z)*t-c.z)<c.d)return true}return false});
  function fieldPatrol(dt,center,joined,admit){
   for(const r of rogues){
    if(joined.has(r.id)){r.actor.visible=false;continue}
    r.actor.visible=Date.now()>=r.ready;r.cone.visible=false;if(!r.actor.visible)continue;
    const p=r.actor.position;r.wait-=dt;
-   if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*8,z=r.anchor[1]+(Math.random()-.5)*8;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=3+Math.random()*4}
+   if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*8,z=r.anchor[1]+(Math.random()-.5)*8;r.goal=clear(x,z,r)?[x,z]:r.anchor;r.wait=3+Math.random()*4}
    const dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let walking=false;
-   if(d>.15){const yaw=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(yaw-r.actor.rotation.y),Math.cos(yaw-r.actor.rotation.y));r.actor.rotation.y+=delta*Math.min(1,dt*5);const x=p.x+dx/d*dt*.85,z=p.z+dz/d*dt*.85;if(clear(x,z)){p.x=x;p.z=z;walking=true}else r.goal=null}
+   if(d>.15){const yaw=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(yaw-r.actor.rotation.y),Math.cos(yaw-r.actor.rotation.y));r.actor.rotation.y+=delta*Math.min(1,dt*5);const x=p.x+dx/d*dt*.85,z=p.z+dz/d*dt*.85;if(clear(x,z,r)){p.x=x;p.z=z;walking=true}else r.goal=null}
    r.play(walking?'Walk':'Idle');r.mixer.update(dt);
    if(insideField(p.x,p.z,center)){if(admit(r))r.actor.visible=false;else r.actor.visible=false;}
   }
@@ -106,9 +107,9 @@ export function buildForest(asset,storageKey){
   points.length=0;points.push(...routePoints);points.push({id:'forestReturn',label:'Return to Lupen’s Sanctuary',x:0,z:-21,r:1.4,door:true});
   for(const l of loot){if(!Number.isFinite(l.x)&&Date.now()>=l.ready&&!l.pending)chooseLoot(l);l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);if(l.g.visible){l.model.position.y=.27+.045*Math.sin(time*2.4);l.model.rotation.y=time*.38;l.ring.scale.setScalar(1+.08*Math.sin(time*3));l.halo.material.opacity=.55+.12*Math.sin(time*2.7);l.sparkles.forEach((s,i)=>{const a=time*.85+i*Math.PI/2;s.position.set(Math.cos(a)*.32,.25+.14*Math.sin(time*2+i),Math.sin(a)*.32)});points.push({id:l.id,label:l.label,x:l.x,z:l.z,r:1.35,loot:l})}}
   for(const r of rogues){r.actor.visible=Date.now()>=r.ready;if(!r.actor.visible)continue;
-   const p=r.actor.position;r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*8,z=r.anchor[1]+(Math.random()-.5)*8;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=3+Math.random()*4}
+   const p=r.actor.position;r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*8,z=r.anchor[1]+(Math.random()-.5)*8;r.goal=clear(x,z,r)?[x,z]:r.anchor;r.wait=3+Math.random()*4}
    const dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let walking=false;
-   if(d>.15){const yaw=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(yaw-r.actor.rotation.y),Math.cos(yaw-r.actor.rotation.y));r.actor.rotation.y+=delta*Math.min(1,dt*5);const x=p.x+dx/d*dt*.85,z=p.z+dz/d*dt*.85;if(clear(x,z)){p.x=x;p.z=z;walking=true}else r.goal=null}
+   if(d>.15){const yaw=Math.atan2(dx,dz),delta=Math.atan2(Math.sin(yaw-r.actor.rotation.y),Math.cos(yaw-r.actor.rotation.y));r.actor.rotation.y+=delta*Math.min(1,dt*5);const x=p.x+dx/d*dt*.85,z=p.z+dz/d*dt*.85;if(clear(x,z,r)){p.x=x;p.z=z;walking=true}else r.goal=null}
    r.play(walking?'Walk':'Idle');r.mixer.update(dt);
    const px=player.x-p.x,pz=player.z-p.z,dist=Math.hypot(px,pz),dot=(px*Math.sin(r.actor.rotation.y)+pz*Math.cos(r.actor.rotation.y))/Math.max(dist,.001);
    if(allow&&dist<4.1&&(dist<.65||dot>Math.cos(.55))&&visible(p,player)){detect(r);return}

@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.152';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.152';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.153';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.153';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.152';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.153';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.152';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.152';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.153';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.153';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -95,7 +95,7 @@ try{
  let partyPeers={},partyBattle=null,partySelf='',partyCode='',remoteActors=new Map(),lastWalking=false,lastRunning=false;
  const circle=new T.Mesh(new T.RingGeometry(5.85,6,80),new T.MeshBasicMaterial({color:0xe3c78a,side:T.DoubleSide,transparent:true,opacity:.70,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));circle.rotation.x=-Math.PI/2;circle.position.y=.18;circle.visible=false;scene.add(circle);
  window.WizardryWorldPosition=()=>({zone:inside||'sanctuary',x:player.position.x,z:player.position.z,yaw:player.rotation.y,walking:lastWalking,running:lastRunning,cutscene:!!(cinematic||uiStory?.open),hp:worldVitals?.hp,mana:worldVitals?.mana});
- window.WizardryPartyUpdate=data=>{window.WizardryPartyHud.draw(el('worldPartyHud'),data,window.WizardryPartyPortrait,p=>parent.WizardryStoryStats?.(p));partyPeers=data?.members||{};partyBattle=data?.encounter||null;partySelf=data?.peer||'';partyCode=data?.room||'';const connected=!!partyCode;el('storyPartyStatus').textContent=connected?'Party '+Object.keys(partyPeers).length+'/4 · '+partyCode:'Play solo or invite up to three friends.';el('partyCreate').hidden=connected;el('partyJoin').hidden=connected;el('partyCode').parentElement.hidden=connected;el('partyCopy').hidden=!connected;el('partyLeave').hidden=!connected;el('partyPrivacy').disabled=connected&&data.leader!==partySelf;if(connected)el('partyPrivacy').value=data.open?'open':'private';el('partyFind').hidden=connected;if(connected)el('partyFriends').replaceChildren();};
+ window.WizardryPartyUpdate=data=>{window.WizardryPartyHud.draw(el('worldPartyHud'),data,window.WizardryPartyPortrait,p=>parent.WizardryStoryStats?.(p));partyPeers=data?.members||{};partyBattle=data?.encounter||null;partySelf=data?.peer||'';partyCode=data?.inviteCode||data?.room||'';const connected=!!partyCode;el('storyPartyStatus').textContent=connected?'Party '+Object.keys(partyPeers).length+'/4 · '+partyCode:'Play solo or invite up to three friends.';el('partyCreate').hidden=connected;el('partyJoin').hidden=connected;el('partyCode').parentElement.hidden=connected;el('partyCopy').hidden=!connected;el('partyLeave').hidden=!connected;el('partyPrivacy').disabled=connected&&data.leader!==partySelf;if(connected)el('partyPrivacy').value=data.open?'open':'private';el('partyFind').hidden=connected;if(connected)el('partyFriends').replaceChildren();};
  if(story){el('storyPartyPanel').hidden=false;for(const [id,command] of [['partyCreate','create'],['partyJoin','join'],['partyLeave','leave']])el(id).onclick=async()=>{try{el('storyPartyStatus').textContent='Connecting…';await parent.WizardryStoryPartyCommand(command,el('partyCode').value.trim(),el('partyPrivacy').value==='open');}catch(e){el('storyPartyStatus').textContent=e.message}};el('partyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(partyCode);el('storyPartyStatus').textContent='Party code copied.'}catch{el('storyPartyStatus').textContent=partyCode}};}
  const portraitImages=new Map(),portraitScene=new T.Scene();portraitScene.background=new T.Color(0x293c48);portraitScene.add(new T.HemisphereLight(0xe2efff,0x817264,2.4));const portraitLight=new T.DirectionalLight(0xffe6c5,2.5);portraitLight.position.set(-3,4,5);portraitScene.add(portraitLight);
  window.WizardryPartyPortrait=(id,look)=>{

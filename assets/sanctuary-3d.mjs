@@ -3,20 +3,20 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.159';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.170';
 import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.159';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.169';
-import {buildLokinRoad,LOKIN_RETURN} from './sanctuary-3d-lokin-road.mjs?v=0.355.169';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.170';
+import {buildLokinRoad,LOKIN_RETURN} from './sanctuary-3d-lokin-road.mjs?v=0.355.170';
 const isWild=id=>id==='forest'||id==='lokinRoad';
 import {createFieldRing,ringFade} from './sanctuary-3d-field.mjs?v=0.355.159';
-import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.169';
+import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.170';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
- const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
+ const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement);
  const scene=new T.Scene();scene.background=new T.Color(0x172b38);scene.fog=new T.Fog(0x172b38,31,66);
  scene.add(new T.HemisphereLight(0xa6c9f0,0x526b55,2));const key=new T.DirectionalLight(0xbad5ff,2.1);key.position.set(-10,16,7);scene.add(key);const fill=new T.DirectionalLight(0xffc591,.65);fill.position.set(8,4,-4);scene.add(fill);
  const camera=new T.OrthographicCamera(-10,10,10,-10,.1,100),focus=new T.Vector3();
@@ -49,7 +49,7 @@ try{
  function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(action)action.crossFadeTo(next,.15,false);action=next;clipName=name;}
  const shadow=new T.Mesh(new T.CircleGeometry(.36,16),new T.MeshBasicMaterial({color:0x10221b,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;player.add(shadow);
  function groundY(x,z){if(inside)return 0;const r=Math.hypot(x-8.5,z-7.2),s=Math.hypot(x-12,z+4);return r<3.95?.24:r<4.45?.14:s<1.90?.40:s<2.12?.34:s<2.33?.18:0}
- function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*9;scene.fog.far=66-dark*20;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-25,28);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=22;scene.fog.far=46;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x,focus.y+(inside&&!isWild(inside)?17:14),focus.z+(inside&&!isWild(inside)?18:20));camera.lookAt(focus)}
+ function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-25,28);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x,focus.y+(inside&&!isWild(inside)?17:14),focus.z+(inside&&!isWild(inside)?18:20));camera.lookAt(focus)}
  function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=Math.PI;updateCamera(1)}
  let cinematic=intro?'wake':null,cinTime=0,departIndex=0,picked=false;
  const canResume=savedLocation&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.z)&&walkable(savedLocation.x,savedLocation.z);
@@ -158,7 +158,7 @@ try{
   const fit=Math.max(.001,Math.min(w/1000,h/(w<700?1080:890)))*1.12,ox=(w-1000*fit)/2,oy=Math.max(0,Math.min(20,(h-730*fit)*.04));
   const blend=t>=1?1:Math.min(1,dt*5);
   camera.position.lerp(e.bc.position,blend);camera.lookAt(e.center);camera.far=200;
-  const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);const darkness=inside==='lokinRoad'?1:corruption(e.center.x);scene.fog.near=31-darkness*9+Math.max(0,fogOffset);scene.fog.far=66-darkness*20+Math.max(0,fogOffset);
+  const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);const darkness=inside==='lokinRoad'?1:corruption(e.center.x);scene.fog.near=31-darkness*2+Math.max(0,fogOffset);scene.fog.far=66-darkness*8+Math.max(0,fogOffset);
   camera.left=T.MathUtils.lerp(camera.left,-9.5-ox/fit*.019,blend);
   camera.right=T.MathUtils.lerp(camera.right,-9.5+(w-ox)/fit*.019,blend);
   camera.top=T.MathUtils.lerp(camera.top,6.935+oy/fit*.019,blend);
@@ -207,7 +207,7 @@ try{
   const e=encounter;if(!e||!e.sent||e.returning)return false;
   delete window.WizardryFieldBackdrop;syncWorldVitals(vitals);regenAt=performance.now()+1000;manaAt=performance.now()+20000;
   const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(w,h,false);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);
   player.visible=true;zone.actors.visible=true;e.slots.visible=true;
   for(const r of zone.rogues){r.actor.visible=false;r.cone.visible=false}
   // Same camera and player location at the handoff. A loss returns to the safe entrance.
@@ -241,7 +241,7 @@ try{
   camera.position.lerpVectors(e.startCam,destPos,ease);camera.quaternion.copy(e.startQuat).slerp(targetCam.quaternion,ease);
   const v=Math.min(17*h/w,Math.max(6.7,5.25*h/w)),fr=[-v*w/h,v*w/h,v,-v];
   [camera.left,camera.right,camera.top,camera.bottom]=fr.map((n,i)=>T.MathUtils.lerp(e.startFrustum[i],n,ease));camera.updateProjectionMatrix();
-  scene.fog.near=T.MathUtils.lerp(e.startFog[0],inside==='lokinRoad'?22:31,ease);scene.fog.far=T.MathUtils.lerp(e.startFog[1],inside==='lokinRoad'?46:66,ease);
+  scene.fog.near=T.MathUtils.lerp(e.startFog[0],inside==='lokinRoad'?29:31,ease);scene.fog.far=T.MathUtils.lerp(e.startFog[1],inside==='lokinRoad'?58:66,ease);
   e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=.9*(1-ease)});ringFade(e.boundary,1-ease);zone.fadeBattle?.(1-ease);
   if(t<1)return;
   scene.remove(e.boundary);e.boundary.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});

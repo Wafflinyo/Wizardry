@@ -1,6 +1,7 @@
 import * as T from 'three';
 import {mesh,group,rock,tree,lantern,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.169';
+import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.170';
+import {earthMaterial,FOREST_OFFSET} from './sanctuary-3d-road.mjs?v=0.355.170';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.159';
@@ -37,7 +38,7 @@ function addRoad(root){
   const a=vertex(ix,iz),b=vertex(ix,iz+1),c=vertex(ix+1,iz+1),d=vertex(ix+1,iz);indices.push(a,b,c,a,c,d);
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.setIndex(indices);geo.computeVertexNormals();
- root.add(new T.Mesh(geo,new T.MeshStandardMaterial({vertexColors:true,roughness:1,side:T.DoubleSide,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})));
+ root.add(new T.Mesh(geo,earthMaterial(geo,(x,z)=>[worldX(z),worldZ(x)+FOREST_OFFSET],true)));
  // The original route has real low-poly dirt pebbles. Add the same details
  // on the continuous road surface without creating collectible nodes.
  const pebbles=group(root);
@@ -59,7 +60,7 @@ export function buildLokinRoad(asset,storageKey='wizardry.lokinroad.test'){
  let seed=84123;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const ground=new T.PlaneGeometry(126,128,126,128);ground.rotateX(-Math.PI/2);ground.translate(0,0,5);const pos=ground.getAttribute('position'),colors=[];
  for(let i=0;i<pos.count;i++){const c=grassColor(pos.getX(i),pos.getZ(i));colors.push(c.r,c.g,c.b)}
- ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(ground,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));addRoad(root);
+ ground.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(ground,earthMaterial(ground,(x,z)=>[worldX(z),worldZ(x)+FOREST_OFFSET])));addRoad(root);
  // Sparse dead grass and scattered rocks, leaving the road shoulders clear.
  const blades=[],bladeColors=[];
  // Separate decoration RNG so the approved tree and patrol placements stay put.

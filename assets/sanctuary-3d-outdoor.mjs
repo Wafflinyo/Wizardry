@@ -1,13 +1,13 @@
 import * as T from 'three';
 import {mesh,box,cyl,group,rock,tree,lantern,house,board,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {buildShrine,buildBattleground} from './sanctuary-3d-landmarks.mjs?v=0.355.135';
-import {addConnectingRoad,addEntranceScenery,roadCenter,roadWidth} from './sanctuary-3d-road.mjs?v=0.355.145';
+import {addConnectingRoad,addEntranceScenery,roadCenter,roadWidth,earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.170';
 export function buildOutdoor(){
  const root=new T.Group(),colliders=[],points=[];
  // Faceted ground with smoothly varying color rather than floating flat patches.
  const land=new T.PlaneGeometry(104,88,104,88);land.rotateX(-Math.PI/2);
  const lp=land.getAttribute('position'),colors=[];for(let i=0;i<lp.count;i++){const x=lp.getX(i),z=lp.getZ(i),v=.5+.25*Math.sin(x*.57+z*.23)+.20*Math.cos(z*.63-x*.18);const c=new T.Color(0x354e42).lerp(new T.Color(0x59795b),Math.max(0,Math.min(1,v)));colors.push(c.r,c.g,c.b)}
- land.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));
+ land.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(land,earthMaterial(land)));
  let seed=71;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const paving=group(root),curves=[];
  function path(pts,w){const curve=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(v[0],0,v[1])));curves.push({curve,w})}

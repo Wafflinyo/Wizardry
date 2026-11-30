@@ -8,15 +8,43 @@ const hash=(x,z,n=0)=>{const v=Math.sin(x*127.1+z*311.7+n*74.7)*43758.5453;retur
 export function roadCenter(z){return smooth(12,21,z)*Math.sin((z-13)*.16)*.55 + smooth(55,85,z)*10*Math.sin((z-55)*.045)}
 export function roadWidth(z){return 1.05+smooth(15,24,z)*( .99+.17*Math.sin((z-33)*.67)+.10*Math.sin((z-33)*2.8))}
 export function grassColor(x,z){const v=.5+.25*Math.sin(x*.57+z*.23)+.20*Math.cos(z*.63-x*.18);return new T.Color(0x354e42).lerp(new T.Color(0x59795b),clamp(v,0,1))}
+// A single seamless world-space dirt grain for sanctuary and corrupted roads.
+// Baked once, mipmapped and anisotropic: no screen-space blur or moving noise.
+let earthTexture;
+export function earthGrain(){
+ if(earthTexture)return earthTexture;
+ const n=512,data=new Uint8Array(n*n*4);
+ const cell=(x,z,scale,salt)=>{const ix=((x%scale)+scale)%scale,iz=((z%scale)+scale)%scale;return hash(ix,iz,salt)};
+ const noise=(x,z,scale,salt)=>{const a=x*scale/n,b=z*scale/n,ix=Math.floor(a),iz=Math.floor(b),u=a-ix,v=b-iz;return (cell(ix,iz,scale,salt)*(1-u)+cell(ix+1,iz,scale,salt)*u)*(1-v)+(cell(ix,iz+1,scale,salt)*(1-u)+cell(ix+1,iz+1,scale,salt)*u)*v};
+ for(let y=0;y<n;y++)for(let x=0;x<n;x++){
+  const coarse=noise(x,y,19,11),fine=noise(x,y,73,21),grain=noise(x,y,163,31);
+  // Small irregular angular grains and larger packed-earth patches; contrast
+  // survives the mobile camera without a busy high-frequency shimmer.
+  const fleck=grain>.78?-30:grain<.19?13:0;
+  const v=Math.round(clamp(232+(coarse-.5)*32+(fine-.5)*35+(grain-.5)*18+fleck,162,255));
+  const k=(y*n+x)*4;data[k]=data[k+1]=data[k+2]=v;data[k+3]=255;
+ }
+ const tex=new T.DataTexture(data,n,n,T.RGBAFormat);tex.name='Seamless packed earth detail';tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.magFilter=T.LinearFilter;tex.minFilter=T.LinearMipmapLinearFilter;tex.generateMipmaps=true;tex.anisotropy=8;tex.colorSpace=T.NoColorSpace;tex.needsUpdate=true;return earthTexture=tex;
+}
+export function earthMaterial(geometry,mapPoint=(x,z)=>[x,z],road=false){
+ const p=geometry.getAttribute('position'),uv=new Float32Array(p.count*2);
+ for(let i=0;i<p.count;i++){const [x,z]=mapPoint(p.getX(i),p.getZ(i));uv[i*2]=x/4.8;uv[i*2+1]=z/4.8}
+ geometry.setAttribute('uv',new T.BufferAttribute(uv,2));
+ return new T.MeshStandardMaterial({vertexColors:true,map:earthGrain(),roughness:1,flatShading:true,side:road?T.DoubleSide:T.FrontSide,polygonOffset:road,polygonOffsetFactor:road?-1:0,polygonOffsetUnits:road?-2:0});
+}
+// Same earth palette at every junction; corruption changes color, not material.
+export function packedDirtColor(x,z,d,decay,ground,coverage=1){
+ const edge=smooth(-.42,.03,d),alpha=coverage*(1-smooth(-.10,.30,d));
+ const c=new T.Color(0x87694c).lerp(new T.Color(0x51453e),decay).lerp(new T.Color(0xa58c65).lerp(new T.Color(0x61564b),decay),edge*.44);
+ const mottling=.98+.06*Math.sin(x*5.2+z*2.3)+.045*Math.cos(z*3.1-x*1.6)+.055*Math.sin(x*1.8-z*2.7)*Math.cos(x*2.9+z*.83);
+ return c.multiplyScalar(mottling).lerp(ground,1-alpha);
+}
 export function addConnectingRoad(root,offset,minZ,maxZ,stoneMin=9,drawDirt=true){
- const verts=[],cols=[],lanes=12;
- function vertex(i,j){const z=i/3,u=j/lanes*2-1,x=roadCenter(z)+u*roadWidth(z)+.035*Math.sin(i*.8+j*2.6)*Math.abs(u);verts.push(x,.058,z-offset);
-  const edge=Math.pow(Math.abs(u),2.5),rut=Math.exp(-Math.pow((Math.abs(u)-.42)*8,2));const c=new T.Color(0x806347).lerp(new T.Color(0xa58c65),edge*.72).lerp(new T.Color(0x5e4b39),rut*.24);
-  c.multiplyScalar(.96+.045*Math.sin(i*.83+j*2.3)+.035*Math.cos(i*.36-j)+.075*Math.sin(i*.13+j*1.8)*Math.cos(i*.36+j*.71));
-  // Feather shoulders into the same grass palette and fade earth in under paving.
-  const alpha=smooth(12,17,z)*(1-.78*smooth(.85,1,Math.abs(u)));c.lerp(grassColor(x,z),1-alpha);cols.push(c.r,c.g,c.b)}
- for(let i=Math.ceil(Math.max(12,minZ)*3);i<Math.floor(maxZ*3);i++)for(let j=0;j<lanes;j++){vertex(i,j);vertex(i,j+1);vertex(i+1,j+1);vertex(i,j);vertex(i+1,j+1);vertex(i+1,j)}
- const road=new T.BufferGeometry();road.setAttribute('position',new T.Float32BufferAttribute(verts,3));road.setAttribute('color',new T.Float32BufferAttribute(cols,3));road.computeVertexNormals();if(drawDirt)root.add(new T.Mesh(road,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})));else road.dispose();
+ const verts=[],cols=[],lanes=24;
+ function vertex(i,j){const z=i/5,u=j/lanes*2-1,w=roadWidth(z),x=roadCenter(z)+u*(w+.36)+.025*Math.sin(i*.8+j*2.6)*Math.abs(u);verts.push(x,.059,z-offset);
+  const d=Math.abs(x-roadCenter(z))-w,c=packedDirtColor(x,z,d,0,grassColor(x,z),smooth(12,17,z));cols.push(c.r,c.g,c.b)}
+ for(let i=Math.ceil(Math.max(12,minZ)*5);i<Math.floor(maxZ*5);i++)for(let j=0;j<lanes;j++){vertex(i,j);vertex(i,j+1);vertex(i+1,j+1);vertex(i,j);vertex(i+1,j+1);vertex(i+1,j)}
+ const road=new T.BufferGeometry();road.setAttribute('position',new T.Float32BufferAttribute(verts,3));road.setAttribute('color',new T.Float32BufferAttribute(cols,3));road.computeVertexNormals();if(drawDirt)root.add(new T.Mesh(road,earthMaterial(road,(x,z)=>[x,z+offset],true)));else road.dispose();
  const paving=group(root),r=.30,dx=Math.sqrt(3)*r,dz=.45,colors=[0x96988d,0x838c87,0xa9a69a,0x767f79,0xb0aa9b,0x8f9388];
  for(let row=Math.ceil(Math.max(stoneMin,minZ)/dz);row*dz<=Math.min(24,maxZ);row++){const z=row*dz,fade=smooth(15,24,z);for(let col=-6;col<=6;col++){const x=(col+(Math.abs(row)%2)*.5)*dx;if(Math.abs(x-roadCenter(z))>Math.min(roadWidth(z),1.11+.25*fade)+.07*Math.sin(x*5.9+z*3.8)||hash(col,row,1)<fade*.98)continue;
  const sh=new T.Shape();for(let k=0;k<6;k++){const a=Math.PI/6+k*Math.PI/3+(hash(col,row,k+3)-.5)*.06,rr=r*(.77+hash(col,row,k+13)*.12)*(1-.30*fade);k?sh.lineTo(Math.cos(a)*rr,Math.sin(a)*rr):sh.moveTo(Math.cos(a)*rr,Math.sin(a)*rr)}sh.closePath();

@@ -3,8 +3,8 @@ import {mesh,box,group,tree,lantern,rock,batchStatic} from './sanctuary-3d-props
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
-import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,addConnectingRoad,addEntranceScenery} from './sanctuary-3d-road.mjs?v=0.355.155';
-import {branchDistance,trailClearance,forestGrass,corruption,deadTree,addRouteHub,routeWalkable} from './sanctuary-3d-routes.mjs?v=0.355.169';
+import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,addConnectingRoad,addEntranceScenery,earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.170';
+import {branchDistance,trailClearance,forestGrass,corruption,deadTree,addRouteHub,routeWalkable} from './sanctuary-3d-routes.mjs?v=0.355.170';
 import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.159';
 export const FIELD_SLOTS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
 export const FOREST_LOOT=[['huliburRoot','Hulibur Root',-3,-10],['redRooSap','Red Roo Sap',3,-5],['picoRoot','Pico Root',-4,2],['blueRooSap','Blue Roo Sap',4,8],['huliburRoot','Hulibur Root',-3,13],['redRooSap','Red Roo Sap',3,17]];
@@ -15,7 +15,7 @@ export function buildForest(asset,storageKey){
  let seed=1951;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const land=new T.PlaneGeometry(142,160,142,160);land.rotateX(-Math.PI/2);land.translate(-13,0,14);
  const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const x=pos.getX(i),z=pos.getZ(i),c=forestGrass(x,z);colors.push(c.r,c.g,c.b)}
- land.setAttribute('color',new T.Float32BufferAttribute(colors,3));staticRoot.add(new T.Mesh(land,new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true})));
+ land.setAttribute('color',new T.Float32BufferAttribute(colors,3));staticRoot.add(new T.Mesh(land,earthMaterial(land,(x,z)=>[x,z+FOREST_OFFSET])));
  // World-aligned road continues well past the playable trail in both directions.
  const center=z=>roadCenter(z+FOREST_OFFSET),width=z=>roadWidth(z+FOREST_OFFSET),roadDist=(x,z)=>Math.abs(x-center(z));
  addConnectingRoad(root,FOREST_OFFSET,0,105,3,false);

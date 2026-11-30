@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {mesh,box,cyl,group,rock,tree,lantern,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {fieldProp} from './sanctuary-3d-field.mjs?v=0.355.157';
-import {FOREST_OFFSET,roadCenter,roadWidth,grassColor} from './sanctuary-3d-road.mjs?v=0.355.155';
+import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,packedDirtColor,earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.170';
 const smooth=(a,b,x)=>{const t=T.MathUtils.clamp((x-a)/(b-a),0,1);return t*t*(3-2*t)};
 export const corruption=x=>smooth(9,26,-x);
 const specs=[
@@ -15,11 +15,7 @@ export function branchDistance(x,z){let best=Infinity;for(const t of trails)for(
 export const trailClearance=(x,z)=>branchDistance(x,z)<2.9;
 export function forestGrass(x,z,decay=corruption(x)){return grassColor(x,z+FOREST_OFFSET).lerp(new T.Color(0x37393b).lerp(new T.Color(0x292e32),.5+.45*Math.sin(x*.61+z*.43)),decay*.93)}
 // Shared earth palette and shoulder blend for both sections of the Lokin road.
-export function forestDirtColor(x,z,d,decay,ground,coverage=1){
- const edge=smooth(-.75,.10,d),alpha=coverage*(1-smooth(-.23,.45,d));
- const c=new T.Color(0x806347).lerp(new T.Color(0x433b38),decay).lerp(new T.Color(0xa58c65).lerp(new T.Color(0x68635a),decay),edge*.70);
- c.multiplyScalar(.96+.045*Math.sin(x*5.2+z*2.3)+.035*Math.cos(z*3.1-x*1.6));return c.lerp(ground,1-alpha);
-}
+export function forestDirtColor(x,z,d,decay,ground,coverage=1){return packedDirtColor(x,z+FOREST_OFFSET,d,decay,ground,coverage)}
 // One signed-distance road surface: a smooth union rounds the shoulders at
 // all junctions, so there are no overlapping rectangles or exposed end caps.
 const softMin=(a,b,k)=>Math.min(a,b)-Math.max(0,k-Math.abs(a-b))**2/(4*k);
@@ -28,13 +24,13 @@ export function addUnifiedForestRoad(root){
  function reserve(x,z,r){const ix=Math.round(x/step),iz=Math.round(z/step),n=Math.ceil(r/step);for(let i=-n;i<=n;i++)for(let j=-n;j<=n;j++)cells.add((ix+i)+','+(iz+j))}
  for(let z=-21;z<=72;z+=.5)reserve(roadCenter(z+FOREST_OFFSET),z,roadWidth(z+FOREST_OFFSET)+.85);
  for(const t of trails)for(const v of t.samples)reserve(v.x,v.z,2.85);
- const dist=(x,z)=>{const wz=z+FOREST_OFFSET,main=Math.abs(x-roadCenter(wz))-roadWidth(wz),branch=branchDistance(x,z)-(1.95+.08*Math.sin(x*.81+z*.51));return softMin(main,branch,1.25)};
+ const dist=(x,z)=>{const wz=z+FOREST_OFFSET,main=Math.abs(x-roadCenter(wz))-roadWidth(wz),branch=branchDistance(x,z)-(1.95+.08*Math.sin(x*.81+z*.51));return softMin(main,branch,1.25)+.025*Math.sin(x*5.2+z*3.1)+.025*Math.cos(x*2.3-z*6.1)};
  function vertex(ix,iz){const k=ix+','+iz;if(cache.has(k))return cache.get(k);const x=ix*step,z=iz*step,wz=z+FOREST_OFFSET,d=dist(x,z),decay=corruption(x);
   const c=forestDirtColor(x,z,d,decay,forestGrass(x,z),smooth(12,17,wz));
   const i=vertices.length/3;vertices.push(x,.059,z);colors.push(c.r,c.g,c.b);cache.set(k,i);return i;
  }
  for(const k of cells){const [x,z]=k.split(',').map(Number);if(dist((x+.5)*step,(z+.5)*step)>.64)continue;const a=vertex(x,z),b=vertex(x,z+1),c=vertex(x+1,z+1),d=vertex(x+1,z);indices.push(a,b,c,a,c,d)}
- const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();root.add(new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})));
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();root.add(new T.Mesh(g,earthMaterial(g,(x,z)=>[x,z+FOREST_OFFSET],true)));
  const pebbles=group(root);let i=0;for(const t of trails)for(const v of t.samples){i++;if(i%2)continue;const off=Math.sin(i*13.7)*1.5,x=v.x,z=v.z+off;if(Math.abs(x-roadCenter(z+FOREST_OFFSET))<roadWidth(z+FOREST_OFFSET)||dist(x,z)>-.15)continue;const r=.035+.065*(.5+.5*Math.sin(i*8.17));const m=mesh(pebbles,new T.DodecahedronGeometry(r,0),[0x9b8c72,0x716d60,0xb1a084,0x826b4d][i%4],x,.086,z);m.scale.set(1.4,.38,.9)}batchStatic(pebbles);
 }
 function limb(parent,a,b,r0,r1,color){const av=new T.Vector3(...a),bv=new T.Vector3(...b),d=bv.clone().sub(av);const m=mesh(parent,new T.CylinderGeometry(r1,r0,d.length(),6),color);m.position.copy(av).add(bv).multiplyScalar(.5);m.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return m}

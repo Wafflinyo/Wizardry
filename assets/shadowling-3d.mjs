@@ -47,10 +47,19 @@ export function createShadowling(T){
   shard(elbow,[s*.04,-.08,0],[s*.23,.025,-.12],.095,.065,'Elbow spur');
   const wrist=joint(elbow,s*.065,-.38,.10,'Claw '+s);
   jointCore(wrist,'Continuous wrist joint',.085,.105,.088);
-  taper(wrist,[[0,0,0],[0,-.11,.04],[0,-.16,.06]],[[.085,.095],[.095,.155],[.065,.13]],'Broad angular palm');
+  // Front is +Z: the dorsal hand faces forward, the palm and curled claw tips face -Z.
+  // Build mirrored thumbs directly on the medial (-s) edge, rather than rotating
+  // the whole wrist by 180 degrees (which would swap the thumb to the outside).
+  taper(wrist,[[0,0,0],[0,-.095,-.005],[0,-.16,-.018]],[[.085,.095],[.09,.155],[.066,.133]],'Broad angular palm');
+  taper(wrist,[[0,-.026,.047],[0,-.09,.063],[0,-.144,.047]],[[.031,.070],[.035,.123],[.023,.105]],'Dorsal hand ridge',8);
   const fingers=[];
-  for(let i=0;i<3;i++){const x=(i-1)*.105,knuckle=joint(wrist,x,-.115,.045,'Finger '+i);taper(knuckle,[[0,0,0],[x*.2,-.13,.04],[x*.12,-.23,.11],[-x*.25,-.27,.19]],[.047,.036,.025,.003],'Hooked claw',5);fingers.push(knuckle)}
-  taper(wrist,[[-s*.105,-.055,.02],[-s*.18,-.12,.07],[-s*.18,-.20,.13],[-s*.11,-.22,.17]],[.048,.042,.026,.003],'Opposing claw',5);
+  for(let i=0;i<3;i++){
+   const x=(i-1)*.105,knuckle=joint(wrist,x,-.125,-.015,'Finger '+i);
+   jointCore(knuckle,'Finger knuckle',.047,.054,.047);
+   taper(knuckle,[[0,0,0],[x*.16,-.105,-.014],[x*.10,-.19,-.067],[-x*.12,-.238,-.133],[-x*.20,-.245,-.186]],[.047,.039,.029,.017,.003],'Inward hooked claw',6);
+   fingers.push(knuckle);
+  }
+  taper(wrist,[[-s*.105,-.052,-.005],[-s*.17,-.11,-.041],[-s*.165,-.168,-.096],[-s*.108,-.194,-.145]],[.049,.043,.026,.003],'Medial opposing claw',6);
   arms.push({shoulder,elbow,wrist,fingers,s});
   const hip=joint(pelvis,s*.19,-.03,0,'Hip '+s);
   jointCore(hip,'Continuous hip joint',.15,.15,.15);
@@ -73,7 +82,7 @@ export function createShadowling(T){
   root.position.y=0;root.rotation.set(0,0,0);pelvis.position.y=.96+(walk?.035*Math.cos(step*2):.018*Math.sin(w))-.67*fall;pelvis.rotation.set(.08*fall,walk?.065*Math.sin(step):0,-.12*fall);
   torso.rotation.set(.16+.025*Math.sin(w)-.28*wind+.30*strike+.55*fall,.07*Math.sin(w*.5)*(1-fall),.12*fall);
   head.rotation.set(-.13-.07*wind+.19*strike+.27*fall,.08*Math.sin(w*.6)*(1-fall),-.04*fall);
-  for(const a of arms){const s=a.s,sw=walk?Math.sin(step+s*Math.PI*.5):0;a.shoulder.rotation.set(-.10+.38*sw-1.10*wind-.38*strike+.40*fall,0,s*(.23+.22*wind+.10*fall));a.elbow.rotation.set(-.24-.15*Math.sin(w+s)-.70*wind+.28*strike,0,s*.10);a.wrist.rotation.set(.10+.20*wind-.28*strike,0,s*.09);a.fingers.forEach((f,i)=>{f.rotation.x=.14+.12*Math.sin(w+i)-.4*wind+.24*strike})}
+  for(const a of arms){const s=a.s,sw=walk?Math.sin(step+s*Math.PI*.5):0;a.shoulder.rotation.set(-.10+.38*sw-1.10*wind-.38*strike+.40*fall,0,s*(.23+.22*wind+.10*fall));a.elbow.rotation.set(-.24-.15*Math.sin(w+s)-.70*wind+.28*strike,0,s*.10);a.wrist.rotation.set(.08+.18*wind-.20*strike,s*(.04+.12*wind),s*.035);a.fingers.forEach((f,i)=>{f.rotation.x=.13+.055*Math.sin(w+i)-.23*wind+.22*strike})}
   for(const l of legs){const sw=walk?Math.sin(step+l.s*Math.PI*.5):0;l.hip.rotation.set(-.12+.36*sw-.64*fall,0,l.s*.08);l.knee.rotation.set(.18+.30*Math.max(0,-sw)+.90*fall,0,0);l.foot.rotation.set(-.09-.18*Math.max(0,-sw),0,0)}
   if(defeat){root.rotation.z=fall*.65;root.position.y=-.02*fall}
  }

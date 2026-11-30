@@ -4950,7 +4950,7 @@
     if(!state?.fieldBattle)return;
     const u=state.units.find(v=>v.id===state.humanByTeam[0])||state.units.find(v=>v.team===0&&v.index===0);if(!u)return;
     const hp=Math.max(0,u.hp),mana=Math.max(0,u.mana),deck=u.drawPile?.length||0;
-    const key=[hp,u.maxHp,mana,u.maxMana,deck].join(':');if(key===fieldVitalsKey)return;fieldVitalsKey=key;
+    const key=[hp,u.maxHp,mana,u.maxMana,deck].join(':');if(key===fieldVitalsKey)return;fieldVitalsKey=key;window.WizardryStoreFieldVitals?.({hp,mana});
     const set=(id,val,max,base,span)=>{const n=$(id);if(!n)return;const h=span*clamp(val/Math.max(1,max),0,1);n.setAttribute('y',String(base-h));n.setAttribute('height',String(h));n.style.y=(base-h)+'px';n.style.height=h+'px';};
     set('fieldHpLiquid',hp,u.maxHp,113,90);set('fieldManaLiquid',mana,u.maxMana,113,89);
     $('fieldHpNumber').textContent=String(hp);$('fieldManaNumber').textContent=String(mana);
@@ -5922,7 +5922,7 @@
   // Stable labels attached to their own wizard: upper half above the
   // head, lower half below the feet. No packing, drifting, or regrouping.
   function unitPlateRect(u){
-    const team=state.units.filter(v=>v.team===u.team).sort((a,b)=>a.y-b.y),index=team.findIndex(v=>v.id===u.id),top=index<Math.ceil(team.length/2),w=160;
+    const team=state.units.filter(v=>v.team===u.team).sort((a,b)=>a.y-b.y),index=team.findIndex(v=>v.id===u.id),top=index<Math.ceil(team.length/2),w=u.level?195:160;
     const scale=lerp(.60,.90,clamp((u.y-288)/235,0,1));
     // Give the outer lower plate clearance from the inner plate's HP row.
     const outward=u.team?1:-1;
@@ -6168,7 +6168,7 @@
     g.font="700 18px system-ui,sans-serif";
     g.textAlign="center";g.textBaseline="middle";
     const masteries=u.masteries||[],iconSpace=masteries.length*23;
-    g.fillText(u.name,x+(w-iconSpace)/2,y+13,w-iconSpace-10);
+    g.fillText(u.name+(u.level?" · Lv. "+u.level:""),x+(w-iconSpace)/2,y+13,w-iconSpace-10);
 
     masteries.forEach((school,i)=>{g.strokeStyle=runeColors[school]||'#fff';window.WIZARDRY_ELEMENT_TRACE_V45?.drawSymbol(g,school,x+w-iconSpace+12+i*23,y+13,20);});
     rounded(g,x+2,y+30,w-4,12,4,"#101b27eb");
@@ -8425,7 +8425,7 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,'rogueWizard','wind');state.fieldBattle=true;state.fieldJoinQueue=[];state.size=4;state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name='Rogue Wizard'}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
+    startFieldBattle:(entry)=>{activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,'rogueWizard','wind');state.fieldBattle=true;state.fieldJoinQueue=[];state.size=4;state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name='Rogue Wizard'}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
     queueFieldJoin,fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
     clearFieldBattle:()=>{fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},

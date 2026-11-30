@@ -68,8 +68,8 @@
 .customize-menu{position:static!important;margin-top:7px;clear:both}
 @media(orientation:landscape) and (max-height:620px){.hand-assist{gap:4px;padding-top:4px}#confirmTarget,#passTurn{font-size:9px;min-height:30px;padding:5px 8px}}
 </style>
-<link rel="stylesheet" href="./assets/wizard-home-v135.css?v=0.355.146">
-<link rel="stylesheet" href="./assets/sanctuary-preview.css?v=0.355.146">
+<link rel="stylesheet" href="./assets/wizard-home-v135.css?v=0.355.147">
+<link rel="stylesheet" href="./assets/sanctuary-preview.css?v=0.355.147">
 <link rel="stylesheet" href="./assets/cards-readable-v145.css?v=0.350.0">
 <style>
 #floor21Intro{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;padding:clamp(6px,1.5vw,18px);pointer-events:auto;background:transparent;}
@@ -162,7 +162,7 @@ body[data-screen="home"][data-portal-view="home"] #portal{padding-bottom:calc(42
 #fieldVitals{display:none}
 body[data-screen=battle][data-field-battle="1"] #portal{display:block!important;opacity:1;pointer-events:auto;z-index:0;overflow:hidden;padding:0;background:none}
 body[data-screen=battle][data-field-battle="1"] #game.game{
- --vital-side:clamp(52px,15vw,93px);--field-card-height:clamp(124px,25dvh,195px);--field-card-width:calc(var(--field-card-height)*.66);
+ --vital-side:clamp(65px,18vw,110px);--field-card-height:clamp(140px,28dvh,222px);--field-card-width:calc(var(--field-card-height)*.66);
  position:fixed!important;inset:64px 0 0!important;z-index:1;display:block!important;
  width:100%!important;height:auto!important;min-height:0!important;max-width:none!important;max-height:none!important;
  margin:0!important;padding:0!important;gap:0!important;overflow:hidden;background:none!important;
@@ -197,7 +197,7 @@ body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards{
  position:absolute!important;left:var(--vital-side)!important;right:var(--vital-side)!important;top:0!important;bottom:45px!important;
  width:auto!important;height:auto!important;min-height:0!important;max-height:none!important;
  overflow:visible!important;background:none!important;border:0!important;box-shadow:none!important;margin:0!important;padding:0!important;
- --card-height:var(--field-card-height);--card-width:var(--field-card-width);--fan-step:clamp(17px,5.1vw,54px);
+ --card-height:var(--field-card-height);--card-width:var(--field-card-width);--fan-step:clamp(16px,4.7vw,54px);
 }
 body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game #cardHand.cards{pointer-events:auto!important}
 body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards>button.spell.card-ornate:not(.browsed){
@@ -232,12 +232,15 @@ body[data-screen=battle][data-field-battle="1"] #fieldVitals{display:block;posit
 #fieldVitals .field-hp{left:0}
 #fieldVitals .field-mana{right:0}
 #fieldVitals svg{display:block;overflow:visible;max-width:100%;height:auto}
-#fieldVitals .field-hp svg{width:clamp(51px,13.5vw,85px)}
-#fieldVitals .field-mana svg{width:clamp(30px,8vw,48px)}
+ #fieldVitals .field-hp svg{width:clamp(65px,16.5vw,104px)}
+ #fieldVitals .field-mana svg{width:clamp(38px,10vw,60px)}
 #fieldVitals text{font:800 18px system-ui,sans-serif;fill:#fff;paint-order:stroke;stroke:#14202e;stroke-width:3px;stroke-linejoin:round;text-anchor:middle}
 #fieldVitals .vial-level{transition:y .23s ease,height .23s ease}
 #fieldVitals .vial-label,#fieldDeckReadout{color:#fff;font:700 clamp(9px,2.4vw,12px)/1.15 system-ui,sans-serif;text-shadow:0 1px 3px #000,0 1px 3px #000;white-space:nowrap}
 #fieldVitals .vial-label{letter-spacing:.08em}
+#fieldVitals .field-grimoire{margin-top:7px;display:flex;align-items:center;flex-direction:column;gap:1px}
+#fieldVitals .field-grimoire svg{width:clamp(27px,7vw,40px);height:auto}
+#fieldVitals .field-mana{bottom:calc(max(9px,env(safe-area-inset-bottom)) + 48px)}
 @media(orientation:landscape) and (max-height:620px){
  body[data-screen=battle][data-field-battle="1"] #game.game{--field-card-height:clamp(85px,33dvh,145px);--vital-side:clamp(55px,10vw,85px)}
  body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards{--fan-step:clamp(24px,5vw,55px)}
@@ -248,7 +251,7 @@ body[data-screen=battle][data-field-battle="1"] #fieldVitals{display:block;posit
 </head>
 <body data-screen="home">
 <section id="portal" aria-label="Wizardry home"></section>
-<div id="mainMenuVersion" aria-label="Game version 0.355.146">v0.355.146</div>
+<div id="mainMenuVersion" aria-label="Game version 0.355.147">v0.355.147</div>
 <main class="game" id="game">
   <header class="mast">
     <div class="brand">
@@ -385,7 +388,7 @@ body[data-screen=battle][data-field-battle="1"] #fieldVitals{display:block;posit
         <path d="M11 23V12Q24 8 37 12V23Z" fill="#9f7049" stroke="#e2ba7d" stroke-width="2"/>
         <rect x="7" y="21" width="34" height="8" rx="3" fill="#b89d66" stroke="#f3d99b" stroke-width="1.3"/>
         <text id="fieldManaNumber" x="24" y="76">13</text>
-      </svg><span class="vial-label">MANA</span><span id="fieldDeckReadout">19/24</span>
+      </svg><span class="vial-label">MANA</span><div class="field-grimoire" aria-label="Grimoire deck count"><svg viewBox="0 0 48 49" aria-hidden="true"><path d="M7 8L34 4L43 11V43L16 47L7 40Z" fill="#101e2d" stroke="#d6b676" stroke-width="1.8"/><path d="M11 12L36 8L42 12V40L16 44L11 39Z" fill="#e5d6b0"/><path d="M5 6L32 2L39 9V38L12 42L5 35Z" fill="#315365" stroke="#e2be78" stroke-width="2" stroke-linejoin="round"/><path d="M12 6V39M16 12L33 9M16 34L33 31" fill="none" stroke="#c9a96c" stroke-width="1.4"/><path d="M25 14L31 21L24 30L18 23Z" fill="#70d5c8" stroke="#f2d89b" stroke-width="1.5"/><path d="M25 17L24 27M20 23L29 21" stroke="#e5faf2" stroke-width="1.2"/><path d="M34 37V46L29 43L25 46V39" fill="#a14b48" stroke="#e0b46c" stroke-width=".8"/></svg><span id="fieldDeckReadout">19/24</span></div>
     </div>
   </div>
   <footer class="footer">
@@ -517,7 +520,7 @@ body[data-screen=battle][data-field-battle="1"] #fieldVitals{display:block;posit
 <script src="./assets/wind-fist-v123.js?v=0.147.0" defer></script>
 <script src="./assets/jack-v129.js?v=0.147.0" defer></script>
 <script src="./assets/croc-v134.js?v=0.147.0" defer></script>
-<script src="./assets/wizard-system-v135.js?v=0.355.146" defer></script>
+<script src="./assets/wizard-system-v135.js?v=0.355.147" defer></script>
 <script src="./assets/electrical-charge.js?v=0.151.0" defer></script>
 <script src="./assets/grill-master.js?v=0.153.0" defer></script>
 <script src="./assets/decay-strength.js?v=0.180.0" defer></script>
@@ -605,36 +608,36 @@ body[data-screen=battle][data-field-battle="1"] #fieldVitals{display:block;posit
 <script src="./assets/photosynthesis.js?v=4" defer></script>
 <script src="./assets/petrify.js?v=0.354.93" defer></script>
 <script src="./assets/giant-armadillo.js?v=5" defer></script>
-<script src="./assets/shatterpoint.js?v=0.355.146" defer></script>
-<script src="./assets/permafrost.js?v=0.355.146" defer></script>
-<script src="./assets/eye-of-the-storm.js?v=0.355.146" defer></script>
-<script src="./assets/ice-mammoth-charge.js?v=0.355.146" defer></script>
+<script src="./assets/shatterpoint.js?v=0.355.147" defer></script>
+<script src="./assets/permafrost.js?v=0.355.147" defer></script>
+<script src="./assets/eye-of-the-storm.js?v=0.355.147" defer></script>
+<script src="./assets/ice-mammoth-charge.js?v=0.355.147" defer></script>
 <script src="./assets/stampede.js?v=2" defer></script>
 <script src="./assets/guardian-roots.js?v=4" defer></script>
 <script src="./assets/crystal-cavern.js?v=0.354.93" defer></script>
 <script src="./assets/quicksilver.js?v=0.354.93" defer></script>
-<script src="./assets/tidal-exchange.js?v=0.355.146" defer></script>
-<script src="./assets/undertow.js?v=0.355.146" defer></script>
-<script src="./assets/hydro-serpent.js?v=0.355.146" defer></script>
+<script src="./assets/tidal-exchange.js?v=0.355.147" defer></script>
+<script src="./assets/undertow.js?v=0.355.147" defer></script>
+<script src="./assets/hydro-serpent.js?v=0.355.147" defer></script>
 <script src="./assets/fountain-youth.js?v=0.354.93" defer></script>
 <script src="./assets/hydro-cannon.js?v=0.354.93" defer></script>
 <script src="./assets/tectonic-crush.js?v=0.354.93" defer></script>
-<script src="./assets/frostbound-colossus.js?v=0.355.146" defer></script>
-<script src="./assets/winters-embrace.js?v=0.355.146" defer></script>
-<script src="./assets/tailwind.js?v=0.355.146" defer></script>
-<script src="./assets/gravekeeper.js?v=0.355.146" defer></script>
-<script src="./assets/shadow-puppeteer.js?v=0.355.146" defer></script>
-<script src="./assets/phantom-cavalry.js?v=0.355.146" defer></script>
-<script src="./assets/soul-exchange.js?v=0.355.146" defer></script>
-<script src="./assets/abyssal-devourer.js?v=0.355.146" defer></script>
-<script src="./assets/gale-griffin.js?v=0.355.146" defer></script>
-<script src="./assets/vacuum-burst.js?v=0.355.146" defer></script>
-<script src="./assets/sky-serpent.js?v=0.355.146" defer></script>
-<script src="./arena.js?v=0.355.146" defer></script>
+<script src="./assets/frostbound-colossus.js?v=0.355.147" defer></script>
+<script src="./assets/winters-embrace.js?v=0.355.147" defer></script>
+<script src="./assets/tailwind.js?v=0.355.147" defer></script>
+<script src="./assets/gravekeeper.js?v=0.355.147" defer></script>
+<script src="./assets/shadow-puppeteer.js?v=0.355.147" defer></script>
+<script src="./assets/phantom-cavalry.js?v=0.355.147" defer></script>
+<script src="./assets/soul-exchange.js?v=0.355.147" defer></script>
+<script src="./assets/abyssal-devourer.js?v=0.355.147" defer></script>
+<script src="./assets/gale-griffin.js?v=0.355.147" defer></script>
+<script src="./assets/vacuum-burst.js?v=0.355.147" defer></script>
+<script src="./assets/sky-serpent.js?v=0.355.147" defer></script>
+<script src="./arena.js?v=0.355.147" defer></script>
 <script src="./assets/menu-music.js?v=0.341.0" defer></script>
-<script src="./assets/sanctuary-preview.js?v=0.355.146" defer></script>
-<script src="./assets/wizard-mastery-quiz.js?v=0.355.146" defer></script>
-<script src="./assets/wizard-home-v135.js?v=0.355.146" defer></script>
+<script src="./assets/sanctuary-preview.js?v=0.355.147" defer></script>
+<script src="./assets/wizard-mastery-quiz.js?v=0.355.147" defer></script>
+<script src="./assets/wizard-home-v135.js?v=0.355.147" defer></script>
 <script src="./assets/audio-settings.js?v=0.341.0" defer></script>
 <dialog id="battleLogPanel" aria-labelledby="battleLogTitle">
   <header><strong id="battleLogTitle">Battle Log</strong><form method="dialog"><button type="submit" autofocus>Close</button></form></header>

@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.146';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.146';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.147';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.147';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.146';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.147';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.146';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.146';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.147';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.147';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -116,7 +116,7 @@ try{
   player.rotation.y=Math.PI/2;e.rogue.actor.rotation.y=-Math.PI/2;play(t<1?'Walk':'Idle');e.rogue.play(t<1?'Walk':'Idle');e.rogue.mixer.update(dt);
   // Use exactly the same projection as the combat canvas before handing over.
   const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
-  const fit=Math.max(.001,Math.min(w/1000,h/(w<700?1080:890))),ox=(w-1000*fit)/2,oy=Math.max(0,Math.min(20,(h-730*fit)*.04));
+  const fit=Math.max(.001,Math.min(w/1000,h/(w<700?1080:890)))*1.12,ox=(w-1000*fit)/2,oy=Math.max(0,Math.min(20,(h-730*fit)*.04));
   const blend=t>=1?1:Math.min(1,dt*5);
   camera.position.lerp(e.bc.position,blend);camera.lookAt(e.center);camera.far=200;
   const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);scene.fog.near=31+Math.max(0,fogOffset);scene.fog.far=66+Math.max(0,fogOffset);
@@ -155,6 +155,50 @@ try{
   };
   parent.postMessage({type:'wizardry-world-encounter',frame:story.frame,rogue:e.rogue.id,look:e.rogue.look,playerLook:story.look,background:image},location.origin);
  }
+ // Return to the original scene instead of replacing the iframe/map.
+ window.WizardryResumeField=(won)=>{
+  const e=encounter;if(!e||!e.sent||e.returning)return false;
+  delete window.WizardryFieldBackdrop;
+  const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
+  renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));renderer.setSize(w,h,false);
+  player.visible=true;zone.actors.visible=true;e.slots.visible=true;
+  for(const r of zone.rogues){r.actor.visible=false;r.cone.visible=false}
+  // Same camera and player location at the handoff. A loss returns to the safe entrance.
+  if(!won){player.position.set(0,0,-19);player.rotation.y=0}
+  else if(!walkable(player.position.x,player.position.z)){player.position.copy(e.from[0]);player.position.y=groundY(player.position.x,player.position.z)}
+  e.returning=true;e.won=!!won;e.returnTime=0;e.returnYaw=player.rotation.y;e.startCam=camera.position.clone();e.startQuat=camera.quaternion.clone();e.startFrustum=[camera.left,camera.right,camera.top,camera.bottom];
+  e.victoryClip=T.AnimationClip.findByName(asset.animations,'Victory')||T.AnimationClip.findByName(asset.animations,'Dance')||asset.animations.find(c=>/victory|dance|celebrat/i.test(c.name));
+  e.celebrate=won?(e.victoryClip?e.victoryClip.duration:1.9):0;
+  e.startFog=[scene.fog.near,scene.fog.far];e.baseY=player.position.y;
+  keys.clear();joy.set(0,0);knob.style.transform='';hint.hidden=true;
+  if(won&&e.victoryClip){play(e.victoryClip.name);action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true}
+  renderer.render(scene,camera);return true;
+ };
+ function returnEncounterTick(dt){
+  const e=encounter;e.returnTime+=dt;
+  if(e.won&&e.returnTime<e.celebrate){
+   if(e.victoryClip){play(e.victoryClip.name);action.setLoop(T.LoopOnce,1);action.clampWhenFinished=true}
+   else{ // fallback celebratory footwork and two staff-side hops on the existing rig
+    const t=e.returnTime,p=t/e.celebrate;play('Idle');player.rotation.y=e.returnYaw+Math.sin(p*Math.PI*4)*.48;
+    player.position.y=e.baseY+Math.max(0,Math.sin(p*Math.PI*4))*.23;
+    player.rotation.z=Math.sin(p*Math.PI*4)*.075;
+   }
+   return;
+  }
+  player.position.y=e.baseY;player.rotation.z=0;player.rotation.y=e.returnYaw;play('Idle');
+  const t=Math.min(1,(e.returnTime-e.celebrate)/.95),ease=t*t*(3-2*t),w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
+  const destFocus=player.position.clone();destFocus.x=T.MathUtils.clamp(destFocus.x,-9,9);destFocus.z=T.MathUtils.clamp(destFocus.z,-20,20);
+  const destPos=destFocus.clone().add(new T.Vector3(0,14,20)),targetCam=camera.clone();targetCam.position.copy(destPos);targetCam.lookAt(destFocus);
+  camera.position.lerpVectors(e.startCam,destPos,ease);camera.quaternion.copy(e.startQuat).slerp(targetCam.quaternion,ease);
+  const v=Math.min(17*h/w,Math.max(6.7,5.25*h/w)),fr=[-v*w/h,v*w/h,v,-v];
+  [camera.left,camera.right,camera.top,camera.bottom]=fr.map((n,i)=>T.MathUtils.lerp(e.startFrustum[i],n,ease));camera.updateProjectionMatrix();
+  scene.fog.near=T.MathUtils.lerp(e.startFog[0],31,ease);scene.fog.far=T.MathUtils.lerp(e.startFog[1],66,ease);
+  e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=.9*(1-ease)});
+  if(t<1)return;
+  scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
+  zone.restoreBattle(e.rogue,e.won);camera.far=100;focus.copy(destFocus);encounter=null;resize();updateCamera(1);
+  el('controls').style.visibility='';el('openSettings').hidden=false;hint.hidden=false;safeUntil=performance.now()+5000;saveWorldLocation();
+ }
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  async function switchZone(id){if(transitioning)return;transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
   if(!inside)outdoorReturn=[player.position.x,player.position.z];
@@ -169,7 +213,7 @@ try{
  el('daiClose').onclick=()=>el('daiDialog').close();el('daiDialog').addEventListener('close',()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''});
  interact.onclick=use;el('closeInfo').onclick=()=>el('info').close();el('info').addEventListener('close',()=>{keys.clear();joy.set(0,0);knob.style.transform=''})
  let last=performance.now();const vec=new T.Vector2();
- renderer.setAnimationLoop(now=>{if(encounter?.sent)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+ renderer.setAnimationLoop(now=>{if(encounter?.sent&&!encounter.returning)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   vec.set((keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y);if(vec.length()>1)vec.normalize();
   const moving=!encounter&&!cinematic&&!transitioning&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!uiStory?.open&&vec.length()>.1;
   // Match translation to the authored in-place strides (walk 1.08s,
@@ -177,8 +221,8 @@ try{
   const run=alwaysRun||keys.has('shift'),speed=run?2.85:1.02;
   let traveled=0;
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
-  const walking=traveled>.0001;play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(inside==='forest'&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('info').open,beginEncounter,now/1000);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter)encounterTick(dt);else updateCamera(dt);
+  const walking=traveled>.0001;if(!encounter?.returning)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.55:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.5:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(inside==='forest'&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('info').open,beginEncounter,now/1000);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter?.returning)returnEncounterTick(dt);else if(encounter)encounterTick(dt);else updateCamera(dt);
   near=null;let best=Infinity;if(!encounter&&!transitioning&&!cinematic)for(const q of zone.points){if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
-  interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.loot?'Collect':near.id==='footExit'?'Leave Sanctuary':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=encounter?'Rogue Wizard · entering battle':now<toastUntil?toast:cinematic==='wake'?'Regaining consciousness…':near?near.label:inside==='forest'?'Road to Lokin · avoid rogue vision cones':inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
+  interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.loot?'Collect':near.id==='footExit'?'Leave Sanctuary':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=encounter?(encounter.returning?'':'Rogue Wizard · entering battle'):now<toastUntil?toast:cinematic==='wake'?'Regaining consciousness…':near?near.label:inside==='forest'?'Road to Lokin · avoid rogue vision cones':inside?'Explore the room · approach the exit':'Explore the refuge · approach a landmark';renderer.render(scene,camera);
  });el('loading').hidden=true;
 }catch(err){el('loading').textContent='3D Sanctuary could not load: '+err.message;console.error(err)}

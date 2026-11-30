@@ -260,12 +260,12 @@ window.addEventListener('message',e=>{
 
 function render(){
  clearTimeout(sanctuaryRestockTimer);cancelAnimationFrame(sanctuaryTravelFrame);if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.fadeIn){portal.querySelector('.san-hub-page')?.classList.add('san-story-fade');sanctuaryPreview.fadeIn=false;}if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);if(sanctuaryPreview.page==='map'&&sanctuaryPreview.travel)runSanctuaryTravel();if(sanctuaryPreview.page==='library'){requestAnimationFrame(()=>api.drawCardArts());const {next}=window.WizardrySanctuary.libraryRotation(cards);sanctuaryRestockTimer=setTimeout(()=>{if(view==='sanctuaryPreview'&&sanctuaryPreview?.page==='library')render();},Math.max(1,next-Date.now()+50));}return;}
- if(view==='story3d'){portal.innerHTML='<iframe id="story3dFrame" title="Wizardry story" style="position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:1000;background:#101822" src="'+(JSON.parse(sessionStorage.getItem('wizardry.story3d.session')).phase==='appearance'?'./wizard-3d-preview.html?v=0.355.146&create=story':'./sanctuary-3d.html?v=0.355.146&story=1')+'"></iframe>';return;}
+ if(view==='story3d'){portal.innerHTML='<iframe id="story3dFrame" title="Wizardry story" style="position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:1000;background:#101822" src="'+(JSON.parse(sessionStorage.getItem('wizardry.story3d.session')).phase==='appearance'?'./wizard-3d-preview.html?v=0.355.147&create=story':'./sanctuary-3d.html?v=0.355.147&story=1')+'"></iframe>';return;}
  if(view==='home')shell(`<section class="portal-hero game-menu"><h1>Wizardry : <span>The Fall of Lupen’s Kingdom</span></h1><nav class="menu-stack" aria-label="Main menu">${account?btn('Account · '+escape(account.username),'cloudAccount'):btn('Log In','cloudLogin','primary')+btn('Create Account','cloudSignup')}${btn('New Wizard','create',account?'primary':'')}${btn('Load Wizard','load')}${saved.some(p=>p.towerCleared)?btn('Weilei’s Library of Spells','librarySelect'):''}${btn('Test Mode','tests')}</nav>${!account?'<p class="portal-note">Guest mode · progress stays in this browser until imported into an account.</p>':''}${joinCode?'<p class="network-notice">Load or create a wizard to use your lobby invite.</p>':''}</section>`);
  if(view==='accountLoading')shell('<section class="portal-hero"><h1>Loading account…</h1></section>');
  if(view==='account'&&account)renderAccount();
  if(view==='login'||view==='signup')renderAccountLogin(view==='signup');
- if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}<a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.146">3D Wizard Tester</a>${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}<a class="portal-btn" href="./sanctuary-3d.html?v=0.355.146">3D Sanctuary Tester</a>${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
+ if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}<a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.147">3D Wizard Tester</a>${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}<a class="portal-btn" href="./sanctuary-3d.html?v=0.355.147">3D Sanctuary Tester</a>${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
  if(view==='load'){shell(`<div class="portal-heading"><div><p class="portal-eyebrow">YOUR WIZARDS</p><h1>Load a wizard</h1></div>${btn('Back','home','subtle')}</div><div class="saved-list">${saved.length?saved.map(p=>`<article class="portal-panel saved-card"><p class="portal-eyebrow">${p.masteries.map(title).join(' + ')} MASTER</p><h2>${escape(p.name)}</h2>${summary(p)}<p class="portal-note">${p.deck.length} cards · ${p.level-B.stats(p).remaining} skill points allocated</p><div class="portal-actions"><button class="portal-btn primary" data-load="${escape(p.id)}">Load</button><button class="portal-btn subtle" data-edit="${escape(p.id)}">Edit build</button><button class="portal-btn subtle" data-delete-wizard="${escape(p.id)}">Delete</button></div>${deleteId===p.id?`<div class="network-notice"><p>Delete ${escape(p.name)} ${account?'from your account on all devices':'from this browser'}?</p><div class="portal-actions"><button class="portal-btn" data-confirm-wizard="${escape(p.id)}">Delete wizard</button><button class="portal-btn subtle" data-cancel-delete>Cancel</button></div></div>`:''}</article>`).join(''):'<p>No saved wizards yet. Create your first wizard to begin.</p>'}</div>`);}
  if(view==='create'||view==='wizardTester')renderCreator();
  if(view==='hub'&&active){
@@ -525,6 +525,12 @@ function showMatchResults(combat){
  el('battleLogPanel')?.close?.();
  lastResult=combat;
  if(combat.tower)recordTowerResult(combat);
+ if(combat.fieldBattle&&fieldEncounter){leaveMatch();return;}
+ const bossFight=combat.units.some(u=>u.team===1&&!!u.bossId);
+ if(!bossFight){
+  resultsDialog.innerHTML='<h1 id="matchResultsTitle">'+(combat.winner==='draw'?'Draw':combat.winner===0?'Victory':'Defeat')+'</h1><button class="portal-btn primary" autofocus>Continue</button>';
+  if(!resultsDialog.open)resultsDialog.showModal();return;
+ }
  const columns=[['damage','Damage'],['healing','Healing'],['tanked','Damage Tanked'],['casts','Spells Cast'],['failed','Spells Failed'],['mana','Mana Used']];
  resultsDialog.innerHTML=`<h1 id="matchResultsTitle">${combat.winner==='draw'?'Draw':combat.winner===0?'Allies win':'Enemies win'}</h1><div class="match-table-scroll"><table><thead><tr><th scope="col">Wizard</th>${columns.map(([,label])=>`<th scope="col">${label}</th>`).join('')}</tr></thead><tbody>${combat.units.map(u=>`<tr><th scope="row">${escape(u.name)}<small>${u.team?'Enemy':'Ally'}</small></th>${columns.map(([key])=>`<td>${(u.matchStats?.[key]||0).toLocaleString()}</td>`).join('')}</tr>`).join('')}</tbody></table></div><p class="portal-note">Damage Tanked includes HP lost and damage stopped by the wizard’s defenses. Spells Cast counts successful spells only. Spells Failed counts fizzles and unavailable targets; skipped turns are not casts.</p><button class="portal-btn primary" autofocus>Continue</button>`;
  if(!resultsDialog.open)resultsDialog.showModal();
@@ -534,7 +540,16 @@ function leaveMatch(){
  resultsDialog.close();
  if(returnPartyId&&session.lobby?.kind==='match'&&lastResult?.phase==='finished'){void returnToParty();return;}
  if(session.roomId)closeSession();
- if(fieldEncounter){const win=lastResult?.phase==='finished'&&lastResult.winner===0;const key=worldLocationKey(account?.username||'guest',active.id);if(win)localStorage.setItem(key+'.'+fieldEncounter.rogue,String(Date.now()+60000));else{const loc=stored(key,null);if(loc?.inside==='forest')localStorage.setItem(key,JSON.stringify({...loc,x:0,z:-19,yaw:0}))}fieldEncounter=null;api.clearFieldBattle();launch3DStory(true);return;}
+ if(fieldEncounter){
+  const win=lastResult?.phase==='finished'&&lastResult.winner===0,key=worldLocationKey(account?.username||'guest',active.id);
+  if(win)localStorage.setItem(key+'.'+fieldEncounter.rogue,String(Date.now()+60000));
+  const frame=el('story3dFrame');let resumed=false;
+  try{resumed=frame?.contentWindow?.WizardryResumeField?.(win)===true}catch(e){console.warn('Field return fallback:',e)}
+  fieldEncounter=null;api.clearFieldBattle();
+  if(resumed){lastResult=null;view='story3d';document.body.dataset.portalView='story3d';document.body.dataset.screen='home';return;}
+  if(!win){const loc=stored(key,null);if(loc?.inside==='forest')localStorage.setItem(key,JSON.stringify({...loc,x:0,z:-19,yaw:0}))}
+  launch3DStory(true);return;
+ }
  if(lastResult?.sanctuaryBattle&&sanctuaryPreview){if(sanctuaryEncounter){sanctuaryEncounter=false;window.WizardrySanctuary.act(sanctuaryPreview,lastResult.phase==='finished'&&lastResult.winner===0?'resumeTravel':'travelLost');}else sanctuaryPreview.page='battles';screen('sanctuaryPreview');return;}
  screen(lastResult?.tower?'tower':lastResult?.mode==='tester'?'tests':active?'hub':'home');
 }

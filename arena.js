@@ -514,7 +514,7 @@
   function battleCamera(vw,vh,battle){
     if(battle.fieldBattle){
       // The hand floats over the bottom of a fixed camera; it never resizes it.
-      const fit=Math.max(.001,Math.min(vw/W,vh/(vw<700?1080:890)));
+      const fit=Math.max(.001,Math.min(vw/W,vh/(vw<700?1080:890)))*1.12;
       return {scale:fit,x:(vw-W*fit)/2,y:Math.max(0,Math.min(20,(vh-730*fit)*.04))};
     }
     const fieldHeight=Math.max(1,vh-30),sceneHeight=battle.size>1?730:H;
@@ -8247,7 +8247,7 @@
       g.strokeText(f.text,x,y);
       g.fillStyle=/(?:^|\s|[+·])[-−]\s*\d/.test(f.text)?"#ff7272":f.color;g.fillText(f.text,x,y);g.restore();
     }
-    if(state.phase==="finished"){
+    if(state.phase==="finished"&&!state.fieldBattle){
       // The defeated wizards remain visible in their held kneeling pose.
       g.fillStyle="#03121e88";g.fillRect(0,0,W,H);
       g.fillStyle="#f4e2aa";g.font="700 52px Georgia,serif";g.textAlign="center";

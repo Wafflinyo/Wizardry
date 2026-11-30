@@ -61,7 +61,7 @@ export function buildForest(asset,storageKey){
    for(const sign of [-1,1]){const leaf=mesh(model,new T.OctahedronGeometry(.13),item==='picoRoot'?0x688958:0x8da35e,sign*.085,.25,.015);leaf.scale.set(.50,1.2,.30);leaf.rotation.z=-sign*.65}
   }
   const ring=mesh(g,new T.RingGeometry(.25,.32,24),color,0,.045,0,true);ring.rotation.x=-Math.PI/2;
-  const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;const gc=glowCanvas.getContext('2d'),gradient=gc.createRadialGradient(32,32,1,32,32);gradient.addColorStop(0,'rgba(255,255,255,.85)');gradient.addColorStop(.35,'rgba(255,255,255,.35)');gradient.addColorStop(1,'rgba(255,255,255,0)');gc.fillStyle=gradient;gc.fillRect(0,0,64,64);const texture=new T.CanvasTexture(glowCanvas);
+  const glowCanvas=document.createElement('canvas');glowCanvas.width=glowCanvas.height=64;const gc=glowCanvas.getContext('2d'),gradient=gc.createRadialGradient(32,32,1,32,32,32);gradient.addColorStop(0,'rgba(255,255,255,.85)');gradient.addColorStop(.35,'rgba(255,255,255,.35)');gradient.addColorStop(1,'rgba(255,255,255,0)');gc.fillStyle=gradient;gc.fillRect(0,0,64,64);const texture=new T.CanvasTexture(glowCanvas);
   const halo=new T.Mesh(new T.PlaneGeometry(1.65,1.65),new T.MeshBasicMaterial({map:texture,color,transparent:true,opacity:.67,depthWrite:false,blending:T.AdditiveBlending}));halo.rotation.x=-Math.PI/2;halo.position.y=.041;halo.userData.ownedTexture=texture;g.add(halo);
   const sparkles=[];for(let n=0;n<4;n++){const star=mesh(g,new T.OctahedronGeometry(.035),color,0,.35,0,true);sparkles.push(star)}
   const node={id,item,label,x:NaN,z:NaN,g,model,ring,halo,sparkles,ready:readCooldown(id),pending:false};chooseLoot(node);loot.push(node);

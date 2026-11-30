@@ -124,26 +124,54 @@ export function createShadowling(T){
   return clamp(opposite.z/(run?.34:.25),-1,1);
  }
  function plantLeg(l,phase,run){
-  const {z,lift,pitch}=gait(phase,run);
+  solveLeg(l,gait(phase,run));
+ }
+ function solveLeg(l,{z,lift,pitch},ground=0,spread=0){
+
   const cos=Math.cos(pitch),sin=Math.sin(pitch);
   let low=Infinity;for(const [y,fz] of l.sole)low=Math.min(low,y*cos-fz*sin);
   // Solve the two actual thigh/shin lengths in the sagittal plane.
   // The rest mesh already has a forward thigh and a backward shin.
   const aLen=Math.hypot(.39,.13),bLen=Math.hypot(.38,.10);
-  const down=pelvis.position.y-.03+low-lift;
+  const down=pelvis.position.y-.03+low-lift-ground;
   const d=clamp(Math.hypot(down,z),.10,aLen+bLen-.003);
   const aim=Math.atan2(z,down);
   const a=aim+Math.acos(clamp((aLen*aLen+d*d-bLen*bLen)/(2*aLen*d),-1,1));
   const b=aim-Math.acos(clamp((bLen*bLen+d*d-aLen*aLen)/(2*bLen*d),-1,1));
   const hipX=Math.atan2(.13,.39)-a,kneeX=Math.atan2(-.10,.38)-hipX-b;
-  l.hip.rotation.set(hipX,0,0);l.knee.rotation.set(kneeX,0,0);
+  l.hip.rotation.set(hipX,0,l.s*spread);l.knee.rotation.set(kneeX,0,0);
   l.foot.rotation.set(pitch-hipX-kneeX,0,0);
+ }
+ // One step on the casting-hand side, planted through the rune trace.
+ // Return the same foot to its starting location during recovery.
+ const castingSide=-1;
+ function castingStep(p){
+  const out=clamp(p/.23,0,1),back=clamp((p-.79)/.21,0,1);
+  const extent=smooth(out)*(1-smooth(back));
+  let lift=0,pitch=0;
+  if(p<.23){lift=.105*Math.sin(Math.PI*out);pitch=-.19*Math.sin(Math.PI*out)}
+  else if(p>.79){lift=.085*Math.sin(Math.PI*back);pitch=.12*Math.sin(Math.PI*back)}
+  return {extent,lift,pitch};
+ }
+ function castLeg(l,step,idleY){
+  // Derive the neutral ankle target from the original idle rotations
+  // to keep the beginning and end of the cast aligned with the idle pose.
+  const a=-.17,b=a+.28;
+  const down=.39*Math.cos(a)+.13*Math.sin(a)+.38*Math.cos(b)-.10*Math.sin(b);
+  const z0=-.39*Math.sin(a)+.13*Math.cos(a)-.38*Math.sin(b)-.10*Math.cos(b);
+  let low=Infinity;for(const [y] of l.sole)low=Math.min(low,y);
+  const ground=idleY-.03-down+low;
+  const lead=l.s===castingSide;
+  solveLeg(l,{z:z0+(lead?.31*step.extent:0)-pelvis.position.z,lift:lead?step.lift:0,pitch:lead?step.pitch:0},ground,.045*(1-step.extent));
  }
  function pose(kind,time){
   const w=time*3.2,cast=kind==='Cast'||kind==='BattleCast',walk=kind==='Walk'||kind==='Run',defeat=kind==='Defeat',p=Math.min(1,Math.max(0,time/(defeat?1.65:1.45))),wind=cast?Math.sin(Math.PI*p):0,strike=cast?Math.sin(Math.PI*Math.max(0,(p-.34)/.66)):0,fall=defeat?p*p*(3-2*p):0;
   const run=kind==='Run',period=run?.72:1.08,cycle=time/period*2*Math.PI;
   root.position.y=0;root.rotation.set(0,0,0);
-  pelvis.position.y=walk?(run?.865:.88)-.013*Math.cos(cycle*2):.96+.018*Math.sin(w)-.67*fall;
+  const idleY=.96+.018*Math.sin(w),step=cast?castingStep(p):null;
+  pelvis.position.y=walk?(run?.865:.88)-.013*Math.cos(cycle*2):idleY-.67*fall-(step?.extent||0)*.058;
+  // Transfer weight toward the planted front foot without moving the root.
+  pelvis.position.z=step?.extent*.105||0;
   // Keep the hip frame level during locomotion so the planted-foot IK is exact.
   pelvis.rotation.set(.08*fall,0,-.12*fall);
   torso.rotation.set((run?.29:.16)+.025*Math.sin(w)-.065*wind+.08*strike+.55*fall,walk?.10*Math.cos(cycle):.07*Math.sin(w*.5)*(1-fall)+.075*wind-.035*strike,walk?.035*Math.sin(cycle):.12*fall-.025*wind);
@@ -165,7 +193,7 @@ export function createShadowling(T){
     // The character's right hand (local -X) alone draws the rune.
     // Reach forward to chest height, trace a curved angular glyph across
     // three points, flick the wrist to release, and return to the idle pose.
-    if(s===-1){
+    if(s===castingSide){
      shoulderX=castTrack(p,[[0,-.10],[.17,-.72],[.29,-1.05],[.43,-.71],[.55,-.93],[.68,-.62],[.79,-.75],[1,-.10]]);
      shoulderY=castTrack(p,[[0,0],[.17,.02],[.29,.20],[.43,-.25],[.55,.09],[.68,-.18],[.79,-.05],[1,0]]);
      shoulderZ=castTrack(p,[[0,.23],[.17,.16],[.29,.06],[.43,.32],[.55,.12],[.68,.26],[.79,.17],[1,.23]]);
@@ -201,6 +229,7 @@ export function createShadowling(T){
   }
   for(const l of legs){
    if(walk){plantLeg(l,phaseAt(time,period,l.s),run);continue}
+   if(cast){castLeg(l,step,idleY);continue}
    l.hip.rotation.set(-.17-.04*wind-.72*fall,0,l.s*.045);
    l.knee.rotation.set(.28+.075*wind+1.03*fall,0,0);
    l.foot.rotation.set(-.11-.035*wind-.18*fall,0,0);

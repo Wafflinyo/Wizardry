@@ -3,13 +3,13 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.142';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.142';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.143';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.143';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.142';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.143';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.142';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.142';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.143';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.143';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -75,7 +75,7 @@ try{
   dai.update(dt,player.position,false,walking,true,0,1.70);
  }else if(cinematic==='dialogue')dai.update(dt,player.position,true,false,true,.15);
  }
- function resize(){const w=view.clientWidth,h=view.clientHeight,v=cinematic==='wake'||cinematic==='dialogue'?Math.max(1.9,2.3*h/w):inside&&inside!=='forest'?Math.max(6.4,(zone.bounds.x+.85)*h/w,(zone.bounds.z+1.5)*.87):Math.min(17*h/w,Math.max(6.7,5.25*h/w));camera.left=-v*w/h;camera.right=v*w/h;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
+ function resize(){if(window.WizardryFieldBackdrop)return;const w=view.clientWidth,h=view.clientHeight,v=cinematic==='wake'||cinematic==='dialogue'?Math.max(1.9,2.3*h/w):inside&&inside!=='forest'?Math.max(6.4,(zone.bounds.x+.85)*h/w,(zone.bounds.z+1.5)*.87):Math.min(17*h/w,Math.max(6.7,5.25*h/w));camera.left=-v*w/h;camera.right=v*w/h;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
  new ResizeObserver(resize).observe(view);resize();
  const keys=new Set(),joy=new T.Vector2(),pad=el('joystick'),knob=el('knob');let pointer=null;
  addEventListener('keydown',e=>{if(uiStory?.open||el('info').open||el('daiDialog').open||settings.open)return;if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(e.key.toLowerCase()))e.preventDefault();keys.add(e.key.toLowerCase());if((e.key.toLowerCase()==='e'||e.key===' ')&&!e.repeat&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!uiStory?.open)use()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();joy.set(0,0);knob.style.transform=''});
@@ -100,7 +100,7 @@ try{
  function beginEncounter(rogue){
   if(encounter||!story)return;saveWorldLocation();keys.clear();joy.set(0,0);knob.style.transform='';
   const center=new T.Vector3(T.MathUtils.clamp((player.position.x+rogue.actor.position.x)/2,-1,1),0,T.MathUtils.clamp((player.position.z+rogue.actor.position.z)/2,-11,13));
-  const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,100);
+  const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.5,80);
   bc.position.set(center.x,11,center.z+21);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[];
   for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.44,.57,32),new T.MeshBasicMaterial({color:side?0xe78966:0x83c9f1,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.075;slots.add(ring)}
@@ -121,6 +121,26 @@ try{
   renderer.setPixelRatio(1);renderer.setSize(1000,730,false);renderer.render(scene,e.bc);
   let image='';try{image=renderer.domElement.toDataURL('image/jpeg',.86)}catch{}
   renderer.setPixelRatio(ratio);renderer.setSize(size.x,size.y,false);player.visible=true;zone.actors.visible=true;e.slots.visible=true;
+  // Keep the original world alive. The parent battle canvas requests a live
+  // terrain layer from this exact camera, using the same world-to-screen transform
+  // as its spell effects and slots. No per-frame JPEG encoding or scene rebuild.
+  const liveCamera=e.bc.clone(),buffer=document.createElement('canvas'),ctx=buffer.getContext('2d');
+  let lastKey='',lastDraw=-Infinity,failed=false;
+  player.visible=false;zone.actors.visible=false;e.slots.visible=false;
+  window.WizardryFieldBackdrop=(w,h,scale,ox,oy,time)=>{
+   if(failed||!ctx||!Number.isFinite(scale)||scale<=0||w<1||h<1)return null;
+   try{
+    const k=[Math.round(w),Math.round(h),scale,ox,oy].join(':');
+    if(k===lastKey&&time-lastDraw<80)return buffer;
+    const density=Math.min(1.25,1050/Math.max(w,h)),rw=Math.max(1,Math.round(w*density)),rh=Math.max(1,Math.round(h*density));
+    if(buffer.width!==rw||buffer.height!==rh){buffer.width=rw;buffer.height=rh;renderer.setPixelRatio(1);renderer.setSize(rw,rh,false)}
+    liveCamera.left=-9.5-ox/scale*.019;liveCamera.right=-9.5+(w-ox)/scale*.019;
+    liveCamera.top=6.935+oy/scale*.019;liveCamera.bottom=6.935-(h-oy)/scale*.019;liveCamera.updateProjectionMatrix();
+    for(const flicker of flickers)flicker(time/1000);
+    renderer.render(scene,liveCamera);ctx.clearRect(0,0,rw,rh);ctx.drawImage(renderer.domElement,0,0,rw,rh);
+    lastKey=k;lastDraw=time;return buffer;
+   }catch(err){failed=true;console.warn('Live field view unavailable:',err);return null}
+  };
   parent.postMessage({type:'wizardry-world-encounter',frame:story.frame,rogue:e.rogue.id,look:e.rogue.look,playerLook:story.look,background:image},location.origin);
  }
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
@@ -137,7 +157,7 @@ try{
  el('daiClose').onclick=()=>el('daiDialog').close();el('daiDialog').addEventListener('close',()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''});
  interact.onclick=use;el('closeInfo').onclick=()=>el('info').close();el('info').addEventListener('close',()=>{keys.clear();joy.set(0,0);knob.style.transform=''})
  let last=performance.now();const vec=new T.Vector2();
- renderer.setAnimationLoop(now=>{const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
+ renderer.setAnimationLoop(now=>{if(encounter?.sent)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   vec.set((keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y);if(vec.length()>1)vec.normalize();
   const moving=!encounter&&!cinematic&&!transitioning&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!uiStory?.open&&vec.length()>.1;
   // Match translation to the authored in-place strides (walk 1.08s,

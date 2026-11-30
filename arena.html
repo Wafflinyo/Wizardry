@@ -68,8 +68,8 @@
 .customize-menu{position:static!important;margin-top:7px;clear:both}
 @media(orientation:landscape) and (max-height:620px){.hand-assist{gap:4px;padding-top:4px}#confirmTarget,#passTurn{font-size:9px;min-height:30px;padding:5px 8px}}
 </style>
-<link rel="stylesheet" href="./assets/wizard-home-v135.css?v=0.355.142">
-<link rel="stylesheet" href="./assets/sanctuary-preview.css?v=0.355.142">
+<link rel="stylesheet" href="./assets/wizard-home-v135.css?v=0.355.143">
+<link rel="stylesheet" href="./assets/sanctuary-preview.css?v=0.355.143">
 <link rel="stylesheet" href="./assets/cards-readable-v145.css?v=0.350.0">
 <style>
 #floor21Intro{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;padding:clamp(6px,1.5vw,18px);pointer-events:auto;background:transparent;}
@@ -157,10 +157,54 @@ body[data-screen="home"][data-portal-view="home"] #portal{padding-bottom:calc(42
  body[data-screen=battle] #game #cardHand.cards>button.spell.card-ornate.browsed{bottom:max(9px,calc((100% - 240px)/2))}
 }
 </style>
+<style>
+/* Field combat stays edge-to-edge, with an independent bottom selection tray. */
+body[data-screen=battle][data-field-battle="1"] #portal{display:block!important;opacity:0;pointer-events:none;z-index:-1;overflow:hidden;padding:0}
+body[data-screen=battle][data-field-battle="1"] #game.game{
+ --field-tray:clamp(220px,34dvh,310px);
+ position:relative;display:grid!important;grid-template-columns:minmax(0,1fr);grid-template-rows:36px minmax(0,1fr);
+ grid-template-areas:"head" "arena";height:100dvh;max-height:none;padding:0;gap:0;overflow:hidden;background:#172b38;
+}
+body[data-screen=battle][data-field-battle="1"] #game .mast{z-index:10;min-height:36px;background:#10232e;padding:2px max(6px,env(safe-area-inset-right)) 2px max(6px,env(safe-area-inset-left));gap:5px}
+body[data-screen=battle][data-field-battle="1"] #game .brand strong{font-size:16px}
+body[data-screen=battle][data-field-battle="1"] #game .brand small{display:none}
+body[data-screen=battle][data-field-battle="1"] #game .brand-gem{flex-basis:21px;height:21px}
+body[data-screen=battle][data-field-battle="1"] #game .battle-navigation button,
+body[data-screen=battle][data-field-battle="1"] #game .mast button{font-size:10px;white-space:nowrap;padding:4px 7px;min-height:28px}
+body[data-screen=battle][data-field-battle="1"] #game .battle{padding:0;border:0;border-radius:0;background:transparent;overflow:hidden}
+body[data-screen=battle][data-field-battle="1"] #game .arena{border:0;border-radius:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important}
+body[data-screen=battle][data-field-battle="1"] #game #battleCanvas{object-fit:fill}
+body[data-screen=battle][data-field-battle="1"] #game .arena-bug{top:7px;bottom:auto;left:7px;z-index:4;font-size:9px}
+body[data-screen=battle][data-field-battle="1"] #game .battle-top{top:7px;right:7px;z-index:4}
+body[data-screen=battle][data-field-battle="1"] #game .turnbar{bottom:max(5px,env(safe-area-inset-bottom));left:7px;right:7px;z-index:7;background:#071c2bd9;border-radius:6px}
+body[data-screen=battle][data-field-battle="1"] #game #battleRecap{pointer-events:auto}
+body[data-screen=battle][data-field-battle="1"] #game .hand{
+ position:absolute;z-index:8;bottom:0;left:0;right:0;width:100%;height:var(--field-tray);min-height:0;
+ padding:5px 8px max(5px,env(safe-area-inset-bottom));border:1px solid #5a7a79;border-bottom:0;border-radius:12px 12px 0 0;
+ background:linear-gradient(180deg,#102b34f5,#081b25fa);box-shadow:0 -6px 24px #06151f66;
+ transform:translateY(105%);opacity:0;visibility:hidden;pointer-events:none;
+ transition:transform .22s ease,opacity .18s ease,visibility 0s linear .22s;
+}
+body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game .hand{
+ transform:translateY(0);opacity:1;visibility:visible;pointer-events:auto;transition:transform .22s ease,opacity .18s ease,visibility 0s;
+}
+body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game .turnbar{bottom:calc(var(--field-tray) + 5px)}
+@media(max-width:700px) and (orientation:portrait){
+ body[data-screen=battle][data-field-battle="1"] #game.game{--field-tray:clamp(225px,33dvh,300px)}
+ body[data-screen=battle][data-field-battle="1"] #game .hand{grid-template-rows:26px minmax(0,1fr) auto;gap:2px}
+ body[data-screen=battle][data-field-battle="1"] #game #cardHand.cards{--card-height:clamp(108px,17dvh,165px)}
+}
+@media(orientation:landscape) and (max-height:620px){
+ body[data-screen=battle][data-field-battle="1"] #game.game{--field-tray:clamp(180px,52dvh,260px)}
+ body[data-screen=battle][data-field-battle="1"] #game .hand{left:auto;width:min(42vw,400px);right:0;height:var(--field-tray);grid-template-rows:25px minmax(0,1fr) auto}
+ body[data-screen=battle][data-field-battle="1"][data-field-selecting="1"] #game .turnbar{bottom:5px;right:calc(min(42vw,400px) + 7px)}
+}
+@media(prefers-reduced-motion:reduce){body[data-screen=battle][data-field-battle="1"] #game .hand{transition:none}}
+</style>
 </head>
 <body data-screen="home">
 <section id="portal" aria-label="Wizardry home"></section>
-<div id="mainMenuVersion" aria-label="Game version 0.355.142">v0.355.142</div>
+<div id="mainMenuVersion" aria-label="Game version 0.355.143">v0.355.143</div>
 <main class="game" id="game">
   <header class="mast">
     <div class="brand">
@@ -400,7 +444,7 @@ body[data-screen="home"][data-portal-view="home"] #portal{padding-bottom:calc(42
 <script src="./assets/wind-fist-v123.js?v=0.147.0" defer></script>
 <script src="./assets/jack-v129.js?v=0.147.0" defer></script>
 <script src="./assets/croc-v134.js?v=0.147.0" defer></script>
-<script src="./assets/wizard-system-v135.js?v=0.355.142" defer></script>
+<script src="./assets/wizard-system-v135.js?v=0.355.143" defer></script>
 <script src="./assets/electrical-charge.js?v=0.151.0" defer></script>
 <script src="./assets/grill-master.js?v=0.153.0" defer></script>
 <script src="./assets/decay-strength.js?v=0.180.0" defer></script>
@@ -488,36 +532,36 @@ body[data-screen="home"][data-portal-view="home"] #portal{padding-bottom:calc(42
 <script src="./assets/photosynthesis.js?v=4" defer></script>
 <script src="./assets/petrify.js?v=0.354.93" defer></script>
 <script src="./assets/giant-armadillo.js?v=5" defer></script>
-<script src="./assets/shatterpoint.js?v=0.355.142" defer></script>
-<script src="./assets/permafrost.js?v=0.355.142" defer></script>
-<script src="./assets/eye-of-the-storm.js?v=0.355.142" defer></script>
-<script src="./assets/ice-mammoth-charge.js?v=0.355.142" defer></script>
+<script src="./assets/shatterpoint.js?v=0.355.143" defer></script>
+<script src="./assets/permafrost.js?v=0.355.143" defer></script>
+<script src="./assets/eye-of-the-storm.js?v=0.355.143" defer></script>
+<script src="./assets/ice-mammoth-charge.js?v=0.355.143" defer></script>
 <script src="./assets/stampede.js?v=2" defer></script>
 <script src="./assets/guardian-roots.js?v=4" defer></script>
 <script src="./assets/crystal-cavern.js?v=0.354.93" defer></script>
 <script src="./assets/quicksilver.js?v=0.354.93" defer></script>
-<script src="./assets/tidal-exchange.js?v=0.355.142" defer></script>
-<script src="./assets/undertow.js?v=0.355.142" defer></script>
-<script src="./assets/hydro-serpent.js?v=0.355.142" defer></script>
+<script src="./assets/tidal-exchange.js?v=0.355.143" defer></script>
+<script src="./assets/undertow.js?v=0.355.143" defer></script>
+<script src="./assets/hydro-serpent.js?v=0.355.143" defer></script>
 <script src="./assets/fountain-youth.js?v=0.354.93" defer></script>
 <script src="./assets/hydro-cannon.js?v=0.354.93" defer></script>
 <script src="./assets/tectonic-crush.js?v=0.354.93" defer></script>
-<script src="./assets/frostbound-colossus.js?v=0.355.142" defer></script>
-<script src="./assets/winters-embrace.js?v=0.355.142" defer></script>
-<script src="./assets/tailwind.js?v=0.355.142" defer></script>
-<script src="./assets/gravekeeper.js?v=0.355.142" defer></script>
-<script src="./assets/shadow-puppeteer.js?v=0.355.142" defer></script>
-<script src="./assets/phantom-cavalry.js?v=0.355.142" defer></script>
-<script src="./assets/soul-exchange.js?v=0.355.142" defer></script>
-<script src="./assets/abyssal-devourer.js?v=0.355.142" defer></script>
-<script src="./assets/gale-griffin.js?v=0.355.142" defer></script>
-<script src="./assets/vacuum-burst.js?v=0.355.142" defer></script>
-<script src="./assets/sky-serpent.js?v=0.355.142" defer></script>
-<script src="./arena.js?v=0.355.142" defer></script>
+<script src="./assets/frostbound-colossus.js?v=0.355.143" defer></script>
+<script src="./assets/winters-embrace.js?v=0.355.143" defer></script>
+<script src="./assets/tailwind.js?v=0.355.143" defer></script>
+<script src="./assets/gravekeeper.js?v=0.355.143" defer></script>
+<script src="./assets/shadow-puppeteer.js?v=0.355.143" defer></script>
+<script src="./assets/phantom-cavalry.js?v=0.355.143" defer></script>
+<script src="./assets/soul-exchange.js?v=0.355.143" defer></script>
+<script src="./assets/abyssal-devourer.js?v=0.355.143" defer></script>
+<script src="./assets/gale-griffin.js?v=0.355.143" defer></script>
+<script src="./assets/vacuum-burst.js?v=0.355.143" defer></script>
+<script src="./assets/sky-serpent.js?v=0.355.143" defer></script>
+<script src="./arena.js?v=0.355.143" defer></script>
 <script src="./assets/menu-music.js?v=0.341.0" defer></script>
-<script src="./assets/sanctuary-preview.js?v=0.355.142" defer></script>
-<script src="./assets/wizard-mastery-quiz.js?v=0.355.142" defer></script>
-<script src="./assets/wizard-home-v135.js?v=0.355.142" defer></script>
+<script src="./assets/sanctuary-preview.js?v=0.355.143" defer></script>
+<script src="./assets/wizard-mastery-quiz.js?v=0.355.143" defer></script>
+<script src="./assets/wizard-home-v135.js?v=0.355.143" defer></script>
 <script src="./assets/audio-settings.js?v=0.341.0" defer></script>
 <dialog id="battleLogPanel" aria-labelledby="battleLogTitle">
   <header><strong id="battleLogTitle">Battle Log</strong><form method="dialog"><button type="submit" autofocus>Close</button></form></header>

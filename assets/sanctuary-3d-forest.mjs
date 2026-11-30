@@ -13,13 +13,15 @@ export function buildForest(asset,storageKey){
  // Detailed packed earth with worn tracks, dusty shoulders and scattered stones.
  const center=z=>Math.sin((z+20)*.16)*.55,width=z=>2.04+.17*Math.sin(z*.67)+.10*Math.sin(z*2.8),roadDist=(x,z)=>Math.abs(x-center(z));
  const verts=[],cols=[],rows=144,lanes=12;
- function roadVertex(i,j){const z=-24+i/3,u=j/lanes*2-1;verts.push(center(z)+u*width(z)+.06*Math.sin(i*.8+j*2.6)*Math.abs(u),.026,z);const edge=Math.pow(Math.abs(u),2.5),rut=Math.exp(-Math.pow((Math.abs(u)-.42)*8,2));const c=new T.Color(0x806347).lerp(new T.Color(0xa58c65),edge*.72).lerp(new T.Color(0x5e4b39),rut*.24);c.multiplyScalar(.94+.08*Math.sin(i*1.9+j*2.3)+.04*Math.cos(i*.7-j));cols.push(c.r,c.g,c.b)}
+ function roadVertex(i,j){const z=-24+i/3,u=j/lanes*2-1;verts.push(center(z)+u*width(z)+.06*Math.sin(i*.8+j*2.6)*Math.abs(u),.058,z);const edge=Math.pow(Math.abs(u),2.5),rut=Math.exp(-Math.pow((Math.abs(u)-.42)*8,2));const c=new T.Color(0x806347).lerp(new T.Color(0xa58c65),edge*.72).lerp(new T.Color(0x5e4b39),rut*.24);c.multiplyScalar(.96+.045*Math.sin(i*.83+j*2.3)+.035*Math.cos(i*.36-j)+.075*Math.sin(i*.13+j*1.8)*Math.cos(i*.36+j*.71));cols.push(c.r,c.g,c.b)}
  for(let i=0;i<rows;i++)for(let j=0;j<lanes;j++){roadVertex(i,j);roadVertex(i,j+1);roadVertex(i+1,j+1);roadVertex(i,j);roadVertex(i+1,j+1);roadVertex(i+1,j)}
- const road=new T.BufferGeometry();road.setAttribute('position',new T.Float32BufferAttribute(verts,3));road.setAttribute('color',new T.Float32BufferAttribute(cols,3));road.computeVertexNormals();staticRoot.add(new T.Mesh(road,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1})));
+ const road=new T.BufferGeometry();road.setAttribute('position',new T.Float32BufferAttribute(verts,3));road.setAttribute('color',new T.Float32BufferAttribute(cols,3));road.computeVertexNormals();staticRoot.add(new T.Mesh(road,new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2})));
  const roadDetails=group(root);
- for(let row=0;row<16;row++){const z=-23+row*.45;for(let i=-3;i<=3;i++)if(rand()>Math.pow(row/16,1.25)){const x=center(z)+i*.47+(row%2)*.23;const m=mesh(roadDetails,new T.CylinderGeometry(.25,.28,.035,6),[0x96988d,0x838c87,0xa9a69a,0x8f9388][(row+i+8)%4],x,.054,z);m.rotation.y=Math.PI/6+(rand()-.5)*.24;m.scale.setScalar(1-row*.018)}}
- for(let i=0;i<420;i++){const z=-22+rand()*45,side=rand()<.5?-1:1,u=rand()<.66?.68+rand()*.30:rand()*.7,x=center(z)+side*width(z)*u;const q=.035+rand()*.075;const m=mesh(roadDetails,new T.DodecahedronGeometry(q,0),[0x9b8c72,0x716d60,0xb1a084,0x826b4d][i%4],x,.045,z);m.scale.set(1.4,.38,.9);m.rotation.y=rand()*6.28}
- for(let i=0;i<105;i++){const z=-22+rand()*44,x=center(z)+(rand()-.5)*3.1;const m=mesh(roadDetails,new T.CircleGeometry(.10+rand()*.14,6),[0x917759,0x745c42,0x9c8261][i%3],x,.033,z);m.rotation.x=-Math.PI/2;m.scale.set(.55,1.5+rand()*2,1)}
+ for(let row=0;row<16;row++){const z=-23+row*.45;for(let i=-3;i<=3;i++)if(rand()>Math.pow(row/16,1.25)){const x=center(z)+i*.47+(row%2)*.23;const m=mesh(roadDetails,new T.CylinderGeometry(.25,.28,.035,6),[0x96988d,0x838c87,0xa9a69a,0x8f9388][(row+i+8)%4],x,.088,z);m.rotation.y=Math.PI/6+(rand()-.5)*.24;m.scale.setScalar(1-row*.018)}}
+ for(let i=0;i<420;i++){const z=-22+rand()*45,side=rand()<.5?-1:1,u=rand()<.66?.68+rand()*.30:rand()*.7,x=center(z)+side*width(z)*u;const q=.035+rand()*.075;const m=mesh(roadDetails,new T.DodecahedronGeometry(q,0),[0x9b8c72,0x716d60,0xb1a084,0x826b4d][i%4],x,.086,z);m.scale.set(1.4,.38,.9);m.rotation.y=rand()*6.28}
+ // Surface mottling is part of the road vertex colors, not overlapping flat decals.
+ // Keep the same random sequence so existing trees and grass stay in place.
+ for(let i=0;i<105;i++)for(let j=0;j<4;j++)rand();
  batchStatic(roadDetails);
  // Same grass blades and small blossoms as Lupen Sanctuary.
  const grass=[],grassColors=[],flowers=[],flowerColors=[];

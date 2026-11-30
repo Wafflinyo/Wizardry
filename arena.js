@@ -512,6 +512,11 @@
   const ONLINE_TEAM_OFFSET=120,ONLINE_ARENA_MARGIN=140;
   const arenaSideSize=(size,tower,team)=>tower&&team===0?tower.partySize:size;
   function battleCamera(vw,vh,battle){
+    if(battle.fieldBattle){
+      // The hand floats over the bottom of a fixed camera; it never resizes it.
+      const fit=Math.max(.001,Math.min(vw/W,vh/(vw<700?1080:890)));
+      return {scale:fit,x:(vw-W*fit)/2,y:Math.max(0,Math.min(34,(vh-730*fit)*.10))};
+    }
     const fieldHeight=Math.max(1,vh-30),sceneHeight=battle.size>1?730:H;
     const worldWidth=W+(battle.mode==="online"?2*ONLINE_ARENA_MARGIN:0);
     const fit=Math.min(vw/worldWidth,fieldHeight/sceneHeight);
@@ -526,7 +531,7 @@
   const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
   const rand=(seed)=>{let n=(seed*9301+49297)%233280;return n/233280};
   const FIELD_SLOTS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
-  let fieldBackground=null;
+  let fieldBackground=null,fieldLive=null;
   let state=null,background=null,frameLast=0,spriteCache={},handSwipe=null,lastHandArtKey="";
   // User-approved, transparent 12-frame idle + 16-frame casting atlas.
   const zenPortrait=new Image();
@@ -4935,6 +4940,14 @@
       target=correctTarget()||(!card?getUnit(state.selectedTarget):null),
       toPlan=alive(state.planningSide).length,
       count=alive(state.planningSide).filter(u=>state.plans[u.id]).length;
+    const field=!!state.fieldBattle;
+    const selecting=field&&planning&&!!c&&!state.plans[c.id]&&!requiresRest(c);
+    if(document.body?.dataset){
+      if(field){document.body.dataset.fieldBattle='1';document.body.dataset.fieldSelecting=selecting?'1':'0';}
+      else{delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;}
+    }
+    const tray=document.querySelector('#game .hand');
+    if(tray){tray.inert=field&&!selecting;if(field&&!selecting)tray.setAttribute('aria-hidden','true');else tray.removeAttribute('aria-hidden');}
     ui.round.textContent="ROUND "+state.round;
     ui.phase.textContent=planning?(state.planningSide?"TEAM B · SELECT":"YOUR MOVE"):
       state.phase==="finished"?"BATTLE COMPLETE":state.phase==="ending"?"FINAL DEFEAT":"RESOLVING SPELLS";
@@ -6797,11 +6810,13 @@
       for(const layer of fieldLayers)paintFieldLandscape(layer,{x,y,width,height,background});
       if(state.animation?.card.id==="thunderbirds"&&state.animation.stage==="summon")window.Thunderbirds?.sky(g,{x,y,width,height,time,p:clamp(state.animation.elapsed/state.animation.duration,0,1)});
       g.restore();}
+    let liveField=false;
+    if(state.fieldBattle&&fieldLive){try{const source=fieldLive(vw,vh,fit,camera.x,camera.y,time);if(source){g.save();g.setTransform(ratio,0,0,ratio,0,0);g.drawImage(source,0,0,vw,vh);g.restore();liveField=true;}}catch(err){fieldLive=null;console.warn('Field backdrop fallback:',err);}}
     g.setTransform(ratio*fit,0,0,ratio*fit,ratio*camera.x,ratio*camera.y);
     if(impactShake)g.translate(impactShake.x,impactShake.y);
     const quake=state.animation?.card?.id==="zeus"&&state.animation.stage==="summon"?window.WIZARDRY_ZEUS_V119?.shake(clamp(state.animation.elapsed/state.animation.duration,0,1)):state.animation?.card?.id==="kineticsand"&&state.animation.stage==="summon"?sandGripShake(clamp(state.animation.elapsed/state.animation.duration,0,1)):state.animation?.card?.id==="bender"?window.WIZARDRY_STONE_BENDER_V83?.cameraShake({stage:state.animation.stage,progress:clamp(state.animation.elapsed/state.animation.duration,0,1)}):state.animation?.card?.id==="centaur"&&state.animation.stage==="summon"?window.WIZARDRY_CENTAUR_V100?.impactKick(clamp(state.animation.elapsed/state.animation.duration,0,1)):null;
     if(quake&&(quake.x||quake.y))g.translate(quake.x,quake.y);
-    if(state.fieldBattle){if(fieldBackground?.complete&&fieldBackground.naturalWidth)g.drawImage(fieldBackground,0,0,W,730);else{g.fillStyle='#4f6545';g.fillRect(0,0,W,730)}for(const side of [0,1])for(let i=0;i<4;i++){if(state.units.some(u=>u.team===side&&u.index===i))continue;const [x,y]=FIELD_SLOTS[side][i],col=side?'#d9a389':'#9bc6dc';ellipse(g,x,y,42,13,'#14271f38',col,1.8);ellipse(g,x,y,36,10,null,col+'77',1)}for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:730,background:fieldBackground});}else if(!background){drawBackground(g);for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:H});}
+    if(state.fieldBattle){if(!liveField){if(fieldBackground?.complete&&fieldBackground.naturalWidth)g.drawImage(fieldBackground,0,0,W,730);else{g.fillStyle='#4f6545';g.fillRect(0,0,W,730)}}for(const side of [0,1])for(let i=0;i<4;i++){if(state.units.some(u=>u.team===side&&u.index===i))continue;const [x,y]=FIELD_SLOTS[side][i],col=side?'#d9a389':'#9bc6dc';ellipse(g,x,y,42,13,'#14271f38',col,1.8);ellipse(g,x,y,36,10,null,col+'77',1)}for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:730,background:fieldBackground});}else if(!background){drawBackground(g);for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:H});}
     if(floorIntro){drawFloorIntro(time);return;}
     const galeCast=state.animation?.card?.id==="eyeofthestorm"&&state.animation.stage==="summon"?state.animation:null;
     if(galeCast){const source=getUnit(galeCast.source);g.save();g.setTransform(ratio,0,0,ratio,0,0);window.EyeOfTheStorm?.draw(g,{width:vw,height:vh,progress:clamp(galeCast.elapsed/galeCast.duration,0,1),dir:source?.team===1?-1:1,layer:"back"});g.restore();}
@@ -8377,8 +8392,8 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{activeRoster=null;setBattle('story',1,null,true,'rogueWizard','wind');state.fieldBattle=true;state.size=4;state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name='Rogue Wizard'}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
-    clearFieldBattle:()=>{fieldBackground=null;},
+    startFieldBattle:(entry)=>{activeRoster=null;fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,'rogueWizard','wind');state.fieldBattle=true;state.size=4;state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name='Rogue Wizard'}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
+    clearFieldBattle:()=>{fieldBackground=null;fieldLive=null;delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},
     switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
     startCardTester:(size=1)=>{activeRoster=null;setBattle('tester',size);},

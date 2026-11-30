@@ -12,6 +12,7 @@ import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.174';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.179';
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.179';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.181';
 const isWild=id=>id==='forest'||id==='lokinRoad'||id==='lokinTown';
 // Match the combat canvas's 2x pixel ratio on normal phones; bound GPU work
 // on very large desktops instead of globally downscaling the battlefield.
@@ -111,7 +112,18 @@ try{
  function resize(){if(window.WizardryFieldBackdrop)return;const w=view.clientWidth,h=view.clientHeight,v=cinematic==='wake'||cinematic==='dialogue'?Math.max(1.9,2.3*h/w):inside&&!isWild(inside)?Math.max(6.4,(zone.bounds.x+.85)*h/w,(zone.bounds.z+1.5)*.87):Math.min(17*h/w,Math.max(6.7,5.25*h/w));camera.left=-v*w/h;camera.right=v*w/h;camera.top=v;camera.bottom=-v;camera.updateProjectionMatrix();renderer.setSize(w,h,false)}
  new ResizeObserver(resize).observe(view);resize();
  const keys=new Set(),joy=new T.Vector2(),pad=el('joystick'),knob=el('knob');let pointer=null;
- addEventListener('keydown',e=>{if(uiStory?.open||el('info').open||el('daiDialog').open||settings.open||el('worldInventoryDialog')?.open)return;if(['arrowup','arrowdown','arrowleft','arrowright','w','a','s','d',' '].includes(e.key.toLowerCase()))e.preventDefault();keys.add(e.key.toLowerCase());if((e.key.toLowerCase()==='e'||e.key===' ')&&!e.repeat&&!el('info').open&&!el('daiDialog').open&&!settings.open&&!el('worldInventoryDialog')?.open&&!uiStory?.open)use()});addEventListener('keyup',e=>keys.delete(e.key.toLowerCase()));addEventListener('blur',()=>{keys.clear();joy.set(0,0);knob.style.transform=''});
+ const resetInput=()=>{keys.clear();joy.set(0,0);knob.style.transform=''};
+ window.WizardryResetWorldInput=resetInput;
+ const modalOpen=()=>!!(uiStory?.open||el('info').open||el('daiDialog').open||settings.open||el('worldInventoryDialog')?.open);
+ addEventListener('keydown',e=>{
+  const k=moveKey(e);
+  if(e.ctrlKey||e.metaKey||e.altKey||modalOpen()||encounter||cinematic||transitioning||e.target?.matches?.('input,textarea,select,[contenteditable=true]'))return;
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','e'].includes(k))e.preventDefault();
+  if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright','shift'].includes(k))keys.add(k);
+  if((k==='e'||k===' ')&&!e.repeat)use();
+ });
+ addEventListener('keyup',e=>keys.delete(moveKey(e)));addEventListener('blur',resetInput);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
  function stick(e){const r=pad.getBoundingClientRect();joy.set((e.clientX-r.left-r.width/2)/(r.width*.36),(e.clientY-r.top-r.height/2)/(r.height*.36));if(joy.length()>1)joy.normalize();knob.style.transform='translate('+joy.x*r.width*.28+'px,'+joy.y*r.height*.28+'px)'}
  pad.addEventListener('pointerdown',e=>{pointer=e.pointerId;pad.setPointerCapture(pointer);stick(e)});pad.addEventListener('pointermove',e=>{if(e.pointerId===pointer)stick(e)});for(const ev of ['pointerup','pointercancel','lostpointercapture'])pad.addEventListener(ev,e=>{if(e.pointerId===pointer){pointer=null;joy.set(0,0);knob.style.transform=''}});
  function walkable(x,z){const b=zone.bounds;return (zone.walkBounds?zone.walkBounds(x,z):Math.abs(x)<=b.x&&Math.abs(z)<=b.z)&&!zone.colliders.some(c=>Math.abs(x-c.x)<c.w+.29&&Math.abs(z-c.z)<c.d+.29)}
@@ -297,18 +309,46 @@ try{
   saveWorldLocation();renderer.render(scene,camera);return true;
  };
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
- async function switchZone(id){if(transitioning)return;if((id==='lokinRoad'||id==='lokinTown')&&partyCode){toast='Leave your party before entering Route II for now.';toastUntil=performance.now()+3500;return;}cancelVictoryDance();returnCamera=null;camera.far=100;camera.updateProjectionMatrix();transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
-  if(!inside)outdoorReturn=[player.position.x,player.position.z];
-  const from=inside;if(from==='library'&&id==='libraryBasement')libraryReturn=[player.position.x,player.position.z];
+ let portalRetryAt=0;
+ async function switchZone(id){if(transitioning||performance.now()<portalRetryAt)return;if((id==='lokinRoad'||id==='lokinTown')&&partyCode){toast='Leave your party before entering Route II for now.';toastUntil=performance.now()+3500;portalRetryAt=performance.now()+1500;return;}cancelVictoryDance();returnCamera=null;camera.far=100;camera.updateProjectionMatrix();transitioning=true;near=null;interact.disabled=true;fade.classList.add('black');await wait(280);
+  if(!inside){const door=zone.points.find(q=>q.id===id&&q.door);outdoorReturn=door?[door.x,door.z+1.15]:[player.position.x,player.position.z];}
+  const from=inside;if(from==='library'&&id==='libraryBasement')libraryReturn=[3.15,4.0];
   const previous=zone;scene.remove(previous.root);previous.dispose?.();previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
-  inside=['exit','forestReturn'].includes(id)?null:id==='lokinReturn'?'forest':id==='townReturn'?'lokinRoad':id;zone=makeZone(inside);scene.add(zone.root);placeDai();placeElora();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(id==='forestReturn'?[0,10.4]:id==='lokinReturn'?[-27.2,4.65]:id==='townReturn'?[-20.5,25.8]:from==='libraryBasement'&&id==='library'?(libraryReturn||zone.basementReturn):inside?zone.spawn:outdoorReturn);if(id==='lokinTown')player.rotation.y=0;else if(id==='townReturn')player.rotation.y=Math.PI;else if(id==='lokinRoad')player.rotation.y=LOKIN_ENTRY_YAW;else if(id==='forestReturn')player.rotation.y=Math.PI;else if(id==='lokinReturn')player.rotation.y=Math.PI/2;else if(id==='forest')player.rotation.y=0;resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;safeUntil=performance.now()+4000;saveWorldLocation();
+  inside=['exit','forestReturn'].includes(id)?null:id==='lokinReturn'?'forest':id==='townReturn'?'lokinRoad':id;zone=makeZone(inside);scene.add(zone.root);placeDai();placeElora();if(!picked){scene.add(dose);dose.position.set(1.31,1.13,-3.35);dose.visible=inside==='libraryBasement'}else dose.visible=false;bindFlickers();roomLighting();el('title').textContent=zone.title;spawn(id==='forestReturn'?[0,10.4]:id==='lokinReturn'?[-27.2,4.65]:id==='townReturn'?[-20.5,25.8]:from==='libraryBasement'&&id==='library'?(libraryReturn||[3.15,4.0]):id==='libraryBasement'?[2.0,3.65]:inside?zone.spawn:outdoorReturn);if(id==='lokinTown')player.rotation.y=0;else if(id==='townReturn')player.rotation.y=Math.PI;else if(id==='lokinRoad')player.rotation.y=LOKIN_ENTRY_YAW;else if(id==='forestReturn')player.rotation.y=Math.PI;else if(id==='lokinReturn')player.rotation.y=Math.PI/2;else if(id==='forest')player.rotation.y=0;else if(id==='exit')player.rotation.y=0;else if(from==='libraryBasement'&&id==='library')player.rotation.y=-Math.PI/2;else if(id==='libraryBasement')player.rotation.y=-Math.PI/2;else if(!from&&['shop','library'].includes(id))player.rotation.y=Math.PI;resize();await wait(90);fade.classList.remove('black');await wait(280);transitioning=false;portalRetryAt=performance.now()+350;safeUntil=performance.now()+4000;saveWorldLocation();
  }
  const descriptions={cathedral:'The trail to Yelvin leads into this ruined cathedral. The maze dungeon is not open yet.',footExit:'The road leads out of Lupen’s Sanctuary toward Lokin and the other regions. Load a wizard to begin a journey.',shrine:'The active Teleportation Shrine connects Lupen’s refuges. The teleport system remains in the original Sanctuary Preview.',quests:'Lost Contact · Speak with Dai-diara and investigate Lokin Sanctuary. Quest progression remains in the original preview.',battle:'Register here for a practice battle. Combat still uses the existing Card Tester arena.',elora:ELORA_GREETING,books:'Browse the library spell catalog in the existing Sanctuary Preview. Rotating stock is unchanged.',craft:'Alchemy workbench. Potion crafting remains in the existing Sanctuary Preview.',wakeBed:'The bed where your wizard first wakes up after being brought to Lupen’s Sanctuary.'};
- function use(){if(encounter||transitioning||cinematic||uiStory?.open||settings.open||el('worldInventoryDialog')?.open||!near)return;if(near.id==='partyEncounter'){void parent.WizardryStoryPartyCommand('joinbattle').catch(e=>{toast=e.message;toastUntil=performance.now()+3000});return;}if(near.blocked){toast='The road is blocked by fallen trees.';toastUntil=performance.now()+3500;return;}if(near.id==='footExit'){void switchZone('forest');return;}if(near.loot){void pickLoot(near.loot);return;}if(near.id==='dai'){daiTalking=true;if(uiStory){uiStory.upstairs();return}daiLine=0;showDaiLine();el('daiDialog').showModal();return}if(near.door){void switchZone(near.id);return}if(story&&['elora','craft'].includes(near.id)&&window.WizardryOpenShop){keys.clear();joy.set(0,0);knob.style.transform='';window.WizardryOpenShop(near.id==='craft'?'craft':'buy');return}el('eloraPortrait').hidden=near.id!=='elora';el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
+ function use(q=near){if(encounter||transitioning||cinematic||modalOpen()||!q)return;if(q.id!=='partyEncounter'&&!withinInteraction(q,player.position))return;near=q;if(near.id==='partyEncounter'){void parent.WizardryStoryPartyCommand('joinbattle').catch(e=>{toast=e.message;toastUntil=performance.now()+3000});return;}if(near.blocked){toast='The road is blocked by fallen trees.';toastUntil=performance.now()+3500;return;}if(routeIds.has(near.id)||near.door)return;if(near.loot){void pickLoot(near.loot);return;}if(near.id==='dai'){daiTalking=true;if(uiStory){uiStory.upstairs();return}daiLine=0;showDaiLine();el('daiDialog').showModal();return}if(story&&['elora','craft'].includes(near.id)&&window.WizardryOpenShop){keys.clear();joy.set(0,0);knob.style.transform='';window.WizardryOpenShop(near.id==='craft'?'craft':'buy');return}el('eloraPortrait').hidden=near.id!=='elora';el('dialogTitle').textContent=near.label;el('dialogText').textContent=descriptions[near.id]||'';el('battleLink').hidden=near.id!=='battle';el('info').showModal()}
  function showDaiLine(){el('daiText').textContent=DAI_DIALOGUE[daiLine];el('daiNext').textContent=daiLine===DAI_DIALOGUE.length-1?'Finish':'Continue';}
  el('daiNext').onclick=()=>{if(daiLine+1<DAI_DIALOGUE.length){daiLine++;showDaiLine()}else el('daiDialog').close()};
  el('daiClose').onclick=()=>el('daiDialog').close();el('daiDialog').addEventListener('close',()=>{daiTalking=false;keys.clear();joy.set(0,0);knob.style.transform=''});
- interact.onclick=use;el('closeInfo').onclick=()=>el('info').close();el('info').addEventListener('close',()=>{keys.clear();joy.set(0,0);knob.style.transform=''})
+ interact.onclick=()=>use();el('closeInfo').onclick=()=>el('info').close();el('info').addEventListener('close',()=>{keys.clear();joy.set(0,0);knob.style.transform=''})
+ const clickRay=new T.Raycaster(),clickNdc=new T.Vector2(),projected=new T.Vector3(),groundHit=new T.Vector3(),clickPlane=new T.Plane(new T.Vector3(0,1,0),0);
+ function clickedInteraction(e){
+  if(e.button!==0||e.pointerType==='touch'||encounter||transitioning||cinematic||modalOpen())return;
+  const rect=renderer.domElement.getBoundingClientRect();if(!rect.width||!rect.height)return;
+  const candidates=zone.points.filter(q=>!routeIds.has(q.id)&&!q.door&&!q.blocked&&Number.isFinite(q.x)&&Number.isFinite(q.z)&&withinInteraction(q,player.position));
+  clickNdc.set((e.clientX-rect.left)/rect.width*2-1,1-(e.clientY-rect.top)/rect.height*2);clickRay.setFromCamera(clickNdc,camera);
+  let hit=null,depth=Infinity;
+  for(const q of candidates){
+   const object=q.loot?.g||(q.id==='elora'?elora.root:q.id==='dai'?dai.root:null);
+   if(!object?.visible)continue;
+   const result=clickRay.intersectObject(object,true)[0];if(result&&result.distance<depth){hit=q;depth=result.distance}
+  }
+  if(!hit){
+   let best=Infinity;const ground=clickRay.ray.intersectPlane(clickPlane,groundHit);
+   for(const q of candidates){
+    const anchors=q.id==='elora'?[[0,1.15,-2.72],[0,.95,-1.25]]:q.id==='craft'?[[-4.1,1.08,.82]]:q.id==='books'?[[0,1.1,-3.16]]:q.id==='quests'?[[-2.6,1.2,-2.9]]:q.id==='wakeBed'?[[-2.65,.9,-1.22]]:[[q.x,.5,q.z],[q.x,1.1,q.z]];
+    anchors.push([q.x,0,q.z]);let d=Infinity;
+    for(const [x,y,z] of anchors){projected.set(x,y,z).project(camera);d=Math.min(d,Math.hypot(e.clientX-rect.left-(projected.x+1)*rect.width/2,e.clientY-rect.top-(1-projected.y)*rect.height/2))}
+    const limit=q.loot?23:36,g=ground?Math.hypot(ground.x-q.x,ground.z-q.z):Infinity;
+    if((d<=limit&&d<best)||(g<.48&&best>limit)){best=Math.min(d,limit);hit=q}
+   }
+  }
+  if(hit){resetInput();use(hit)}
+ }
+ renderer.domElement.addEventListener('pointerup',clickedInteraction);
+ renderer.domElement.tabIndex=0;renderer.domElement.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse')renderer.domElement.focus({preventScroll:true})});
+ document.addEventListener('wizardry-inventory-reset',resetInput);
  let last=performance.now();const vec=new T.Vector2();
  renderer.setAnimationLoop(now=>{if(encounter?.sent&&!encounter.returning)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   vec.set((keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y);if(vec.length()>1)vec.normalize();
@@ -319,17 +359,14 @@ try{
   const run=alwaysRun||keys.has('shift'),speed=run?3.85:1.02;
   let traveled=0;
   if(moving){const p=player.position,ox=p.x,oz=p.z,dx=vec.x*dt*speed,dz=vec.y*dt*speed;if(walkable(p.x+dx,p.z))p.x+=dx;if(walkable(p.x,p.z+dz))p.z+=dz;traveled=Math.hypot(p.x-ox,p.z-oz);p.y=groundY(p.x,p.z);const yaw=Math.atan2(vec.x,vec.y),delta=Math.atan2(Math.sin(yaw-player.rotation.y),Math.cos(yaw-player.rotation.y));player.rotation.y+=delta*Math.min(1,dt*15)}
-  // Crossing either shared road boundary also works without pressing Interact.
-  if(moving&&traveled>.0001&&!transitioning){
-   if(inside==='forest'&&player.position.x<=-30.25&&Math.abs(player.position.z-3.85)<1.65&&vec.x<0)void switchZone('lokinRoad');
-   else if(inside==='lokinRoad'&&player.position.z>=28.05&&Math.abs(player.position.x+20.5)<1.8&&vec.y>0)void switchZone('lokinTown');
-   else if(inside==='lokinTown'&&player.position.z<=-38.2&&Math.abs(player.position.x)<1.8&&vec.y<0)void switchZone('townReturn');
-   else if(inside==='lokinRoad'&&player.position.x>=29.55&&Math.abs(player.position.z-LOKIN_RETURN[1])<1.65&&vec.x>0)void switchZone('lokinReturn');
+  if(moving&&!transitioning&&now>=portalRetryAt){
+   const p=player.position,next=routeCrossing(inside,p.x,p.z,vec.x,vec.y)||doorwayCrossing(inside,p.x,p.z,vec.x,vec.y,zone.points,zone.bounds);
+   if(next)void switchZone(next);
   }
   el('skipCinematic').hidden=!(cinematic==='wake'||cinematic==='depart');
   const walking=traveled>.0001;lastWalking=walking;lastRunning=run;updatePeers(dt);if(!dancing)play(walking?(run?'Run':'Walk'):'Idle');if(action)action.setEffectiveTimeScale(walking?Math.max(.2,Math.min(run?1.95:1.15,traveled/Math.max(.0001,dt*speed)*(run?1.9:1))):1);mixer.update(dt);if(cinematic)cinematicTick(dt);else if(dai.root.visible){const reach=giftTime>0?Math.sin(Math.PI*(1-giftTime/1.45))*.75:0;dai.update(dt,player.position,daiTalking,false,false,reach);if(giftTime>0){giftTime=Math.max(0,giftTime-dt);if(!giftTime)giftProps.visible=false}}if(elora.root.visible)elora.update(dt);if(isWild(inside)&&!encounter&&!transitioning)zone.update(dt,player.position,!!story&&now>safeUntil&&!settings.open&&!el('worldInventoryDialog')?.open&&!el('info').open,beginEncounter,now/1000);tickWorldVitals(now);if(now-lastLocationTime>250){lastLocationTime=now;saveWorldLocation()}zone.tick(now/1000);for(const flicker of flickers)flicker(now/1000);if(encounter)encounterTick(dt);else{updateCamera(dt);tickReturnCamera(dt)}
-  near=null;let best=Infinity;if(!encounter&&!transitioning&&!cinematic)for(const q of zone.points){if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
+  near=null;let best=Infinity;if(!encounter&&!transitioning&&!cinematic)for(const q of zone.points){if(routeIds.has(q.id)||q.door)continue;if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r&&d<best){near=q;best=d}}
   if(!encounter&&!transitioning&&!cinematic&&inside==='forest'&&partyBattle?.status==='active'&&Math.hypot(player.position.x-partyBattle.center.x,player.position.z-partyBattle.center.z)<6.7)near={id:'partyEncounter',label:'Join your party’s battle'};
-  interact.disabled=!near;interact.textContent=near?(near.door?(near.id==='exit'?'Leave':near.id==='libraryBasement'?'Go Down':inside==='libraryBasement'?'Go Up':'Enter'):near.id==='partyEncounter'?'Join Battle':near.blocked?'Inspect':near.loot?'Collect':near.id==='footExit'?'Leave Sanctuary':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=encounter?(encounter.returning?'':'Rogue Wizard · entering battle'):now<toastUntil?toast:cinematic==='wake'?'Regaining consciousness…':near?near.label:'';renderer.render(scene,camera);
+  interact.disabled=!near;interact.hidden=!near;interact.textContent=near?(near.id==='partyEncounter'?'Join Battle':near.blocked?'Inspect':near.loot?'Collect':['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=!encounter&&!cinematic&&now<toastUntil?toast:'';renderer.render(scene,camera);
  });el('loading').hidden=true;
 }catch(err){el('loading').textContent='3D Sanctuary could not load: '+err.message;console.error(err)}

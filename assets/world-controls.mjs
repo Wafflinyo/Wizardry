@@ -1,0 +1,22 @@
+export const moveKey=e=>({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyI:'i',ShiftLeft:'shift',ShiftRight:'shift',ArrowUp:'arrowup',ArrowDown:'arrowdown',ArrowLeft:'arrowleft',ArrowRight:'arrowright',Space:' '})[e.code]||String(e.key||'').toLowerCase();
+export const routeIds=new Set(['footExit','forestReturn','lokinRoad','lokinReturn','lokinTown','townReturn']);
+export function routeCrossing(inside,x,z,dx,dz){
+ if(!inside&&z>=11.25&&Math.abs(x)<1.35&&dz>.1)return 'forest';
+ if(inside==='forest'&&z<=-21&&Math.abs(x)<1.4&&dz<-.1)return 'forestReturn';
+ if(inside==='forest'&&x<=-30.05&&Math.abs(z-3.85)<1.65&&dx<-.1)return 'lokinRoad';
+ if(inside==='lokinRoad'&&z>=27.8&&Math.abs(x+20.5)<1.65&&dz>.1)return 'lokinTown';
+ if(inside==='lokinRoad'&&x>=29.3&&Math.abs(z+2.6)<1.55&&dx>.1)return 'lokinReturn';
+ if(inside==='lokinTown'&&z<=-38&&Math.abs(x)<1.6&&dz<-.1)return 'townReturn';
+ return null;
+}
+export function doorwayCrossing(inside,x,z,dx,dz,points,bounds){
+ for(const q of points){
+  if(!q.door||routeIds.has(q.id))continue;
+  if(!inside&&['shop','library'].includes(q.id)&&dz<-.1&&Math.abs(x-q.x)<.85&&z<=q.z-.48&&z>=q.z-.72)return q.id;
+  if(['shop','library'].includes(inside)&&q.id==='exit'&&dz>.1&&Math.abs(x-q.x)<.82&&z>=bounds.z-.20)return 'exit';
+  if(inside==='library'&&q.id==='libraryBasement'&&dz<-.1&&Math.abs(x-q.x)<.55&&z<=q.z+.08&&z>=q.z-.3)return q.id;
+  if(inside==='libraryBasement'&&q.id==='library'&&dz<-.1&&Math.abs(x-q.x)<.55&&z<=q.z+.04&&z>=q.z-.14)return q.id;
+ }
+ return null;
+}
+export function withinInteraction(q,p){return Math.hypot(p.x-q.x,p.z-q.z)<=q.r+.18}

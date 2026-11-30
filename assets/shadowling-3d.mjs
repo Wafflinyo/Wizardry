@@ -56,10 +56,12 @@ export function createShadowling(T){
   for(let i=0;i<3;i++){
    const x=(i-1)*.105,knuckle=joint(wrist,x,-.125,-.015,'Finger '+i);
    jointCore(knuckle,'Finger knuckle',.047,.054,.047);
-   taper(knuckle,[[0,0,0],[x*.16,-.105,-.014],[x*.10,-.19,-.067],[-x*.12,-.238,-.133],[-x*.20,-.245,-.186]],[.047,.039,.029,.017,.003],'Inward hooked claw',6);
+   // Both hands hook toward the body's centre (-s), then back into the palm (-Z).
+   // The terminal segment doubles back upward instead of flaring away from the wrist.
+   taper(knuckle,[[0,0,0],[x*.08-s*.019,-.093,-.018],[-s*.068,-.158,-.068],[-s*.133,-.174,-.115],[-s*.178,-.143,-.142],[-s*.185,-.105,-.15]],[.047,.039,.031,.022,.012,.003],'Medially curled claw',6);
    fingers.push(knuckle);
   }
-  taper(wrist,[[-s*.105,-.052,-.005],[-s*.17,-.11,-.041],[-s*.165,-.168,-.096],[-s*.108,-.194,-.145]],[.049,.043,.026,.003],'Medial opposing claw',6);
+  taper(wrist,[[-s*.105,-.052,-.005],[-s*.166,-.098,-.038],[-s*.186,-.145,-.087],[-s*.165,-.159,-.135],[-s*.139,-.135,-.155]],[.049,.042,.03,.018,.003],'Medial opposing claw',6);
   arms.push({shoulder,elbow,wrist,fingers,s});
   const hip=joint(pelvis,s*.19,-.03,0,'Hip '+s);
   jointCore(hip,'Continuous hip joint',.15,.15,.15);
@@ -75,15 +77,76 @@ export function createShadowling(T){
   jointCore(foot,'Continuous ankle joint',.081,.105,.085);
   taper(foot,[[0,0,-.04],[0,-.075,.06],[0,-.12,.17]],[[.075,.095],[.085,.135],[.052,.15]],'Angular foot');
   for(let i=0;i<3;i++){const x=(i-1)*.091;taper(foot,[[x,-.09,.10],[x*1.3,-.12,.23],[x*1.55,-.14,.34]],[.05,.038,.003],'Pointed toe',5)}
-  legs.push({hip,knee,foot,s});
+  // Give the foot an actual heel pad and retain the original forward talons.
+  taper(foot,[[0,-.024,-.062],[0,-.083,-.079],[0,-.126,-.052]],[[.062,.077],[.065,.105],[.046,.085]],'Heel pad',8);
+  // Cache local sole samples so ankle height can follow the lowest point
+  // of the actual rotated foot rather than a guessed ground offset.
+  const sole=[];
+  foot.updateMatrixWorld(true);
+  for(const m of foot.children){if(!m.isMesh)continue;m.updateMatrix();const pos=m.geometry.getAttribute('position');for(let i=0;i<pos.count;i++){const v=new T.Vector3().fromBufferAttribute(pos,i).applyMatrix4(m.matrix);sole.push([v.y,v.z])}}
+  legs.push({hip,knee,foot,s,sole});
+ }
+ const lerp=(a,b,t)=>a+(b-a)*t;
+ const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+ const smooth=t=>t*t*(3-2*t);
+ const phaseAt=(time,period,side)=>((time/period+(side===1?.5:0))%1+1)%1;
+ function gait(phase,run){
+  const stance=run?.49:.63,stride=run?.34:.25,height=run?.255:.16;
+  let z,lift=0,pitch;
+  if(phase<stance){
+   const q=phase/stance;z=lerp(stride,-stride,q);
+   // Heel strike (toes raised), flat support, then heel rise / toe-off.
+   if(q<.23)pitch=lerp(-.30,0,smooth(q/.23));
+   else if(q<.65)pitch=0;
+   else pitch=lerp(0,run?.61:.48,smooth((q-.65)/.35));
+  }else{
+   const q=(phase-stance)/(1-stance);z=lerp(-stride,stride,smooth(q));
+   lift=height*Math.sin(Math.PI*q);
+   pitch=q<.42?lerp(run?.61:.48,.10,smooth(q/.42)):lerp(.10,-.30,smooth((q-.42)/.58));
+  }
+  return {z,lift,pitch};
+ }
+ function plantLeg(l,phase,run){
+  const {z,lift,pitch}=gait(phase,run);
+  const cos=Math.cos(pitch),sin=Math.sin(pitch);
+  let low=Infinity;for(const [y,fz] of l.sole)low=Math.min(low,y*cos-fz*sin);
+  // Solve the two actual thigh/shin lengths in the sagittal plane.
+  // The rest mesh already has a forward thigh and a backward shin.
+  const aLen=Math.hypot(.39,.13),bLen=Math.hypot(.38,.10);
+  const down=pelvis.position.y-.03+low-lift;
+  const d=clamp(Math.hypot(down,z),.10,aLen+bLen-.003);
+  const aim=Math.atan2(z,down);
+  const a=aim+Math.acos(clamp((aLen*aLen+d*d-bLen*bLen)/(2*aLen*d),-1,1));
+  const b=aim-Math.acos(clamp((bLen*bLen+d*d-aLen*aLen)/(2*bLen*d),-1,1));
+  const hipX=Math.atan2(.13,.39)-a,kneeX=Math.atan2(-.10,.38)-hipX-b;
+  l.hip.rotation.set(hipX,0,0);l.knee.rotation.set(kneeX,0,0);
+  l.foot.rotation.set(pitch-hipX-kneeX,0,0);
  }
  function pose(kind,time){
-  const w=time*3.2,cast=kind==='Cast'||kind==='BattleCast',walk=kind==='Walk'||kind==='Run',defeat=kind==='Defeat',p=Math.min(1,Math.max(0,time/(defeat?1.65:1.45))),wind=cast?Math.sin(Math.PI*p):0,strike=cast?Math.sin(Math.PI*Math.max(0,(p-.34)/.66)):0,fall=defeat?p*p*(3-2*p):0,step=walk?time*(kind==='Run'?10:6):0;
-  root.position.y=0;root.rotation.set(0,0,0);pelvis.position.y=.96+(walk?.035*Math.cos(step*2):.018*Math.sin(w))-.67*fall;pelvis.rotation.set(.08*fall,walk?.065*Math.sin(step):0,-.12*fall);
-  torso.rotation.set(.16+.025*Math.sin(w)-.28*wind+.30*strike+.55*fall,.07*Math.sin(w*.5)*(1-fall),.12*fall);
+  const w=time*3.2,cast=kind==='Cast'||kind==='BattleCast',walk=kind==='Walk'||kind==='Run',defeat=kind==='Defeat',p=Math.min(1,Math.max(0,time/(defeat?1.65:1.45))),wind=cast?Math.sin(Math.PI*p):0,strike=cast?Math.sin(Math.PI*Math.max(0,(p-.34)/.66)):0,fall=defeat?p*p*(3-2*p):0;
+  const run=kind==='Run',period=run?.72:1.08,cycle=time/period*2*Math.PI;
+  root.position.y=0;root.rotation.set(0,0,0);
+  pelvis.position.y=walk?(run?.865:.88)-.013*Math.cos(cycle*2):.96+.018*Math.sin(w)-.67*fall;
+  // Keep the hip frame level during locomotion so the planted-foot IK is exact.
+  pelvis.rotation.set(.08*fall,0,-.12*fall);
+  torso.rotation.set((run?.29:.16)+.025*Math.sin(w)-.28*wind+.30*strike+.55*fall,walk?.10*Math.cos(cycle):.07*Math.sin(w*.5)*(1-fall),walk?.035*Math.sin(cycle):.12*fall);
   head.rotation.set(-.13-.07*wind+.19*strike+.27*fall,.08*Math.sin(w*.6)*(1-fall),-.04*fall);
-  for(const a of arms){const s=a.s,sw=walk?Math.sin(step+s*Math.PI*.5):0;a.shoulder.rotation.set(-.10+.38*sw-1.10*wind-.38*strike+.40*fall,0,s*(.23+.22*wind+.10*fall));a.elbow.rotation.set(-.24-.15*Math.sin(w+s)-.70*wind+.28*strike,0,s*.10);a.wrist.rotation.set(.08+.18*wind-.20*strike,s*(.04+.12*wind),s*.035);a.fingers.forEach((f,i)=>{f.rotation.x=.13+.055*Math.sin(w+i)-.23*wind+.22*strike})}
-  for(const l of legs){const sw=walk?Math.sin(step+l.s*Math.PI*.5):0;l.hip.rotation.set(-.12+.36*sw-.64*fall,0,l.s*.08);l.knee.rotation.set(.18+.30*Math.max(0,-sw)+.90*fall,0,0);l.foot.rotation.set(-.09-.18*Math.max(0,-sw),0,0)}
+  for(const a of arms){
+   const s=a.s,phase=phaseAt(time,period,s),armSwing=walk?Math.cos(phase*2*Math.PI):0;
+   // Arm on the same side as the leading foot swings back; elbows flex on the forward swing.
+   a.shoulder.rotation.set(walk?(run?.68:.43)*armSwing-.06:-.10-1.10*wind-.38*strike+.40*fall,0,s*(walk?.12:.23+.22*wind+.10*fall));
+   a.elbow.rotation.set(walk?-(run?.80:.43)-(run?.48:.42)*(1-armSwing)/2:-.43-.10*Math.sin(w+s)-.89*wind+.30*strike-.20*fall,0,s*(walk?.02:.065));
+   // Counter the outward arm angle so the back of the hand remains forward,
+   // with the fingers hanging toward the body rather than away from it.
+   a.wrist.rotation.set((walk?.12:.28)+.14*wind-.16*strike,-s*.12,s*(-.29+.16*wind));
+   a.fingers.forEach((f,i)=>{f.rotation.x=.20+.035*Math.sin(w+i)-.22*wind+.18*strike;f.rotation.z=-s*(.13+.025*Math.sin(w+i)-.07*wind)});
+  }
+  for(const l of legs){
+   if(walk){plantLeg(l,phaseAt(time,period,l.s),run);continue}
+   l.hip.rotation.set(-.17-.16*wind-.72*fall,0,l.s*.045);
+   l.knee.rotation.set(.28+.30*wind+1.03*fall,0,0);
+   l.foot.rotation.set(-.11-.14*wind-.18*fall,0,0);
+  }
   if(defeat){root.rotation.z=fall*.65;root.position.y=-.02*fall}
  }
  pose('Idle',0);

@@ -33,6 +33,8 @@ export async function createBattleRenderer(){
  const fill=new T.DirectionalLight(0xb9c7ff,.42);fill.position.set(4,3,-3);scene.add(fill);
  const extent=3.25,camera=new T.OrthographicCamera(-extent/2,extent/2,extent/2,-extent/2,.01,30);
  const entries=new Map(),baseGeometries=new Set();
+ const modelKey=u=>String(u.peerId||u.fieldJoinKey||u.id)+'|'+u.team+'|'+JSON.stringify([u.worldLook||null,!!u.corruptWizard]);
+ let activeCount=1;
  asset.scene.traverse(n=>{if(n.isMesh)baseGeometries.add(n.geometry)});
  function makeEntry(unit){
   if(unit.worldLook?.variant==='shadowling'){const model=createShadowling(T),buffer=document.createElement('canvas');buffer.width=buffer.height=224;return {root:model.root,model,buffer,ctx:buffer.getContext('2d'),stamp:-Infinity,kind:null,poseKey:null,ground:0}}
@@ -58,15 +60,15 @@ export async function createBattleRenderer(){
   geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
  }
  function sync(units){
-  const live=new Set(units.filter(u=>u.model3D));
-  for(const [u,e] of entries)if(!live.has(u)){removeEntry(e);entries.delete(u)}
+  const live=new Set(units.filter(u=>u.model3D).map(modelKey));activeCount=Math.max(1,live.size);
+  for(const [key,e] of entries)if(!live.has(key)){removeEntry(e);entries.delete(key)}
  }
  function frame(unit,pose){
-  let e=entries.get(unit);if(!e){e=makeEntry(unit);entries.set(unit,e)}
-  const now=performance.now(),kind=pose.kind;
+  const key=modelKey(unit);let e=entries.get(key);if(!e){e=makeEntry(unit);entries.set(key,e)}
+  const now=performance.now(),kind=pose.kind,idle=/idle/i.test(kind),interval=idle?(activeCount>4?125:90):45;
   if(e.model){
    const k=/defeat/i.test(kind)?'Defeat':/idle/i.test(kind)?'Idle':'Cast',t=k==='Idle'?Math.max(0,pose.time)/1000:Math.max(0,Math.min(1,pose.progress||0))*(e.model.durations[k]||3.02);
-   const key=k+':'+Math.floor(t*18);if(e.poseKey===key||now-e.stamp<55&&e.kind===k)return {canvas:e.buffer,ground:e.ground};
+   const key=k+':'+Math.floor(t*(idle?12:24));if(e.poseKey===key||now-e.stamp<interval&&e.kind===k)return {canvas:e.buffer,ground:e.ground};
    e.model.pose(k,t);camera.position.set(unit.team?5:-5,3.2,3.0);camera.lookAt(0,1.1,0);camera.updateMatrixWorld(true);e.ground=(1-new T.Vector3(0,0,0).project(camera).y)*.5;
    scene.add(e.root);try{renderer.render(scene,camera);e.ctx.clearRect(0,0,224,224);e.ctx.drawImage(renderer.domElement,0,0)}finally{scene.remove(e.root)}
    e.stamp=now;e.kind=k;e.poseKey=key;return {canvas:e.buffer,ground:e.ground};
@@ -74,8 +76,8 @@ export async function createBattleRenderer(){
   const clip=T.AnimationClip.findByName(asset.animations,kind);
   if(!clip)return null;
   const t=kind==='Idle'||kind==='BattleIdle'?((Math.max(0,pose.time)/1000)%clip.duration):Math.max(0,Math.min(clip.duration-.0001,pose.progress*clip.duration));
-  const poseKey=kind+':'+Math.floor(t*18);
-  if(e.poseKey===poseKey||now-e.stamp<55&&e.kind===kind)return {canvas:e.buffer,ground:e.ground};
+  const poseKey=kind+':'+Math.floor(t*(idle?12:24));
+  if(e.poseKey===poseKey||now-e.stamp<interval&&e.kind===kind)return {canvas:e.buffer,ground:e.ground};
   if(e.kind!==kind){
    e.mixer.stopAllAction();e.action=e.mixer.clipAction(clip);e.action.reset();e.action.setLoop(T.LoopOnce,1);e.action.clampWhenFinished=true;e.action.play();e.kind=kind;
   }

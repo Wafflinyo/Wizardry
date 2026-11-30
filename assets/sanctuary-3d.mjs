@@ -253,20 +253,22 @@ try{
   // terrain layer from this exact camera, using the same world-to-screen transform
   // as its spell effects and slots. No per-frame JPEG encoding or scene rebuild.
   const liveCamera=e.bc.clone(),buffer=document.createElement('canvas'),ctx=buffer.getContext('2d');
-  let lastKey='',lastDraw=-Infinity,failed=false;
+  let lastKey='',lastDraw=-Infinity,failed=false,lastFrame=null,renderCost=0;
   player.visible=false;zone.actors.visible=false;e.slots.visible=false;
   window.WizardryFieldBackdrop=(w,h,scale,ox,oy,time)=>{
    if(failed||!ctx||!Number.isFinite(scale)||scale<=0||w<1||h<1)return null;
    try{
     const k=[Math.round(w),Math.round(h),scale,ox,oy].join(':');
-    if(k===lastKey&&time-lastDraw<80)return buffer;
-    const density=fieldRenderDensity(w,h),rw=Math.max(1,Math.round(w*density)),rh=Math.max(1,Math.round(h*density));
+    const interval=renderCost>45?160:110;
+    if(lastFrame&&lastFrame.w===w&&lastFrame.h===h&&time-lastDraw<interval)return lastFrame;
+    const started=performance.now();
+    const density=Math.min(fieldRenderDensity(w,h),1.5,Math.sqrt(1350000/(w*h))),rw=Math.max(1,Math.round(w*density)),rh=Math.max(1,Math.round(h*density));
     if(buffer.width!==rw||buffer.height!==rh||lastKey===''){buffer.width=rw;buffer.height=rh;renderer.setPixelRatio(1);renderer.setSize(rw,rh,false)}
     liveCamera.left=-9.5-ox/scale*.019;liveCamera.right=-9.5+(w-ox)/scale*.019;
     liveCamera.top=6.935+oy/scale*.019;liveCamera.bottom=6.935-(h-oy)/scale*.019;liveCamera.updateProjectionMatrix();
     e.lastFieldFrustum=[liveCamera.left,liveCamera.right,liveCamera.top,liveCamera.bottom];
     renderer.setViewport(0,0,rw,rh);renderer.setScissorTest(false);
-    const patrolDt=Number.isFinite(lastDraw)?Math.min(.12,Math.max(0,(time-lastDraw)/1000)):0;
+    const patrolDt=Number.isFinite(lastDraw)?Math.min(.30,Math.max(0,(time-lastDraw)/1000)):0;
     zone.actors.visible=true;
     updatePeers(patrolDt);if(!e.remote)zone.fieldPatrol?.(patrolDt,e.center,e.joined,(rogue)=>{
      const api=parent.WizardryWorldFieldAdmission;if(typeof api!=='function')return false;
@@ -275,7 +277,7 @@ try{
     });
     for(const flicker of flickers)flicker(time/1000);zone.fadeBattle?.(1);
     renderer.render(scene,liveCamera);ctx.clearRect(0,0,rw,rh);ctx.imageSmoothingEnabled=false;ctx.drawImage(renderer.domElement,0,0,rw,rh);
-    lastKey=k;lastDraw=time;return buffer;
+    lastKey=k;lastDraw=time;renderCost=renderCost*.8+(performance.now()-started)*.2;lastFrame={canvas:buffer,w,h,scale,x:ox,y:oy};return lastFrame;
    }catch(err){failed=true;console.warn('Live field view unavailable:',err);return null}
   };
   parent.postMessage({type:'wizardry-world-encounter',frame:story.frame,rogue:e.rogue.id,look:e.rogue.look,playerLook:story.look,background:image,center:{x:e.center.x,z:e.center.z},remote:e.remote},location.origin);

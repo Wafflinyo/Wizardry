@@ -1098,7 +1098,7 @@
   let model3DBattle=null,model3DLoading=null,model3DFailed=false;
   function loadTester3D(){
     if(model3DBattle||model3DLoading||model3DFailed)return;
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.179").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.184").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
   }
   function switchTesterOpponentMode(mode){
     if(state?.mode!=="tester"||state.phase!=="planning"||testerTargetType==="wood"||
@@ -6879,9 +6879,9 @@
   }
   function render(time){
     if(state.fieldBattle)updateFieldVitals();
-    if(model3DBattle)model3DBattle.sync(state.mode==='tester'||state.fieldBattle?state.units:[]);
+    if(model3DBattle)model3DBattle.sync(state.mode==='tester'||state.fieldBattle?[...state.units,...(state.fieldJoinQueue||[]).map(e=>e.preview).filter(Boolean)]:[]);
     window.WizardryRuneAudio?.follow(state.animation,state.round);
-    const bounds=canvas.getBoundingClientRect(),vw=Math.max(1,bounds.width),vh=Math.max(1,bounds.height),ratio=Math.min(window.devicePixelRatio||1,floorIntro?3:2);
+    const bounds=canvas.getBoundingClientRect(),vw=Math.max(1,bounds.width),vh=Math.max(1,bounds.height),ratio=Math.min(window.devicePixelRatio||1,floorIntro?3:state.fieldBattle?1.5:2,state.fieldBattle?Math.sqrt(2200000/(vw*vh)):3);
     const pw=Math.round(vw*ratio),ph=Math.round(vh*ratio);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     g.setTransform(ratio,0,0,ratio,0,0);g.fillStyle='#06151f';g.fillRect(0,0,vw,vh);
     advanceFieldZoom(time,state);
@@ -6952,12 +6952,12 @@
       if(state.animation?.card.id==="thunderbirds"&&state.animation.stage==="summon")window.Thunderbirds?.sky(g,{x,y,width,height,time,p:clamp(state.animation.elapsed/state.animation.duration,0,1)});
       g.restore();}
     let liveField=false;
-    if(state.fieldBattle&&fieldLive){try{const source=fieldLive(vw,vh,fit,camera.x,camera.y,time);if(source){g.save();g.setTransform(ratio,0,0,ratio,0,0);g.drawImage(source,0,0,vw,vh);g.restore();liveField=true;}}catch(err){fieldLive=null;console.warn('Field backdrop fallback:',err);}}
+    if(state.fieldBattle&&fieldLive){try{const source=fieldLive(vw,vh,fit,camera.x,camera.y,time);if(source){g.save();g.setTransform(ratio,0,0,ratio,0,0);if(source.canvas){const k=fit/source.scale,dx=camera.x-source.x*k,dy=camera.y-source.y*k;g.drawImage(source.canvas,0,0,vw,vh);if(Math.abs(k-1)>.0001||Math.abs(dx)>.01||Math.abs(dy)>.01)g.drawImage(source.canvas,dx,dy,source.w*k,source.h*k);}else g.drawImage(source,0,0,vw,vh);g.restore();liveField=true;}}catch(err){fieldLive=null;console.warn('Field backdrop fallback:',err);}}
     g.setTransform(ratio*fit,0,0,ratio*fit,ratio*camera.x,ratio*camera.y);
     if(impactShake)g.translate(impactShake.x,impactShake.y);
     const quake=state.animation?.card?.id==="zeus"&&state.animation.stage==="summon"?window.WIZARDRY_ZEUS_V119?.shake(clamp(state.animation.elapsed/state.animation.duration,0,1)):state.animation?.card?.id==="kineticsand"&&state.animation.stage==="summon"?sandGripShake(clamp(state.animation.elapsed/state.animation.duration,0,1)):state.animation?.card?.id==="bender"?window.WIZARDRY_STONE_BENDER_V83?.cameraShake({stage:state.animation.stage,progress:clamp(state.animation.elapsed/state.animation.duration,0,1)}):state.animation?.card?.id==="centaur"&&state.animation.stage==="summon"?window.WIZARDRY_CENTAUR_V100?.impactKick(clamp(state.animation.elapsed/state.animation.duration,0,1)):null;
     if(quake&&(quake.x||quake.y))g.translate(quake.x,quake.y);
-    if(state.fieldBattle){if(!liveField){if(fieldBackground?.complete&&fieldBackground.naturalWidth){g.save();g.setTransform(ratio,0,0,ratio,0,0);const base=fieldCameraFrame(vw,vh,0),zoom=fit/base.scale,dx=camera.x-base.x*zoom,dy=camera.y-base.y*zoom;g.drawImage(fieldBackground,0,0,vw,vh);g.drawImage(fieldBackground,dx,dy,vw*zoom,vh*zoom);g.restore()}else{g.fillStyle='#4f6545';g.fillRect(-camera.x/fit,-camera.y/fit,vw/fit,vh/fit)}}for(const side of [0,1])for(let i=0;i<4;i++){if(state.units.some(u=>u.team===side&&u.index===i))continue;const [x,y]=FIELD_SLOTS[side][i],col=side?'#d9a389':'#9bc6dc';ellipse(g,x,y,42,13,'#14271f20',col+'88',1.35);ellipse(g,x,y,36,10,null,col+'30',.8)}for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:730,background:fieldBackground});}else if(!background){drawBackground(g);for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:H});}
+    if(state.fieldBattle){if(!liveField){if(fieldBackground?.complete&&fieldBackground.naturalWidth){g.save();g.setTransform(ratio,0,0,ratio,0,0);const base=fieldCameraFrame(vw,vh,0),zoom=fit/base.scale,dx=camera.x-base.x*zoom,dy=camera.y-base.y*zoom;g.drawImage(fieldBackground,0,0,vw,vh);g.drawImage(fieldBackground,dx,dy,vw*zoom,vh*zoom);g.restore()}else{g.fillStyle='#4f6545';g.fillRect(-camera.x/fit,-camera.y/fit,vw/fit,vh/fit)}}for(const side of [0,1])for(let i=0;i<4;i++){if(state.units.some(u=>u.team===side&&u.index===i)||(state.fieldJoinQueue||[]).some(e=>e.team===side&&e.index===i&&e.preview))continue;const [x,y]=FIELD_SLOTS[side][i],col=side?'#d9a389':'#9bc6dc';ellipse(g,x,y,42,13,'#14271f20',col+'88',1.35);ellipse(g,x,y,36,10,null,col+'30',.8)}for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:730,background:fieldBackground});}else if(!background){drawBackground(g);for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:H});}
     if(floorIntro){drawFloorIntro(time);return;}
     const galeCast=state.animation?.card?.id==="eyeofthestorm"&&state.animation.stage==="summon"?state.animation:null;
     if(galeCast){const source=getUnit(galeCast.source);g.save();g.setTransform(ratio,0,0,ratio,0,0);window.EyeOfTheStorm?.draw(g,{width:vw,height:vh,progress:clamp(galeCast.elapsed/galeCast.duration,0,1),dir:source?.team===1?-1:1,layer:"back"});g.restore();}

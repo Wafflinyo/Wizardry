@@ -544,6 +544,18 @@
   }
   function battleCamera(vw,vh,battle){
     if(battle.fieldBattle){
+      // Desktop uses one scale throughout the round: only the framing moves.
+      // Reserve upper spell space and smoothly release the planning HUD gutter.
+      const desktop=vw>=900&&vw>vh&&window.matchMedia?.("(any-pointer: fine)").matches;
+      if(desktop){
+        const normal=fieldCameraFrame(vw,vh,0);
+        const gutter=normal.x+normal.scale*70<174?168:0;
+        const planning=gutter?fieldCameraFrame(vw-gutter,vh,0):normal;
+        const fit=planning.scale;
+        const resolveX=(vw-1000*fit)/2;
+        const resolveY=(vh-730*fit)/2;
+        return {scale:fit,x:planning.x+gutter+(resolveX-planning.x-gutter)*fieldZoom,y:planning.y+(resolveY-planning.y)*fieldZoom};
+      }
       const base=fieldCameraFrame(vw,vh,fieldZoom);
       if(vw>=900&&vw>vh&&battle.phase==="planning"&&base.x+base.scale*70<174){
         const gutter=168,fr=fieldCameraFrame(vw-gutter,vh,fieldZoom);

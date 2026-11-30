@@ -131,3 +131,15 @@ for(const kinds of [['growth','blazing_rage','burn','wind_dome'],['growth','blaz
  assert.equal(u.statuses.length,4);
 }
 console.log('Shared rune limit: four total, no eviction, refresh and freed slot passed.');
+
+// A field encounter can begin at zero mana after an earlier battle.
+{
+ const s=battle(),u=s.units[0];s.fieldBattle=true;u.mana=0;u.hand=['croc','shark','winddome','ronin','calming'];
+ assert.equal(api.requiresRest(u),false,'zero mana must not hide the field hand');
+ api.resolvePressed();assert.equal(s.phase,'planning','wait for player choice');
+ api.chooseCard('croc');assert.equal(s.selectedCard,'croc','unaffordable card remains inspectable');
+ assert.equal(api.queueSpell(),false,'unaffordable spell cannot be cast');
+ assert.equal(api.discardSelected(),true,'discard is available at zero mana');
+ api.passTurn();assert.equal(s.phase,'resolving');assert.equal(u.passedRound,s.round);
+ api.advanceBackground(20000);assert.ok(u.mana>=2,'explicit skip regenerates mana');
+}

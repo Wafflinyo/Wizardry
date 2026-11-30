@@ -1669,9 +1669,14 @@
   }
   function petrified(u){return !!u?.hp&&u.statuses.some(st=>st.kind==="petrify"&&state.round<=st.expiresRound);}
   function effectiveSpellCost(u,card){return card?.kind==="soulexchange"?0:card?card.cost+(u?.statuses?.find(st=>st.kind==="undertow")?.value||0):Infinity;}
+  function fieldHuman(u){
+    return !!(state?.fieldBattle&&u&&(window.WizardrySession?.active?u.isHuman:u.id===state.humanByTeam[u.team]));
+  }
   function requiresRest(u){
+    // Low mana is a choice, not a disabling status, for human field players.
+    // They must still see their cards and be able to discard or explicitly skip.
     return !!u&&u.hp>0&&(petrified(u)||sleepingThisRound(u)||isFrozen(u)||isStunned(u)||(isRecharging(u)&&!alive(u.team).some(ally=>ally.id!==u.id&&turnOrder().findIndex(v=>v.id===ally.id)<turnOrder().findIndex(v=>v.id===u.id)))||
-      !u.hand.some(id=>effectiveSpellCost(u,BY_ID[id])<=u.mana&&(BY_ID[id]?.kind!=="soulexchange"||u.hp>BY_ID[id].hpCost)));
+      (!fieldHuman(u)&&!u.hand.some(id=>effectiveSpellCost(u,BY_ID[id])<=u.mana&&(BY_ID[id]?.kind!=="soulexchange"||u.hp>BY_ID[id].hpCost))));
   }
   const BRIAR_EFFECTS=new Set(["burn","poison","frostbite"]);
   function briarEffects(unit){

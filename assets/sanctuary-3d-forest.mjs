@@ -4,8 +4,8 @@ import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
 import {FOREST_OFFSET,roadCenter,roadWidth,grassColor,addConnectingRoad,addEntranceScenery,earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
-import {branchDistance,trailClearance,forestGrass,corruption,deadTree,addRouteHub,routeWalkable} from './sanctuary-3d-routes.mjs?v=0.355.173';
-import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.173';
+import {branchDistance,trailClearance,forestGrass,corruption,deadTree,addRouteHub,routeWalkable} from './sanctuary-3d-routes.mjs?v=0.355.174';
+import {fieldProp,sceneClearer,fieldGrassMaterial,insideField} from './sanctuary-3d-field.mjs?v=0.355.174';
 export const FIELD_SLOTS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
 export const FOREST_LOOT=[['huliburRoot','Hulibur Root',-3,-10],['redRooSap','Red Roo Sap',3,-5],['picoRoot','Pico Root',-4,2],['blueRooSap','Blue Roo Sap',4,8],['huliburRoot','Hulibur Root',-3,13],['redRooSap','Red Roo Sap',3,17]];
 export function buildForest(asset,storageKey){

@@ -9,14 +9,14 @@ import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.159';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.173';
-import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.173';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.174';
+import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.174';
 const isWild=id=>id==='forest'||id==='lokinRoad';
 // Match the combat canvas's 2x pixel ratio on normal phones; bound GPU work
 // on very large desktops instead of globally downscaling the battlefield.
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
-import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_Y,FIELD_CAMERA_Z,FIELD_Z} from './sanctuary-3d-field.mjs?v=0.355.173';
-import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.173';
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_Y,FIELD_CAMERA_Z,FIELD_Z} from './sanctuary-3d-field.mjs?v=0.355.174';
+import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement);

@@ -16,13 +16,13 @@ export function createFieldRing(parent,center){
  const n=320,vertices=[],colors=[],indices=[];
  // Feathered dark scuff, narrow ochre trace, and eroded outer shoulder.
  // Alpha is per-vertex so actual dirt texture, grass and stones show through.
- const bands=[[-.34,0x544330,0],[-.19,0x51402c,.17],[-.075,0x876b43,.22],[-.025,0xc3a678,.54],[.035,0xb39a71,.43],[.11,0x7b6241,.16],[.22,0x51402c,0]];
+ const bands=[[-.34,0x5b4830,0],[-.19,0x6a5334,.24],[-.10,0xa8834f,.42],[-.045,0xf0d7a3,.94],[.065,0xe0c089,.85],[.15,0x977247,.30],[.25,0x5b4830,0]];
  const palette=bands.map(b=>new T.Color(b[1]));
  for(let i=0;i<=n;i++){
   const k=i%n,a=k/n*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a);
   const wobble=.045*Math.sin(a*19+.6)+.025*Math.sin(a*47)+.035*(markNoise(k,3)-.5);
-  const wear=.47+.34*(.5+.5*Math.sin(a*13+1.7))+.19*markNoise(k,7);
-  const gap=markNoise(Math.floor(k/3),9)<.15?.30:1;
+  const wear=.72+.18*(.5+.5*Math.sin(a*13+1.7))+.10*markNoise(k,7);
+  const gap=markNoise(Math.floor(k/3),9)<.15?.62:1;
   for(let j=0;j<bands.length;j++){
    const [off,,alpha]=bands[j],c=palette[j],r=off+wobble;
    vertices.push((FIELD_RX+r)*cs,0,(FIELD_RZ+r)*sn);
@@ -34,7 +34,7 @@ export function createFieldRing(parent,center){
   const a=i*bands.length+j,b=a+bands.length;indices.push(a,b,a+1,a+1,b,b+1);
  }
  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,4));geo.setIndex(indices);geo.computeVertexNormals();
- const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:0,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+ const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:0,toneMapped:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
  const mark=new T.Mesh(geo,material);mark.name='Weathered battlefield ground marking';mark.userData.baseOpacity=1;mark.renderOrder=4;root.add(mark);
  return root
 }

@@ -6060,6 +6060,39 @@
       default:return {title:st.kind,detail:"Active magical effect."};
     }
   }
+  // Keep the inspection panel in the actual gap between the projected field
+  // and the hand, even while the hand is visually hidden during resolution.
+  function fieldStatusGap(vh,fieldBottom,handTop){
+    const bottom=Math.min(vh-8,handTop-9);
+    const top=Math.max(8,fieldBottom+9);
+    // On short landscape screens the gap may be too small: keep the panel
+    // above cards and scroll its contents rather than covering the hand.
+    const height=Math.max(0,Math.min(180,bottom-Math.max(8,Math.min(top,bottom-76))));
+    return {center:bottom-height/2,maxHeight:height};
+  }
+  let statusLayoutAt=-Infinity;
+  function positionFieldStatus(now=performance.now(),force=false){
+    if(!state?.fieldBattle||!ui.statusPopup||ui.statusPopup.hidden)return;
+    if(!force&&now-statusLayoutAt<100)return;
+    statusLayoutAt=now;
+    const bounds=canvas.getBoundingClientRect();
+    if(bounds.width<1||bounds.height<1)return;
+    const tray=ui.hand.closest('.hand');
+    if(!tray)return;
+    const projection=battleCamera(bounds.width,bounds.height,state);
+    // Outer ring projects to about y=695 of the 1000x730 battle view.
+    const fieldBottom=projection.y+projection.scale*695;
+    let handTop=tray.getBoundingClientRect().top-bounds.top;
+    for(const card of ui.hand.querySelectorAll('button.spell')){
+      const r=card.getBoundingClientRect();
+      if(r.width>0&&r.height>0)handTop=Math.min(handTop,r.top-bounds.top);
+    }
+    const gap=fieldStatusGap(bounds.height,fieldBottom,handTop);
+    const style=ui.statusPopup.style;
+    const top=Math.round(gap.center)+'px',height=Math.floor(gap.maxHeight)+'px';
+    if(style.getPropertyValue('--field-status-top')!==top)style.setProperty('--field-status-top',top);
+    if(style.getPropertyValue('--field-status-height')!==height)style.setProperty('--field-status-height',height);
+  }
   function showStatusInfo(u,st){
     const info=describeStatus(u,st);
     const school=statusSchool(st,u),element=school.charAt(0).toUpperCase()+school.slice(1);
@@ -6067,6 +6100,7 @@
     ui.statusName.textContent=info.title;
     ui.statusText.textContent=(school!=="arcane"?element+" rune · ":"")+info.detail;
     ui.statusPopup.hidden=false;
+    positionFieldStatus(performance.now(),true);
   }
   function closeStatusInfo(){
     if(!state)return;
@@ -6782,6 +6816,7 @@
     const pw=Math.round(vw*ratio),ph=Math.round(vh*ratio);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     g.setTransform(ratio,0,0,ratio,0,0);g.fillStyle='#06151f';g.fillRect(0,0,vw,vh);
     camera=battleCamera(vw,vh,state);
+    if(state.fieldBattle&&!ui.statusPopup.hidden)positionFieldStatus(time);
     const fit=camera.scale;
     if(state.mode!=="online"&&state.desktopArena&&state.phase==="planning"){
       const visibleWidth=vw/fit;

@@ -14,6 +14,21 @@ import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoin
 const isWild=id=>id==='forest'||id==='lokinRoad';
 // Match the combat canvas's 2x pixel ratio on normal phones; bound GPU work
 // on very large desktops instead of globally downscaling the battlefield.
+function fieldCameraFrame(vw,vh,zoom=0){
+    const original=Math.max(.001,Math.min(vw/1000,vh/(vw<700?1080:890)))*1.12;
+    const originalY=Math.max(0,Math.min(20,(vh-730*original)*.04));
+    const margin=Math.min(14,vw*.023),limit=Math.max(.001,Math.min((vw-2*margin)/944,(vh-100)/560));
+    const castFit=Math.min(original*1.27,limit);
+    const selectFit=Math.min(original,castFit/1.18);
+    const fit=selectFit+(castFit-selectFit)*zoom;
+    // Preserve the original ring centre during card selection. Shift the
+    // casting view toward the open middle of the screen, away from the HUD.
+    const centerY=originalY+450*original;
+    const selectY=centerY-450*selectFit;
+    const castCenter=Math.max(88+246*castFit,Math.min(vh*.44,vh-76-246*castFit));
+    const castY=castCenter-450*castFit;
+    return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
+  }
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
 import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_Y,FIELD_CAMERA_Z,FIELD_Z} from './sanctuary-3d-field.mjs?v=0.355.174';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
@@ -164,7 +179,7 @@ try{
   player.rotation.y=Math.PI/2;e.rogue.actor.rotation.y=-Math.PI/2;play(t<1?'Walk':'Idle');e.rogue.play(t<1?'Walk':'Idle');e.rogue.mixer.update(dt);
   // Use exactly the same projection as the combat canvas before handing over.
   const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
-  const fit=Math.max(.001,Math.min(w/1000,h/(w<700?1080:890)))*1.12,ox=(w-1000*fit)/2,oy=Math.max(0,Math.min(20,(h-730*fit)*.04));
+  const {scale:fit,x:ox,y:oy}=fieldCameraFrame(w,h,0);
   const blend=t>=1?1:Math.min(1,dt*5);
   camera.position.lerp(e.bc.position,blend);camera.lookAt(e.center);camera.far=200;
   const fogOffset=camera.position.distanceTo(e.center)-Math.hypot(11,21);const darkness=inside==='lokinRoad'?1:corruption(e.center.x);scene.fog.near=31-darkness*2+Math.max(0,fogOffset);scene.fog.far=66-darkness*8+Math.max(0,fogOffset);

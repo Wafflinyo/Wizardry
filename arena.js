@@ -511,12 +511,33 @@
   // A shared wide formation keeps host and guest spell coordinates identical.
   const ONLINE_TEAM_OFFSET=120,ONLINE_ARENA_MARGIN=140;
   const arenaSideSize=(size,tower,team)=>tower&&team===0?tower.partySize:size;
+  function fieldCameraFrame(vw,vh,zoom=0){
+    const original=Math.max(.001,Math.min(vw/1000,vh/(vw<700?1080:890)))*1.12;
+    const originalY=Math.max(0,Math.min(20,(vh-730*original)*.04));
+    const margin=Math.min(14,vw*.023),limit=Math.max(.001,Math.min((vw-2*margin)/944,(vh-100)/560));
+    const castFit=Math.min(original*1.27,limit);
+    const selectFit=Math.min(original,castFit/1.18);
+    const fit=selectFit+(castFit-selectFit)*zoom;
+    // Preserve the original ring centre during card selection. Shift the
+    // casting view toward the open middle of the screen, away from the HUD.
+    const centerY=originalY+450*original;
+    const selectY=centerY-450*selectFit;
+    const castCenter=Math.max(88+246*castFit,Math.min(vh*.44,vh-76-246*castFit));
+    const castY=castCenter-450*castFit;
+    return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
+  }
+  let fieldZoom=0,fieldZoomAt=null;
+  function advanceFieldZoom(time,battle){
+    if(!battle.fieldBattle){fieldZoom=0;fieldZoomAt=null;return}
+    const target=['resolving','ending'].includes(battle.phase)?1:0;
+    const dt=fieldZoomAt===null?0:Math.min(80,Math.max(0,time-fieldZoomAt));
+    fieldZoomAt=time;
+    // Smooth and continuous across an entire round; never zoom per spell.
+    fieldZoom+=(target-fieldZoom)*(1-Math.exp(-dt/(target?170:145)));
+    if(Math.abs(fieldZoom-target)<.002)fieldZoom=target;
+  }
   function battleCamera(vw,vh,battle){
-    if(battle.fieldBattle){
-      // The hand floats over the bottom of a fixed camera; it never resizes it.
-      const fit=Math.max(.001,Math.min(vw/W,vh/(vw<700?1080:890)))*1.12;
-      return {scale:fit,x:(vw-W*fit)/2,y:Math.max(0,Math.min(20,(vh-730*fit)*.04))};
-    }
+    if(battle.fieldBattle)return fieldCameraFrame(vw,vh,fieldZoom);
     const fieldHeight=Math.max(1,vh-30),sceneHeight=battle.size>1?730:H;
     const worldWidth=W+(battle.mode==="online"?2*ONLINE_ARENA_MARGIN:0);
     const fit=Math.min(vw/worldWidth,fieldHeight/sceneHeight);
@@ -6082,8 +6103,9 @@
     const projection=battleCamera(bounds.width,bounds.height,state);
     // Outer ring projects to about y=695 of the 1000x730 battle view.
     const fieldBottom=projection.y+projection.scale*695;
-    let handTop=tray.getBoundingClientRect().top-bounds.top;
-    for(const card of ui.hand.querySelectorAll('button.spell')){
+    const selecting=document.body.dataset.fieldSelecting==='1';
+    let handTop=selecting?tray.getBoundingClientRect().top-bounds.top:bounds.height-Math.min(125,bounds.height*.20);
+    for(const card of selecting?ui.hand.querySelectorAll('button.spell'):[]){
       const r=card.getBoundingClientRect();
       if(r.width>0&&r.height>0)handTop=Math.min(handTop,r.top-bounds.top);
     }
@@ -6815,6 +6837,7 @@
     const bounds=canvas.getBoundingClientRect(),vw=Math.max(1,bounds.width),vh=Math.max(1,bounds.height),ratio=Math.min(window.devicePixelRatio||1,floorIntro?3:2);
     const pw=Math.round(vw*ratio),ph=Math.round(vh*ratio);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     g.setTransform(ratio,0,0,ratio,0,0);g.fillStyle='#06151f';g.fillRect(0,0,vw,vh);
+    advanceFieldZoom(time,state);
     camera=battleCamera(vw,vh,state);
     if(state.fieldBattle&&!ui.statusPopup.hidden)positionFieldStatus(time);
     const fit=camera.scale;
@@ -6887,7 +6910,7 @@
     if(impactShake)g.translate(impactShake.x,impactShake.y);
     const quake=state.animation?.card?.id==="zeus"&&state.animation.stage==="summon"?window.WIZARDRY_ZEUS_V119?.shake(clamp(state.animation.elapsed/state.animation.duration,0,1)):state.animation?.card?.id==="kineticsand"&&state.animation.stage==="summon"?sandGripShake(clamp(state.animation.elapsed/state.animation.duration,0,1)):state.animation?.card?.id==="bender"?window.WIZARDRY_STONE_BENDER_V83?.cameraShake({stage:state.animation.stage,progress:clamp(state.animation.elapsed/state.animation.duration,0,1)}):state.animation?.card?.id==="centaur"&&state.animation.stage==="summon"?window.WIZARDRY_CENTAUR_V100?.impactKick(clamp(state.animation.elapsed/state.animation.duration,0,1)):null;
     if(quake&&(quake.x||quake.y))g.translate(quake.x,quake.y);
-    if(state.fieldBattle){if(!liveField){if(fieldBackground?.complete&&fieldBackground.naturalWidth){g.save();g.setTransform(ratio,0,0,ratio,0,0);g.drawImage(fieldBackground,0,0,vw,vh);g.restore()}else{g.fillStyle='#4f6545';g.fillRect(-camera.x/fit,-camera.y/fit,vw/fit,vh/fit)}}for(const side of [0,1])for(let i=0;i<4;i++){if(state.units.some(u=>u.team===side&&u.index===i))continue;const [x,y]=FIELD_SLOTS[side][i],col=side?'#d9a389':'#9bc6dc';ellipse(g,x,y,42,13,'#14271f20',col+'88',1.35);ellipse(g,x,y,36,10,null,col+'30',.8)}for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:730,background:fieldBackground});}else if(!background){drawBackground(g);for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:H});}
+    if(state.fieldBattle){if(!liveField){if(fieldBackground?.complete&&fieldBackground.naturalWidth){g.save();g.setTransform(ratio,0,0,ratio,0,0);const base=fieldCameraFrame(vw,vh,0),zoom=fit/base.scale,dx=camera.x-base.x*zoom,dy=camera.y-base.y*zoom;g.drawImage(fieldBackground,0,0,vw,vh);g.drawImage(fieldBackground,dx,dy,vw*zoom,vh*zoom);g.restore()}else{g.fillStyle='#4f6545';g.fillRect(-camera.x/fit,-camera.y/fit,vw/fit,vh/fit)}}for(const side of [0,1])for(let i=0;i<4;i++){if(state.units.some(u=>u.team===side&&u.index===i))continue;const [x,y]=FIELD_SLOTS[side][i],col=side?'#d9a389':'#9bc6dc';ellipse(g,x,y,42,13,'#14271f20',col+'88',1.35);ellipse(g,x,y,36,10,null,col+'30',.8)}for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:730,background:fieldBackground});}else if(!background){drawBackground(g);for(const layer of fieldLayers)paintFieldLandscape(layer,{x:0,y:0,width:W,height:H});}
     if(floorIntro){drawFloorIntro(time);return;}
     const galeCast=state.animation?.card?.id==="eyeofthestorm"&&state.animation.stage==="summon"?state.animation:null;
     if(galeCast){const source=getUnit(galeCast.source);g.save();g.setTransform(ratio,0,0,ratio,0,0);window.EyeOfTheStorm?.draw(g,{width:vw,height:vh,progress:clamp(galeCast.elapsed/galeCast.duration,0,1),dir:source?.team===1?-1:1,layer:"back"});g.restore();}
@@ -8463,9 +8486,9 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';u.fieldJoinKey=entry.rogue}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
+    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';u.fieldJoinKey=entry.rogue}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadTester3D();paintUI();},
     queueFieldJoin,prepareRemoteField:()=>{state.phase='waiting';state.plans={};state.humanByTeam={0:null,1:null};paintUI();},fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
-    clearFieldBattle:()=>{fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
+    clearFieldBattle:()=>{fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},
     switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
     startCardTester:(size=1)=>{activeRoster=null;setBattle('tester',size);},

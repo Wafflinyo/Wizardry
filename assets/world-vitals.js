@@ -6,5 +6,6 @@
  set('fieldHpLiquid',v.hp,v.maxHp,113,90);set('fieldManaLiquid',v.mana,v.maxMana,113,89);
  if(el('fieldHpNumber'))el('fieldHpNumber').textContent=v.hp;if(el('fieldManaNumber'))el('fieldManaNumber').textContent=v.mana;if(el('worldLevel'))el('worldLevel').textContent='Lv. '+v.level;
  }
- root.WizardryWorldVitals={normalize,heal,draw};
+ function replenishMana(v,ticks=1){return {...v,mana:Math.min(v.maxMana,v.mana+Math.max(0,Math.floor(ticks)))}}
+ root.WizardryWorldVitals={normalize,heal,replenishMana,draw};
 })(globalThis);

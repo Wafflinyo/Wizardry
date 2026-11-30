@@ -14,7 +14,7 @@ import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoin
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.198';
 import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.198';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.198';
-import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.198';
+import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.201';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const isChapel=id=>['chapel','chapelBasement','chapelBoss'].includes(id);
 const isWild=id=>id==='forest'||id==='lokinRoad'||id==='lokinTown'||isChapel(id);

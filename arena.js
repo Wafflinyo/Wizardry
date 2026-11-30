@@ -583,7 +583,7 @@
   const DEFEAT_HOLD_MS=DEFEAT_FRAME_STARTS.at(-1);
   const CORRUPTED_DEFEAT_MS=1680;
   const ROGUE_DEFEAT_MS=1440;
-  const defeatHoldFor=u=>u?.minionId==='rogueWizard'?ROGUE_DEFEAT_MS:['corruptedWizard','corruptedBeast'].includes(u?.minionId)?CORRUPTED_DEFEAT_MS:DEFEAT_HOLD_MS;
+  const defeatHoldFor=u=>['rogueWizard','rogueWizardFemale'].includes(u?.minionId)?ROGUE_DEFEAT_MS:['corruptedWizard','corruptedBeast'].includes(u?.minionId)?CORRUPTED_DEFEAT_MS:DEFEAT_HOLD_MS;
   function defeatFrame(ms){
     const t=Math.max(0,ms||0);
     for(let i=DEFEAT_FRAME_STARTS.length-1;i>=0;i--)
@@ -844,15 +844,20 @@
   // Each Rogue Wizard pose is independently drawn, with a fixed 256px cell and ground anchor.
   const rogueArt=Object.fromEntries(['idle','cast','defeat'].map(kind=>{const art=new Image();art.src='./assets/rogue-wizard-'+kind+'.webp?v=0.355.104';return [kind,art];}));
   minionModels.rogueWizard={name:'Rogue Wizard',art:rogueArt.idle,cycles:rogueArt,cell:256,size:320,ground:232,idleCount:32,rogue:true};
-  window.WizardryRogueReady=()=>Object.values(rogueArt).every(art=>art.complete&&art.naturalWidth===1536&&art.naturalHeight===(art===rogueArt.idle?1536:1024));
-  function refreshRogueTarget(){const option=document.querySelector('#testerTarget option[value="rogueWizard"]');if(option){option.disabled=!window.WizardryRogueReady();option.hidden=option.disabled;}}
-  for(const art of Object.values(rogueArt)){art.addEventListener('load',refreshRogueTarget);art.addEventListener('error',refreshRogueTarget);}
+  const rogueFemaleArt=Object.fromEntries(['idle','cast','defeat'].map(kind=>{const art=new Image();art.src='./assets/rogue-wizard-female-'+kind+'.webp?v=0.355.105';return [kind,art];}));
+  minionModels.rogueWizardFemale={name:'Rogue Wizard',art:rogueFemaleArt.idle,cycles:rogueFemaleArt,cell:256,size:320,ground:232,idleCount:24,rogue:true};
+  const rogueVariants=['rogueWizard','rogueWizardFemale'];
+  function rogueVariantReady(id){const model=minionModels[id];return !!model?.rogue&&Object.entries(model.cycles).every(([kind,art])=>art.complete&&art.naturalWidth===1536&&art.naturalHeight===256*Math.ceil((kind==='idle'?model.idleCount:24)/6));}
+  window.WizardryRogueReady=()=>rogueVariants.some(rogueVariantReady);
+  function refreshRogueTarget(){for(const id of rogueVariants){const option=document.querySelector('#testerTarget option[value="'+id+'"]');if(option){option.disabled=!rogueVariantReady(id);option.hidden=option.disabled;}}}
+  function randomRogueVariant(rng=Math.random){const ready=rogueVariants.filter(rogueVariantReady);return ready[Math.min(ready.length-1,Math.floor(rng()*ready.length))]||'rogueWizard';}
+  for(const art of [...Object.values(rogueArt),...Object.values(rogueFemaleArt)]){art.addEventListener('load',refreshRogueTarget);art.addEventListener('error',refreshRogueTarget);}
   refreshRogueTarget();
   const roguePalette=[0,1,2,3,4,5,6];
   const rogueTintCache=new Map();
   function rogueColorAtlas(art,kind,palette){
     if(!palette||!art.naturalWidth)return art;
-    const key=kind+':'+palette;if(rogueTintCache.has(key))return rogueTintCache.get(key);
+    const key=art.src+':'+kind+':'+palette;if(rogueTintCache.has(key))return rogueTintCache.get(key);
     const canvas=document.createElement('canvas');canvas.width=art.naturalWidth;canvas.height=art.naturalHeight;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});ctx.drawImage(art,0,0);
     const pixels=ctx.getImageData(0,0,canvas.width,canvas.height),d=pixels.data;
@@ -1085,7 +1090,7 @@
     delete u.minionPreview;
     delete u.defeatPreview;
     delete u.bossId;
-    if(u.minionId){u.name=minionModels[type].name;if(type==='rogueWizard')assignRogue(u,'wind');else{delete u.roguePalette;u.masteries=enemyMasteries(['corruptedWizard','corruptedBeast'].includes(type)?'dark':eliteSchools[type]);}return;}
+    if(u.minionId){u.name=minionModels[type].name;if(minionModels[type].rogue)assignRogue(u,'wind');else{delete u.roguePalette;u.masteries=enemyMasteries(['corruptedWizard','corruptedBeast'].includes(type)?'dark':eliteSchools[type]);}return;}
     const boss=testerBoss(type);
     if(boss){
       u.wizardDummy=true;u.bossId=boss.id;u.name=boss.name;
@@ -1357,7 +1362,7 @@
         u.mana=u.maxMana;
         u.towerDamageScale=balance.damage;
       }
-      if(!testing){if(sanctuaryBattle&&['corruptedWizard','corruptedBeast','rogueWizard'].includes(travelEnemy)&&u.team===1){u.minionId=travelEnemy;u.name=minionModels[travelEnemy].name;if(travelEnemy==='rogueWizard')assignRogue(u,travelAffinity||'wind');else u.masteries=enemyMasteries('dark');u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana',...u.masteries].includes(key)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);}startHand(u,u.isHuman||(!activeRoster&&u.id==="a0"));continue;}
+      if(!testing){if(sanctuaryBattle&&['corruptedWizard','corruptedBeast','rogueWizard'].includes(travelEnemy)&&u.team===1){u.minionId=travelEnemy==='rogueWizard'?randomRogueVariant():travelEnemy;u.name=minionModels[u.minionId].name;if(travelEnemy==='rogueWizard')assignRogue(u,travelAffinity||'wind');else u.masteries=enemyMasteries('dark');u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana',...u.masteries].includes(key)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);}startHand(u,u.isHuman||(!activeRoster&&u.id==="a0"));continue;}
       if(u.team===1){
         fitTesterTarget(u,testerTargetType);
         if(testerBattle){
@@ -4878,7 +4883,7 @@
     if(!state)return;
     const testing=state.mode==="tester",ready=state.phase==="planning"&&!floorIntro;
     const target=alive(1).find(u=>unitSprite(u));
-    const boss=target&&(Object.hasOwn(guardianModels,target.bossId)||['corruptedWizard','corruptedBeast','rogueWizard'].includes(target.minionId));
+    const boss=target&&(Object.hasOwn(guardianModels,target.bossId)||['corruptedWizard','corruptedBeast','rogueWizard','rogueWizardFemale'].includes(target.minionId));
     const config=[
       ["testerMinionPreview",!!target,"Select a living minion or boss to preview its cast."],
       ["testerDefeatPreview",!!boss,"Select a living guardian, Grelus or Corrupted Wizard to preview defeat."],
@@ -5699,7 +5704,7 @@
       const preview=!frozen&&!stasis&&u.hp>0&&state.phase==='planning'&&elapsed>=0&&elapsed<ARM_RAISE_MS+AUTO_TRACE_MS+WIZARD_RECOVERY_MS;
       const defeatDuration=minion.rogue?ROGUE_DEFEAT_MS:CORRUPTED_DEFEAT_MS,castPose=minion.rogue?rogueCastPose:corruptedCastPose;
       const previewDefeat=!frozen&&!stasis&&u.hp>0&&state.phase==='planning'&&defeatElapsed>=0&&defeatElapsed<defeatDuration+850;
-      let kind='idle',frame=frozen||stasis?0:minion.rogue?pingPongFrame(Math.floor((time+u.index*160)/100),32):Math.floor((time+u.index*160)/120)%24;
+      let kind='idle',frame=frozen||stasis?0:minion.rogue?pingPongFrame(Math.floor((time+u.index*160)/100),minion.idleCount):Math.floor((time+u.index*160)/120)%24;
       if(u.hp<=0||previewDefeat){kind='defeat';frame=Math.min(23,Math.floor(24*(previewDefeat?defeatElapsed:(u.defeatElapsedMs||0))/defeatDuration));}
       else if(preview){kind='cast';frame=elapsed<ARM_RAISE_MS?castPose('raising',elapsed,ARM_RAISE_MS):elapsed<ARM_RAISE_MS+AUTO_TRACE_MS?castPose('tracing-auto',elapsed-ARM_RAISE_MS,AUTO_TRACE_MS):castPose('recovery',0,1,elapsed-ARM_RAISE_MS-AUTO_TRACE_MS);}
       else if(current&&(current.stage==='raising'||current.stage==='tracing-auto'||(Number.isFinite(current.visualRecoveryMs)&&current.visualRecoveryMs<WIZARD_RECOVERY_MS))){kind='cast';frame=castPose(current.stage,current.elapsed,current.duration,current.visualRecoveryMs);}

@@ -7,10 +7,12 @@ export function createShadowling(T){
  const eye=new T.MeshStandardMaterial({color:0xefb3ff,emissive:0xd14aff,emissiveIntensity:1.3,side:T.DoubleSide});
  function joint(p,x,y,z,name){const g=new T.Group();g.name=name;g.position.set(x,y,z);p.add(g);return g}
  const faceted=new T.MeshStandardMaterial({vertexColors:true,roughness:1,flatShading:true,side:T.DoubleSide});
- function shape(p,pts,faces,name,material=mats){const positions=[],colors=[],geo=new T.BufferGeometry(),multi=Array.isArray(material);for(let i=0;i<faces.length;i++){const a=faces[i];for(let j=1;j<a.length-1;j++){const c=multi?material[(i*7+j*3)%material.length].color:null;for(const k of [a[0],a[j],a[j+1]]){positions.push(...pts[k]);if(c)colors.push(c.r,c.g,c.b)}}}geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));if(multi)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const m=new T.Mesh(geo,multi?faceted:material);m.name=name;p.add(m);return m}
+ function shape(p,pts,faces,name,material=mats){const positions=[],colors=[],geo=new T.BufferGeometry(),multi=Array.isArray(material);for(let i=0;i<faces.length;i++){const a=faces[i];for(let j=1;j<a.length-1;j++){const c=multi?material[1].color.clone().lerp(material[(i*7+j*3)%material.length].color,.30):null;for(const k of [a[0],a[j],a[j+1]]){positions.push(...pts[k]);if(c)colors.push(c.r,c.g,c.b)}}}geo.setAttribute('position',new T.Float32BufferAttribute(positions,3));if(multi)geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));geo.computeVertexNormals();const m=new T.Mesh(geo,multi?faceted:material);m.name=name;p.add(m);return m}
  // Faceted taper along an arbitrary curved centreline; sections stay perpendicular
  // to the limb, so silhouettes remain solid when the creature turns.
- function taper(p,points,radii,name,n=6){const vs=[],fs=[];for(let i=0;i<points.length;i++){const c=new T.Vector3(...points[i]),d=new T.Vector3(...points[Math.min(i+1,points.length-1)]).sub(new T.Vector3(...points[Math.max(i-1,0)])).normalize(),u=new T.Vector3(0,0,1);if(Math.abs(d.dot(u))>.93)u.set(1,0,0);u.addScaledVector(d,-u.dot(d)).normalize();const v=d.clone().cross(u);const r=Array.isArray(radii[i])?radii[i]:[radii[i],radii[i]];for(let k=0;k<n;k++){const a=k*2*Math.PI/n+Math.PI/6;vs.push(c.clone().addScaledVector(u,Math.cos(a)*r[0]).addScaledVector(v,Math.sin(a)*r[1]).toArray())}}for(let i=0;i<points.length-1;i++)for(let k=0;k<n;k++){const a=i*n+k,b=i*n+(k+1)%n;fs.push([a,b,b+n],[a,b+n,a+n])}fs.push(Array.from({length:n},(_,k)=>n-1-k));fs.push(Array.from({length:n},(_,k)=>(points.length-1)*n+k));return shape(p,vs,fs,name)}
+ function taper(p,points,radii,name,n=8){const vs=[],fs=[];for(let i=0;i<points.length;i++){const c=new T.Vector3(...points[i]),d=new T.Vector3(...points[Math.min(i+1,points.length-1)]).sub(new T.Vector3(...points[Math.max(i-1,0)])).normalize(),u=new T.Vector3(0,0,1);if(Math.abs(d.dot(u))>.93)u.set(1,0,0);u.addScaledVector(d,-u.dot(d)).normalize();const v=d.clone().cross(u);const r=Array.isArray(radii[i])?radii[i]:[radii[i],radii[i]];for(let k=0;k<n;k++){const a=k*2*Math.PI/n+Math.PI/6;vs.push(c.clone().addScaledVector(u,Math.cos(a)*r[0]).addScaledVector(v,Math.sin(a)*r[1]).toArray())}}for(let i=0;i<points.length-1;i++)for(let k=0;k<n;k++){const a=i*n+k,b=i*n+(k+1)%n;fs.push([a,b,b+n,a+n])}fs.push(Array.from({length:n},(_,k)=>n-1-k));fs.push(Array.from({length:n},(_,k)=>(points.length-1)*n+k));return shape(p,vs,fs,name)}
+ // Rounded low-poly joint core spans both limb ends throughout their rotation.
+ function jointCore(p,name,rx,ry,rz){const mesh=new T.Mesh(new T.SphereGeometry(1,10,6),mats[1]);mesh.name=name;mesh.scale.set(rx,ry,rz);p.add(mesh);return mesh}
  function shard(p,a,b,w,d,name){const A=new T.Vector3(...a),B=new T.Vector3(...b),v=B.clone().sub(A),u=new T.Vector3(0,0,1);if(Math.abs(v.clone().normalize().dot(u))>.95)u.set(0,1,0);u.cross(v).normalize().multiplyScalar(w);const n=v.clone().cross(u).normalize().multiplyScalar(d);const c=A.clone().lerp(B,.22);return shape(p,[A.toArray(),c.clone().add(u).toArray(),c.clone().add(n).toArray(),c.clone().sub(u).toArray(),c.clone().sub(n).toArray(),B.toArray()],[[0,1,2],[0,2,3],[0,3,4],[0,4,1],[1,5,2],[2,5,3],[3,5,4],[4,5,1]],name)}
  function fissure(p,pts,width,name){const v=[],fs=[];for(let i=0;i<pts.length;i++){const [x,y,z]=pts[i],w=width*(i===0||i===pts.length-1?.2:1);v.push([x-w,y,z],[x+w,y,z]);if(i){const a=(i-1)*2;fs.push([a,a+1,a+3,a+2])}}return shape(p,v,fs,name,glow)}
  const pelvis=joint(root,0,.96,0,'Pelvis'),torso=joint(pelvis,0,.11,0,'Spine');
@@ -19,9 +21,9 @@ export function createShadowling(T){
  fissure(torso,[[-.06,.51,.259],[.025,.40,.299],[.006,.29,.244],[.09,.20,.207],[.05,.10,.181]],.018,'Violet chest fracture');
  fissure(torso,[[.025,.40,.301],[.15,.45,.248],[.23,.46,.19]],.012,'Branching fracture');
  for(const s of [-1,1]){
-  shard(torso,[s*.22,.43,.10],[s*.52,.31,.22],.18,.10,'Pointed shoulder carapace');
-  shard(torso,[s*.18,.47,-.05],[s*.46,.62,-.30],.12,.09,'Back shoulder spike');
-  shard(pelvis,[s*.20,.09,.03],[s*.40,-.27,.15],.14,.085,'Jagged hip shell');
+  shard(torso,[s*.22,.43,.10],[s*.47,.32,.19],.16,.09,'Pointed shoulder carapace');
+  shard(torso,[s*.18,.47,-.05],[s*.41,.57,-.25],.105,.08,'Back shoulder spike');
+  shard(pelvis,[s*.20,.09,.03],[s*.34,-.23,.14],.13,.08,'Jagged hip shell');
   shard(pelvis,[s*.13,.06,.12],[s*.12,-.35,.22],.10,.075,'Hip blade');
  }
  const head=joint(torso,0,.59,.14,'Head');
@@ -39,22 +41,29 @@ export function createShadowling(T){
   const shoulder=joint(torso,s*.32,.43,.02,'Shoulder '+s);
   taper(shoulder,[[0,0,0],[s*.06,-.19,.02],[s*.11,-.40,.025]],[[.15,.16],[.12,.13],[.085,.09]],'Long upper arm');
   const elbow=joint(shoulder,s*.11,-.40,.025,'Elbow '+s);
+  jointCore(elbow,'Continuous elbow joint',.104,.13,.108);
   taper(elbow,[[0,0,0],[s*.065,-.18,.035],[s*.065,-.38,.10]],[[.095,.11],[.15,.13],[.08,.07]],'Faceted forearm');
   fissure(elbow,[[s*.02,-.07,.09],[s*.115,-.19,.155],[s*.055,-.27,.146],[s*.09,-.34,.14]],.014,'Forearm corruption');
   shard(elbow,[s*.04,-.08,0],[s*.23,.025,-.12],.095,.065,'Elbow spur');
   const wrist=joint(elbow,s*.065,-.38,.10,'Claw '+s);
+  jointCore(wrist,'Continuous wrist joint',.085,.105,.088);
   taper(wrist,[[0,0,0],[0,-.11,.04],[0,-.16,.06]],[[.085,.095],[.095,.155],[.065,.13]],'Broad angular palm');
   const fingers=[];
   for(let i=0;i<3;i++){const x=(i-1)*.105,knuckle=joint(wrist,x,-.115,.045,'Finger '+i);taper(knuckle,[[0,0,0],[x*.2,-.13,.04],[x*.12,-.23,.11],[-x*.25,-.27,.19]],[.047,.036,.025,.003],'Hooked claw',5);fingers.push(knuckle)}
   taper(wrist,[[-s*.105,-.055,.02],[-s*.18,-.12,.07],[-s*.18,-.20,.13],[-s*.11,-.22,.17]],[.048,.042,.026,.003],'Opposing claw',5);
   arms.push({shoulder,elbow,wrist,fingers,s});
   const hip=joint(pelvis,s*.19,-.03,0,'Hip '+s);
-  taper(hip,[[0,0,0],[s*.05,-.18,.10],[s*.09,-.39,.13]],[[.16,.19],[.15,.17],[.10,.105]],'Bent thigh');
+  jointCore(hip,'Continuous hip joint',.15,.15,.15);
+  taper(hip,[[0,.025,-.005],[s*.04,-.13,.078],[s*.07,-.28,.12],[s*.09,-.39,.13],[s*.097,-.425,.133]],[[.155,.18],[.17,.18],[.137,.145],[.112,.12],[.09,.10]],'Bent thigh',10);
   fissure(hip,[[s*.015,-.09,.15],[s*.075,-.22,.245],[s*.02,-.30,.225],[s*.09,-.37,.22]],.014,'Thigh fracture');
   const knee=joint(hip,s*.09,-.39,.13,'Knee '+s);
-  taper(knee,[[0,0,0],[s*.025,-.19,-.095],[s*.05,-.38,-.10]],[[.10,.11],[.085,.09],[.065,.08]],'Digitigrade shin');
-  shard(knee,[0,-.05,-.04],[s*.15,-.11,-.22],.065,.05,'Rear knee spike');
+  jointCore(knee,'Continuous knee joint',.128,.15,.137);
+  // Beveled kneecap rides with the shin around the same pivot as the joint core.
+  taper(knee,[[0,.09,.045],[0,.025,.105],[0,-.065,.075],[0,-.12,.015]],[[.066,.078],[.085,.105],[.065,.089],[.045,.06]],'Faceted kneecap',8);
+  taper(knee,[[0,.055,.025],[0,0,0],[s*.02,-.15,-.075],[s*.037,-.27,-.10],[s*.05,-.38,-.10]],[[.105,.108],[.112,.12],[.106,.11],[.08,.095],[.075,.085]],'Digitigrade shin',10);
+  shard(knee,[0,-.05,-.04],[s*.11,-.11,-.17],.052,.043,'Rear knee spike');
   const foot=joint(knee,s*.05,-.38,-.10,'Foot '+s);
+  jointCore(foot,'Continuous ankle joint',.081,.105,.085);
   taper(foot,[[0,0,-.04],[0,-.075,.06],[0,-.12,.17]],[[.075,.095],[.085,.135],[.052,.15]],'Angular foot');
   for(let i=0;i<3;i++){const x=(i-1)*.091;taper(foot,[[x,-.09,.10],[x*1.3,-.12,.23],[x*1.55,-.14,.34]],[.05,.038,.003],'Pointed toe',5)}
   legs.push({hip,knee,foot,s});

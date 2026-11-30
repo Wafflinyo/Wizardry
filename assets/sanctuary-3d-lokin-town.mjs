@@ -70,7 +70,7 @@ export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test'){
   const anchor=shadowAnchors[i],model=createShadowling(T),actor=group(actors);actor.add(model.root);actor.position.set(anchor[0],0,anchor[1]);actor.rotation.y=i*1.6;model.root.scale.setScalar(.82);
   const cone=new T.Mesh(new T.CircleGeometry(4.1,28,Math.PI/2-.55,1.10),new T.MeshBasicMaterial({color:0xbc69df,opacity:.15,transparent:true,side:T.DoubleSide,depthWrite:false}));cone.rotation.x=Math.PI/2;cone.position.y=.17;actor.add(cone);
   let kind='Idle',time=0;const id='shadowling'+i;
-  rogues.push({id,corrupt:true,actor,rig:model.root,cone,look:{variant:'shadowling'},anchor:anchor.slice(),mixer:{update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}},play(name){if(kind!==name){kind=name;time=0}},goal:null,wait:0,ready:readCooldown(id)});
+  rogues.push({id,corrupt:true,actor,rig:model.root,model,cone,look:{variant:'shadowling'},anchor:anchor.slice(),mixer:{update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}},play(name){if(kind!==name){kind=name;time=0}},goal:null,wait:0,ready:readCooldown(id)});
  }
  function patrol(r,dt){
   const p=r.actor.position;r.wait-=dt;

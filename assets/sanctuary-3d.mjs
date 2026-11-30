@@ -11,7 +11,7 @@ import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.183';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.183';
-import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.183';
+import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.188';
 import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.181';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.182';
 const isWild=id=>id==='forest'||id==='lokinRoad'||id==='lokinTown';
@@ -40,7 +40,7 @@ import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_Y,FIELD_CAMERA_Z,FIEL
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
- const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement);
+ const renderer=new T.WebGLRenderer({antialias:true,alpha:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,2));view.prepend(renderer.domElement);
  const scene=new T.Scene();scene.background=new T.Color(0x172b38);scene.fog=new T.Fog(0x172b38,31,66);
  scene.add(new T.HemisphereLight(0xa6c9f0,0x526b55,2));const key=new T.DirectionalLight(0xbad5ff,2.1);key.position.set(-10,16,7);scene.add(key);const fill=new T.DirectionalLight(0xffc591,.65);fill.position.set(8,4,-4);scene.add(fill);
  const camera=new T.OrthographicCamera(-10,10,10,-10,.1,100),focus=new T.Vector3();
@@ -226,9 +226,7 @@ try{
   const boundary=createFieldRing(scene,center);zone.prepareBattle(center,bc,slots.children.map(n=>n.position.clone()));for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
   if(remote){const own=remote.state?.units?.find(u=>u.peerId===partySelf)||remote.state?.fieldJoinQueue?.find(u=>u.peerId===partySelf);goals[0]=alliedGoals[own?.index??Math.min(3,Math.max(1,Object.keys(remote.members||{}).length-1))]||goals[0];}
   encounter={rogue,center,bc,slots,boundary,goals,alliedGoals,time:0,remote:remote?.id||null,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
-  const pending=encounter;pending.modelsReady=false;
-  let timeout;const waitForModels=Promise.resolve().then(()=>typeof parent.WizardryPreloadBattle3D==='function'?parent.WizardryPreloadBattle3D():false);
-  Promise.race([waitForModels,new Promise(resolve=>{timeout=setTimeout(()=>resolve(false),15000)})]).then(ok=>{if(encounter===pending){pending.modelsReady=!!ok;pending.modelLoadFailed=!ok}},()=>{if(encounter===pending)pending.modelLoadFailed=true}).finally(()=>clearTimeout(timeout));
+  // Existing world actors are ready; no second GLTF loader or WebGL context is required.
   el('controls').style.visibility='hidden';
  }
  function encounterTick(dt){
@@ -246,8 +244,7 @@ try{
   camera.top=T.MathUtils.lerp(camera.top,6.935+oy/fit*.019,blend);
   camera.bottom=T.MathUtils.lerp(camera.bottom,6.935-(h-oy)/fit*.019,blend);
   camera.updateProjectionMatrix();
-  if(e.modelLoadFailed){e.sent=true;window.WizardryResumeField(false,worldVitals);player.position.copy(e.from[0]);player.position.y=groundY(player.position.x,player.position.z);focus.copy(player.position);toast='3D battle models could not load. Move into the encounter to retry.';toastUntil=performance.now()+6000;return;}
-  if(e.time<1.75||!e.modelsReady)return;e.sent=true;el('worldVitals').hidden=true;hint.hidden=true;el('openSettings').hidden=true;
+  if(e.time<1.75)return;e.sent=true;el('worldVitals').hidden=true;hint.hidden=true;el('openSettings').hidden=true;
   // Capture the actual road at this encounter, without actors; the battle engine
   // projects the same eight slots and the same customized models over this view.
   player.visible=false;zone.actors.visible=false;e.slots.visible=false;
@@ -260,6 +257,54 @@ try{
   const liveCamera=e.bc.clone(),buffer=document.createElement('canvas'),ctx=buffer.getContext('2d');
   let lastKey='',lastDraw=-Infinity,failed=false,lastFrame=null,renderCost=0;
   player.visible=false;zone.actors.visible=false;e.slots.visible=false;
+  // Reuse the loaded actor rigs and the world WebGL context. The transparent
+  // actor pass preserves existing 2D spell effects and depth ordering.
+  const actorScene=new T.Scene(),actorCamera=new T.OrthographicCamera(-1.625,1.625,1.625,-1.625,.01,30);
+  actorScene.add(new T.HemisphereLight(0xfff7ec,0x777391,1.30));
+  const actorKey=new T.DirectionalLight(0xfff3dd,2);actorKey.position.set(-3,6,4);actorScene.add(actorKey);
+  const actorFill=new T.DirectionalLight(0xb9c7ff,.42);actorFill.position.set(4,3,-3);actorScene.add(actorFill);
+  const actorFrames=new Map();
+  const actorFor=u=>{
+   if(u.team===1)return zone.rogues.find(r=>r.id===u.fieldJoinKey)||null;
+   if(!u.peerId&&!u.fieldJoinKey||u.peerId&&u.peerId===partySelf||u.fieldJoinKey&&u.fieldJoinKey===partySelf)return {rig:asset.scene,actor:player};
+   return remoteActors.get(u.peerId||u.fieldJoinKey)||null;
+  };
+  const drawFieldActor=(u,pose)=>{
+   const source=actorFor(u);if(!source?.rig)return null;
+   const rig=source.rig;let frame=actorFrames.get(rig);
+   if(!frame){
+    const buffer=document.createElement('canvas');buffer.width=buffer.height=224;
+    frame={canvas:buffer,ctx:buffer.getContext('2d'),mixer:source.model?null:new T.AnimationMixer(rig),kind:null,stamp:-Infinity,poseKey:null,ground:0};
+    actorFrames.set(rig,frame);
+   }
+   const kind=pose.kind,clip=T.AnimationClip.findByName(asset.animations,kind),idle=kind==='BattleIdle';
+   if(!source.model&&!clip)return null;
+   const duration=source.model?(source.model.durations[idle?'Idle':kind==='Defeat'?'Defeat':'Cast']||3.02):clip.duration;
+   const t=idle?(Math.max(0,pose.time||0)/1000)%duration:Math.max(0,Math.min(duration-.0001,(pose.progress||0)*duration));
+   const key=kind+':'+Math.floor(t*(idle?12:24)),now=performance.now();
+   if(frame.poseKey===key||frame.kind===kind&&now-frame.stamp<(idle?90:45))return frame;
+   const rw=renderer.domElement.width,rh=renderer.domElement.height,pr=renderer.getPixelRatio();
+   const size=Math.min(224,rw,rh);if(size<32||!frame.ctx)return null;
+   const parentNode=rig.parent,viewport=renderer.getViewport(new T.Vector4()),scissor=renderer.getScissor(new T.Vector4()),scissorTest=renderer.getScissorTest(),oldColor=renderer.getClearColor(new T.Color()),oldAlpha=renderer.getClearAlpha();
+   try{
+    if(source.model)source.model.pose(idle?'Idle':kind==='Defeat'?'Defeat':'Cast',t);
+    else{
+     if(frame.kind!==kind){frame.mixer.stopAllAction();frame.action=frame.mixer.clipAction(clip);frame.action.reset().setLoop(T.LoopOnce,1);frame.action.clampWhenFinished=true;frame.action.play();}
+     frame.action.time=t;frame.mixer.update(0);
+    }
+    actorCamera.position.set(u.team?5:-5,3.2,3);actorCamera.lookAt(0,1.1,0);actorCamera.updateMatrixWorld(true);
+    frame.ground=(1-new T.Vector3(0,0,0).project(actorCamera).y)*.5;
+    actorScene.add(rig);renderer.setViewport(0,0,size/pr,size/pr);renderer.setScissor(0,0,size/pr,size/pr);renderer.setScissorTest(true);renderer.setClearColor(0,0);renderer.render(actorScene,actorCamera);
+    frame.ctx.clearRect(0,0,224,224);frame.ctx.drawImage(renderer.domElement,0,rh-size,size,size,0,0,224,224);
+    frame.kind=kind;frame.poseKey=key;frame.stamp=now;return frame;
+   }catch(err){console.warn('World actor frame fallback',err);return null;}finally{
+    if(parentNode)parentNode.add(rig);else actorScene.remove(rig);
+    renderer.setClearColor(oldColor,oldAlpha);renderer.setViewport(viewport);renderer.setScissor(scissor);renderer.setScissorTest(scissorTest);
+   }
+  };
+  drawFieldActor.hasActor=u=>!!actorFor(u)?.rig;
+  window.WizardryFieldActorFrame=drawFieldActor;
+  e.releaseActorFrames=()=>{for(const [rig,frame] of actorFrames){frame.mixer?.stopAllAction();frame.mixer?.uncacheRoot(rig)}actorFrames.clear();delete window.WizardryFieldActorFrame;};
   window.WizardryFieldBackdrop=(w,h,scale,ox,oy,time)=>{
    if(failed||!ctx||!Number.isFinite(scale)||scale<=0||w<1||h<1)return null;
    try{
@@ -281,6 +326,7 @@ try{
      if(accepted){e.joined.add(rogue.id);return true}return false;
     });
     for(const flicker of flickers)flicker(time/1000);zone.fadeBattle?.(1);
+    if(partyBattle?.state?.units)for(const u of partyBattle.state.units)if(u.team===1&&u.fieldJoinKey){const r=zone.rogues.find(v=>v.id===u.fieldJoinKey);if(r)r.actor.visible=false;}
     renderer.render(scene,liveCamera);ctx.clearRect(0,0,rw,rh);ctx.imageSmoothingEnabled=false;ctx.drawImage(renderer.domElement,0,0,rw,rh);
     lastKey=k;lastDraw=time;renderCost=renderCost*.8+(performance.now()-started)*.2;lastFrame={canvas:buffer,w,h,scale,x:ox,y:oy};return lastFrame;
    }catch(err){failed=true;console.warn('Live field view unavailable:',err);return null}
@@ -323,10 +369,10 @@ try{
  }
  window.WizardryResumeField=(won,vitals,rogueKeys,slotIndex)=>{
   const e=encounter;if(!e||!e.sent||e.returning)return false;
-  delete window.WizardryFieldBackdrop;syncWorldVitals(vitals);regenAt=performance.now()+1000;manaAt=performance.now()+20000;
+  delete window.WizardryFieldBackdrop;e.releaseActorFrames?.();syncWorldVitals(vitals);regenAt=performance.now()+1000;manaAt=performance.now()+20000;
   const w=Math.max(1,view.clientWidth),h=Math.max(1,view.clientHeight);
   renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(w,h,false);
-  player.visible=true;zone.actors.visible=true;e.slots.visible=true;
+  player.visible=true;zone.actors.visible=true;e.slots.visible=true;clipName=null;
   for(const r of zone.rogues){r.actor.visible=false;r.cone.visible=false}
   // Same camera and player location at the handoff. A loss returns to the safe entrance.
   if(!won){player.position.set(zone.spawn[0],0,zone.spawn[1]);player.rotation.y=inside==='lokinRoad'?LOKIN_ENTRY_YAW:0}

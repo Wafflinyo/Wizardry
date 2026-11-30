@@ -542,7 +542,14 @@
     if(Math.abs(fieldZoom-target)<.002)fieldZoom=target;
   }
   function battleCamera(vw,vh,battle){
-    if(battle.fieldBattle)return fieldCameraFrame(vw,vh,fieldZoom);
+    if(battle.fieldBattle){
+      const base=fieldCameraFrame(vw,vh,fieldZoom);
+      if(vw>=900&&vw>vh&&battle.phase==="planning"&&base.x+base.scale*70<174){
+        const gutter=168,fr=fieldCameraFrame(vw-gutter,vh,fieldZoom);
+        return {...fr,x:fr.x+gutter};
+      }
+      return base;
+    }
     const fieldHeight=Math.max(1,vh-30),sceneHeight=battle.size>1?730:H;
     const worldWidth=W+(battle.mode==="online"?2*ONLINE_ARENA_MARGIN:0);
     const fit=Math.min(vw/worldWidth,fieldHeight/sceneHeight);
@@ -557,7 +564,7 @@
   const ease=t=>{t=clamp(t,0,1);return t*t*(3-2*t)};
   const rand=(seed)=>{let n=(seed*9301+49297)%233280;return n/233280};
   const FIELD_SLOTS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
-  let fieldBackground=null,fieldLive=null,fieldVitalsKey='';
+  let fieldBackground=null,fieldLive=null,fieldActorFrame=null,fieldVitalsKey='';
   let state=null,background=null,frameLast=0,spriteCache={},handSwipe=null,lastHandArtKey="";
   // User-approved, transparent 12-frame idle + 16-frame casting atlas.
   const zenPortrait=new Image();
@@ -1100,7 +1107,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.187").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.188").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -5027,7 +5034,8 @@
   }
   function paintUI(){
     if(!state)return;
-    // A tooltip must never claim an expired/consumed rune still exists.
+    // Inspection is local UI and only available while selecting spells.
+    if(state.phase!=="planning"||state.animation){if(!ui.statusPopup.hidden||state.inspectedStatus)closeStatusInfo();}
     if(state.inspectedStatus){
       const {unitId,kind}=state.inspectedStatus;
       const u=getUnit(unitId);
@@ -5344,7 +5352,7 @@
       const rect=canvas.getBoundingClientRect();
       const x=(event.clientX-rect.left-camera.x)/camera.scale;
       const y=(event.clientY-rect.top-camera.y)/camera.scale;
-      // Magical runes remain inspectable even during spell animations.
+      if(state.phase!=="planning"||state.animation){closeStatusInfo();return;}
       if(hitStatusRune(x,y))return;
       closeStatusInfo();
       if(state.phase!=="planning")return;
@@ -5928,8 +5936,7 @@
     // A 3D actor must never fall through to the legacy 2D sprite renderer.
     // Composite at the existing depth-sorted unit slot so spell layers remain intact.
     if(u.model3D){
-      loadBattle3D();
-      if(model3DBattle&&!model3DFailed){
+      {
         const a=!frozen&&!stasis&&state.animation?.source===u.id?state.animation:null;
         const clamp01=v=>Math.max(0,Math.min(1,v));
         let pose={kind:"BattleIdle",time:time+u.index*235+u.team*437,progress:0};
@@ -5944,7 +5951,8 @@
         }
         if(u.hp>0&&(frozen||stasis))pose={kind:"BattleIdle",time:0,progress:0};
         try{
-          const frame=model3DBattle.frame(u,pose);
+          let frame=state.fieldBattle&&fieldActorFrame?fieldActorFrame(u,pose):null;
+          if(!frame){loadBattle3D();if(model3DBattle&&!model3DFailed)frame=model3DBattle.frame(u,pose);}
           if(frame){
             const size=300,rect={x:-size/2,y:-size*frame.ground,w:size,h:size};
             paintBody(g,ctx=>ctx.drawImage(frame.canvas,rect.x,rect.y,rect.w,rect.h),rect,u.hp>0);
@@ -6158,6 +6166,17 @@
     const tray=ui.hand.closest('.hand');
     if(!tray)return;
     const projection=battleCamera(bounds.width,bounds.height,state);
+    const style=ui.statusPopup.style;
+    if(bounds.width>=900&&bounds.width>bounds.height){
+      const leftEdge=projection.x+projection.scale*70;
+      const width=Math.max(148,Math.min(220,leftEdge-22));
+      const top=Math.max(12,Math.min(155,bounds.height*.18));
+      style.setProperty('--field-status-left',Math.round(bounds.left+12)+'px');
+      style.setProperty('--field-status-top',Math.round(bounds.top+top)+'px');
+      style.setProperty('--field-status-width',Math.floor(width)+'px');
+      style.setProperty('--field-status-height',Math.floor(Math.max(130,bounds.height*.58-top))+'px');
+      return;
+    }
     // Outer ring projects to about y=695 of the 1000x730 battle view.
     const fieldBottom=projection.y+projection.scale*695;
     const selecting=document.body.dataset.fieldSelecting==='1';
@@ -6167,13 +6186,13 @@
       if(r.width>0&&r.height>0)handTop=Math.min(handTop,r.top-bounds.top);
     }
     const gap=fieldStatusGap(bounds.height,fieldBottom,handTop);
-    const style=ui.statusPopup.style;
     const top=Math.round(bounds.top+gap.center)+'px',height=Math.floor(gap.maxHeight)+'px';
     style.setProperty('--field-status-left',Math.round(bounds.left+bounds.width/2)+'px');
     if(style.getPropertyValue('--field-status-top')!==top)style.setProperty('--field-status-top',top);
     if(style.getPropertyValue('--field-status-height')!==height)style.setProperty('--field-status-height',height);
   }
   function showStatusInfo(u,st){
+    if(state.phase!=="planning"||state.animation)return;
     const info=describeStatus(u,st);
     const school=statusSchool(st,u),element=school.charAt(0).toUpperCase()+school.slice(1);
     state.inspectedStatus={unitId:u.id,kind:st.kind};
@@ -6189,6 +6208,7 @@
     ui.statusPopup.hidden=true;restoreStatusPopup();
   }
   function hitStatusRune(x,y){
+    if(state.phase!=="planning"||state.animation)return false;
     let closest=null,distance=Infinity;
     for(const u of state.units){if(u.hp<=0||plateAlpha(u)<.1)continue;
       for(const [i,st] of displayedStatusSlots(u).entries()){
@@ -6891,13 +6911,14 @@
   }
   function render(time){
     if(state.fieldBattle)updateFieldVitals();
-    if(model3DBattle)model3DBattle.sync([...state.units,...(state.fieldJoinQueue||[]).map(e=>e.preview).filter(Boolean)]);
+    if(model3DBattle)model3DBattle.sync([...state.units,...(state.fieldJoinQueue||[]).map(e=>e.preview).filter(Boolean)].filter(u=>!state.fieldBattle||!fieldActorFrame?.hasActor?.(u)));
     window.WizardryRuneAudio?.follow(state.animation,state.round);
     const bounds=canvas.getBoundingClientRect(),vw=Math.max(1,bounds.width),vh=Math.max(1,bounds.height),ratio=Math.min(window.devicePixelRatio||1,floorIntro?3:state.fieldBattle?1.5:2,state.fieldBattle?Math.sqrt(2200000/(vw*vh)):3);
     const pw=Math.round(vw*ratio),ph=Math.round(vh*ratio);if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
     g.setTransform(ratio,0,0,ratio,0,0);g.fillStyle='#06151f';g.fillRect(0,0,vw,vh);
     advanceFieldZoom(time,state);
     camera=battleCamera(vw,vh,state);
+    if(!ui.statusPopup.hidden&&(state.phase!=="planning"||state.animation))closeStatusInfo();
     if(state.fieldBattle&&!ui.statusPopup.hidden)positionFieldStatus(time);
     const fit=camera.scale;
     if(state.mode!=="online"&&state.desktopArena&&state.phase==="planning"){
@@ -8569,9 +8590,9 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;loadBattle3D();paintUI();},
+    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;fieldActorFrame=typeof entry.actorFrame==='function'?entry.actorFrame:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;if(!fieldActorFrame)loadBattle3D();paintUI();},
     queueFieldJoin,prepareRemoteField:()=>{state.phase='waiting';state.plans={};state.humanByTeam={0:null,1:null};paintUI();},fieldJoinCapacity:()=>state?.fieldBattle&&['planning','resolving'].includes(state.phase)?{allies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],0),enemies:window.WizardryFieldJoin.count(state.units,state.fieldJoinQueue||[],1)}:null,
-    clearFieldBattle:()=>{closeStatusInfo();fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;delete document.body.dataset.fieldJoining;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
+    clearFieldBattle:()=>{closeStatusInfo();fieldZoom=0;fieldZoomAt=null;fieldBackground=null;fieldLive=null;fieldActorFrame=null;fieldVitalsKey='';delete document.body.dataset.fieldBattle;delete document.body.dataset.fieldSelecting;delete document.body.dataset.fieldJoining;const tray=document.querySelector('#game .hand');if(tray){tray.inert=false;tray.removeAttribute('aria-hidden');}},
     startSanctuaryBattle:(size,travelEnemy=null,travelAffinity=null)=>{activeRoster=null;setBattle('story',size,null,true,travelEnemy,travelAffinity);},
     preloadBattle3D,switchTesterTarget,previewTesterMinion,previewTesterDefeat,switchTesterOpponentMode,
     startCardTester:(size=1)=>{activeRoster=null;setBattle('tester',size);},

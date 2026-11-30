@@ -10,7 +10,12 @@ export const LOKIN_TOWN_SPAWN=[0,-35],LOKIN_TOWN_RETURN=[0,-38];
 export function townWalkable(x,z){return Math.abs(x)<=30&&Math.abs(z)<=39}
 const hash=(x,z,n=0)=>{const v=Math.sin(x*127.1+z*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
 const plazaZ=11;
-export function roadAt(x,z){return Math.abs(x)<3.1||Math.abs(z+16)<2.2||Math.abs(z+5)<2.7||Math.hypot(x,z-plazaZ)<10.8||Math.abs(x)<4.2&&z>20}
+// Camera views from positive Z: front doors face screen down.
+const CHAPEL=Object.freeze({x:-19,z:plazaZ,w:13,d:11,h:6.8});
+const CHAPEL_DOOR=Object.freeze({x:CHAPEL.x,z:CHAPEL.z+CHAPEL.d/2+1.0});
+const HOUSES=[[-10,-30,6,7,3.8],[11,-27,7,6,4],[-11,-17,7,7,4],[13,-14,8,6,4],[-11,-4,6,6,3.7],[14,-1,8,7,4],[-15,26,7,7,4],[15,29,7,8,4],[-24,-3,7,8,4],[24,7,7,8,4]];
+const doorApproaches=[...HOUSES.map(([x,z,w,d])=>({x,z:z+d/2+1.5,w:1.6,d:1.8})),{x:CHAPEL_DOOR.x,z:CHAPEL_DOOR.z+1,w:2.5,d:2.5}];
+export function roadAt(x,z){return Math.abs(x)<3.1||Math.abs(z+16)<2.2||Math.abs(z+5)<2.7||Math.hypot(x,z-plazaZ)<10.8||Math.abs(x)<4.2&&z>20||x>=CHAPEL.x-2.5&&x<=-3&&Math.abs(z-(CHAPEL_DOOR.z+1))<2.2||doorApproaches.some(a=>Math.abs(x-a.x)<a.w&&Math.abs(z-a.z)<a.d)}
 function ruin(p,x,z,w,d,h,yaw,seed,cathedral=false){
  const g=group(p,x,0,z);g.rotation.y=yaw;const front=d/2,wall=cathedral?0x777775:0x6f6a60,trim=0x3b3936;
  box(g,w+.35,.24,d+.35,0x656968,0,.12,0);box(g,w,h,d,wall,0,h/2+.24,0);
@@ -21,16 +26,19 @@ function ruin(p,x,z,w,d,h,yaw,seed,cathedral=false){
   const beam=box(g,.20,h,.22,trim,s*(w/2-.15),h/2+.24,front+.11);beam.rotation.z=s*.025;
  }
  box(g,cathedral?2.4:1.25,cathedral?3.5:2.1,.18,0x26292a,0,cathedral?1.93:1.3,front+.12);
- for(let i=0;i<3;i++){const b=box(g,cathedral?2.8:1.5,.18,.17,0x51463a,0,.75+i*.44,front+.25);b.rotation.z=(i%2?.13:-.1)}
+ // Broken boards remain beside, not across, the door opening.
+  for(const s of [-1,1]){const b=box(g,cathedral?.88:.48,.17,.17,0x51463a,s*(cathedral?1.61:.88),.79+(s>0?.32:0),front+.25);b.rotation.z=s*.60}
+  box(g,cathedral?3.0:1.65,.13,.72,0x656968,0,.065,front+.48);
+  if(cathedral){for(const s of [-1,1])box(g,.19,3.64,.19,0x969081,s*1.31,1.96,front+.18);box(g,2.81,.20,.20,0x969081,0,3.77,front+.18)}
  roof(g,w+.65,d+.65,cathedral?3.5:1.65,h+.24,0x3d4149);
  for(let i=0;i<5;i++){const r=box(g,.7+hash(i,seed)*.5,.11,.55,0x252b32,(hash(i,seed,1)-.5)*w,h+.34,front+.3);r.rotation.set(.25,0,hash(i,seed,3)*.3)}
- for(let i=0;i<8;i++){const r=rock(g,(hash(i,seed,4)-.5)*(w+1),front+.65+hash(i,seed,5)*.8,.16+hash(i,seed,6)*.32);r.rotation.y=i}
+ for(let i=0;i<8;i++){const rx=(hash(i,seed,4)-.5)*(w+1);if(Math.abs(rx)<(cathedral?1.8:1.15))continue;const r=rock(g,rx,front+.65+hash(i,seed,5)*.8,.16+hash(i,seed,6)*.32);r.rotation.y=i}
  if(cathedral){for(const s of [-1,1]){box(g,2.8,8,3.1,0x6d7073,s*w*.39,4,-d*.25);cyl(g,0,2.1,4.3,0x343943,s*w*.39,10.15,-d*.25,5)}mesh(g,new T.TorusGeometry(1.03,.16,5,18),0x969081,0,h*.76,front+.14);mesh(g,new T.CircleGeometry(.86,12),0x222837,0,h*.76,front+.16)}
  return g;
 }
 export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test'){
- const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],rogues=[],loot=[],lamps=[],points=[{id:'townReturn',label:'Return to the road',x:0,z:-38,r:1.6,door:true},{id:'cathedral',label:'Lokin Cathedral',x:0,z:25,r:3}],uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
- const anchors=[[-6,-22],[7,-9],[-13,10],[12,20]],shadowAnchors=[[-6,-12],[8,3],[-10,20],[5,-28]];
+ const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],rogues=[],loot=[],lamps=[],points=[{id:'townReturn',label:'Return to the road',x:0,z:-38,r:1.6,door:true},{id:'cathedral',label:'Lokin Chapel',x:CHAPEL_DOOR.x,z:CHAPEL_DOOR.z,r:1.8}],uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
+ const anchors=[[-6,-22],[7,-9],[-10,8],[12,20]],shadowAnchors=[[-6,-12],[8,3],[-8,24],[5,-28]];
  const land=new T.PlaneGeometry(150,170,100,110);land.rotateX(-Math.PI/2);const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const c=forestGrass(pos.getX(i)-45,pos.getZ(i),1);colors.push(c.r,c.g,c.b)}land.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(land,earthMaterial(land)));
  const paving=group(root),r=.30,dx=Math.sqrt(3)*r,dz=.45,palette=[0x777975,0x747b79,0x95958a,0x656a67,0x8a8479,0x777d7a];
  for(let row=-100;row<=100;row++)for(let col=-65;col<=65;col++){
@@ -39,14 +47,15 @@ export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test'){
   if(hash(col,row,4)<.19){const crack=box(paving,.025,.005,.34,0x353b3b,x,.055,z);crack.rotation.y=hash(col,row,7)*6.28}
  }
  batchStatic(paving);
- const houses=[[-10,-30,6,7,3.8,Math.PI/2],[11,-27,7,6,4,-Math.PI/2],[-11,-17,7,7,4,Math.PI/2],[13,-14,8,6,4,-Math.PI/2],[-11,-4,6,6,3.7,Math.PI/2],[14,-1,8,7,4,-Math.PI/2],[-15,26,7,7,4,Math.PI/2],[15,29,7,8,4,-Math.PI/2],[-23,8,7,8,4,Math.PI/2],[24,7,7,8,4,-Math.PI/2]];
- for(const [i,v] of houses.entries()){const [x,z,w,d,h,yaw]=v;const g=fieldProp(root,x,z);ruin(g,x,z,w,d,h,yaw,i+1);batchStatic(g);colliders.push({x,z,w:d/2+.35,d:w/2+.35})}
- const cathedral=fieldProp(root,0,33);ruin(cathedral,0,33,13,11,6.8,Math.PI,90,true);batchStatic(cathedral);colliders.push({x:0,z:33,w:6.9,d:5.8});
+ const houses=HOUSES;
+ for(const [i,v] of houses.entries()){const [x,z,w,d,h]=v;const g=fieldProp(root,x,z);ruin(g,x,z,w,d,h,0,i+1);batchStatic(g);colliders.push({x,z,w:w/2+.35,d:d/2+.35})}
+ const {x:cx,z:cz,w:cw,d:cd,h:ch}=CHAPEL;
+  const cathedral=fieldProp(root,cx,cz);ruin(cathedral,cx,cz,cw,cd,ch,0,90,true);batchStatic(cathedral);colliders.push({x:cx,z:cz,w:cw/2+.4,d:cd/2+.35});
  const fountain=fieldProp(root,0,plazaZ);const basin=group(fountain,0,0,plazaZ);
  cyl(basin,3.25,3.55,.24,0x686f70,0,.12,0,14);cyl(basin,2.85,2.85,.15,0x3b5053,0,.25,0,14);
  for(let i=0;i<14;i++){const a=i*Math.PI*2/14,m=box(basin,1.34,.64,.40,i%3===0?0x727776:0x8a8981,Math.sin(a)*3,.54,Math.cos(a)*3);m.rotation.y=a}
  const water=new T.Mesh(new T.CircleGeometry(2.77,40),new T.MeshStandardMaterial({color:0x354c50,roughness:.31,metalness:.12}));water.rotation.x=-Math.PI/2;water.position.y=.47;basin.add(water);cyl(basin,.62,.92,1.7,0x777a77,0,.93,0,8);cyl(basin,1.28,.72,.20,0x838783,0,1.85,0,10);cyl(basin,.17,.25,.38,0x60666a,0,2.06,0,6);colliders.push({x:0,z:plazaZ,w:3.12,d:3.12});
- const clearPlace=(x,z)=>!colliders.some(c=>Math.abs(x-c.x)<c.w+1.0&&Math.abs(z-c.z)<c.d+1.0)&&![...anchors,...shadowAnchors].some(a=>Math.hypot(x-a[0],z-a[1])<2.7);
+ const clearPlace=(x,z)=>!doorApproaches.some(a=>Math.abs(x-a.x)<a.w+.4&&Math.abs(z-a.z)<a.d+.4)&&!colliders.some(c=>Math.abs(x-c.x)<c.w+1.0&&Math.abs(z-c.z)<c.d+1.0)&&![...anchors,...shadowAnchors].some(a=>Math.hypot(x-a[0],z-a[1])<2.7);
  for(let i=0;i<120;i++){const x=(hash(i,1)-.5)*76,z=(hash(i,2)-.5)*96;if(roadAt(x,z)||!clearPlace(x,z))continue;const g=fieldProp(root,x,z),s=.75+hash(i,4)*.55;deadTree(g,x,z,s,i+1200);batchStatic(g);if(townWalkable(x,z))colliders.push({x,z,w:.5*s,d:.5*s})}
  for(let i=0;i<850;i++){const x=(hash(i,5)-.5)*68,z=(hash(i,6)-.5)*83;if(!clearPlace(x,z)||Math.hypot(x,z-plazaZ)<3.6)continue;const on=roadAt(x,z);if(on&&hash(i,7)<.62)continue;const twig=box(scenery,.045,.045,.18+hash(i,8)*.35,0x54483b,x,.036,z);twig.rotation.y=hash(i,9)*6.28;for(let j=0;j<3;j++){const weed=mesh(scenery,new T.ConeGeometry(.038,.16+hash(i,j,10)*.17,3),j%2?0x676647:0x77705a,x+j*.06,.09,z);weed.rotation.z=(j-1)*.25}}
  batchStatic(scenery);

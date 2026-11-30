@@ -1,13 +1,13 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.134';
-import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.134';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.134';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.134';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.134';
-import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.134';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.134';
-import {potion} from './sanctuary-3d-props.mjs?v=0.355.134';
+import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
+import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.135';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.135';
+import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.135';
+import {potion} from './sanctuary-3d-props.mjs?v=0.355.135';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -23,7 +23,7 @@ try{
  const settings=el('settings'),runOption=el('alwaysRun');runOption.checked=alwaysRun;
  el('openSettings').onclick=()=>{if(!intro||!cinematic)settings.showModal()};el('closeSettings').onclick=()=>settings.close();
  runOption.onchange=()=>{alwaysRun=runOption.checked;try{localStorage.setItem('wizardry.sanctuary.alwaysRun',String(alwaysRun))}catch{}};
- const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.134');addBattleAnimations(T,asset.animations);
+ const asset=await new GLTFLoader().loadAsync('./assets/wizard-base-v1.gltf?v=0.355.135');addBattleAnimations(T,asset.animations);
  const dai=createDaiDiara(asset);scene.add(dai.root);let daiTalking=false,daiLine=0;
  function placeDai(){
   dai.root.visible=story?(story.phase==='intro'?inside==='libraryBasement':inside==='library'):inside==='libraryBasement';daiTalking=false;

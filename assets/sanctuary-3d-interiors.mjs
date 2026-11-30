@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {box,cyl,group,potion,bookshelf,mesh,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.134';
+import {box,cyl,group,potion,bookshelf,mesh,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 const wood=0x604433,brass=0xc3a36c,stone=0x81908b,ink=0x35434a;
 function book(p,x,y,z,c=0x526785){box(p,.43,.085,.32,c,x,y+.045,z);box(p,.39,.052,.29,0xe2d2b1,x,y+.05,z+.025)}
 function openBook(p,x,y,z){for(const s of [-1,1]){const b=box(p,.30,.055,.42,0xe8d9b8,x+s*.15,y+.04,z);b.rotation.z=s*.10;for(let i=0;i<4;i++)box(p,.21,.008,.014,0x927d5c,x+s*.15,y+.081,z-.13+i*.08)}box(p,.62,.035,.45,0x77513b,x,y+.012,z)}

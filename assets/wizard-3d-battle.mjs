@@ -38,7 +38,7 @@ export async function createBattleRenderer(){
    const copy=m=>{if(!materials.has(m))materials.set(m,m.clone());return materials.get(m)};
    n.material=Array.isArray(n.material)?n.material.map(copy):copy(n.material);
   }});
-  const look=randomWizardLook(),fields={};
+  const look=unit.worldLook||randomWizardLook(),fields={};
   for(const [k,v] of Object.entries(look))fields[k]={value:v};
   for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};
   const el=k=>fields[k]||(fields[k]={});

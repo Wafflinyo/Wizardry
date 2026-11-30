@@ -143,6 +143,24 @@ const assert = require('node:assert/strict');
   api.advanceBackground(20000);
   assert.equal(state.phase,'planning','tester continues after a knockout');
   assert.equal(dummy.hp,dummy.maxHp);
+  // A 3D passive target must remain down until its full defeat animation
+  // and short hold have elapsed, then revive without repeating round ticks.
+  element('testerTarget').onchange({target:{value:'wizard3d'}});
+  element('resetTester').onclick();
+  state=api.getState();[wizard,dummy]=state.units;dummy.hp=1;
+  for(const id of getOrder().slice(0,getOrder().indexOf('kamikaze'))){
+    api.chooseCard(id);assert.ok(api.discardSelected());
+  }
+  api.chooseCard('kamikaze');api.confirmTarget();
+  for(let i=0;i<400&&dummy.hp>0;i++)api.advanceBackground(20);
+  assert.equal(dummy.hp,0,'3D target receives lethal damage');
+  api.advanceBackground(800);
+  assert.equal(dummy.hp,0,'3D defeat must outlast the legacy sprite cap');
+  assert.ok(dummy.defeatElapsedMs>=745,'3D animation clock advances beyond sprite limit');
+  api.advanceBackground(20000);
+  assert.equal(state.phase,'planning');assert.equal(dummy.hp,dummy.maxHp);
+  assert.equal(state.round,2,'defeat hold does not tick the round twice');
+  element('testerTarget').onchange({target:{value:'wood'}});
 
   element('battleHome').onclick();
   assert.equal(ctx.document.body.dataset.screen,'home');

@@ -583,7 +583,8 @@
   const DEFEAT_HOLD_MS=DEFEAT_FRAME_STARTS.at(-1);
   const CORRUPTED_DEFEAT_MS=1680;
   const ROGUE_DEFEAT_MS=1440;
-  const defeatHoldFor=u=>['rogueWizard','rogueWizardFemale'].includes(u?.minionId)?ROGUE_DEFEAT_MS:['corruptedWizard','corruptedBeast'].includes(u?.minionId)?CORRUPTED_DEFEAT_MS:DEFEAT_HOLD_MS;
+  const WIZARD_3D_DEFEAT_MS=2450, WIZARD_3D_DEFEAT_HOLD_MS=2800;
+  const defeatHoldFor=u=>u?.model3D?WIZARD_3D_DEFEAT_HOLD_MS:['rogueWizard','rogueWizardFemale'].includes(u?.minionId)?ROGUE_DEFEAT_MS:['corruptedWizard','corruptedBeast'].includes(u?.minionId)?CORRUPTED_DEFEAT_MS:DEFEAT_HOLD_MS;
   function defeatFrame(ms){
     const t=Math.max(0,ms||0);
     for(let i=DEFEAT_FRAME_STARTS.length-1;i>=0;i--)
@@ -1064,7 +1065,7 @@
   let model3DBattle=null,model3DLoading=null,model3DFailed=false;
   function loadTester3D(){
     if(model3DBattle||model3DLoading||model3DFailed)return;
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.123").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.124").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();}).catch(err=>{model3DFailed=true;console.warn("3D wizard tester fallback:",err);if(state?.mode==="tester")paintUI();});
   }
   function switchTesterOpponentMode(mode){
     if(state?.mode!=="tester"||state.phase!=="planning"||testerTargetType==="wood"||
@@ -4852,6 +4853,16 @@
     tickBurnsForRound();
     for(const u of state.units){const r=u.statuses.find(st=>st.kind==="petrify");if(r&&state.round>=r.expiresRound)consumeStatus(u,"petrify");}
     if(checkBattleEnd())return;
+    // Wait at round end only for fallen 3D passive opponents. All round
+    // effects have already ticked, so do not call finishRound again.
+    if(state.mode==="tester"&&!state.testerBattle&&sideUnits(1).some(u=>u.model3D&&u.hp<=0&&(u.defeatElapsedMs||0)<defeatHoldFor(u))){
+      state.waitingTesterDefeat=true;state.animation=null;state.skipCue=null;
+      ui.hint.textContent="Finishing defeat animation...";paintUI();return;
+    }
+    completeRoundPlanning();
+  }
+  function completeRoundPlanning(){
+    delete state.waitingTesterDefeat;
     if(state.mode==="tester"&&!state.testerBattle){
       for(const dummy of sideUnits(1))if(dummy.hp<=0)Object.assign(dummy,{hp:dummy.maxHp,statuses:[],defeatElapsedMs:null,stunRound:null,fearRound:null,flinchRound:null});
     }
@@ -5804,11 +5815,11 @@
         const a=!frozen&&!stasis&&state.animation?.source===u.id?state.animation:null;
         const clamp01=v=>Math.max(0,Math.min(1,v));
         let pose={kind:"BattleIdle",time:time+u.index*235+u.team*437,progress:0};
-        if(u.hp<=0)pose={kind:"Defeat",progress:clamp01((u.defeatElapsedMs||0)/2450)};
+        if(u.hp<=0)pose={kind:"Defeat",progress:clamp01((u.defeatElapsedMs||0)/WIZARD_3D_DEFEAT_MS)};
         else if(a?.stage==="raising")pose={kind:"BattleCast",progress:.24*clamp01(a.elapsed/Math.max(1,a.duration))};
         else if(a?.stage==="tracing-auto")pose={kind:"BattleCast",progress:.24+.53*clamp01(a.elapsed/Math.max(1,a.duration))};
         else if(a&&Number.isFinite(a.visualRecoveryMs)&&a.visualRecoveryMs<WIZARD_RECOVERY_MS)pose={kind:"BattleCast",progress:.77+.23*clamp01(a.visualRecoveryMs/WIZARD_RECOVERY_MS)};
-        if(frozen||stasis)pose={kind:"BattleIdle",time:0,progress:0};
+        if(u.hp>0&&(frozen||stasis))pose={kind:"BattleIdle",time:0,progress:0};
         try{
           const frame=model3DBattle.frame(u,pose);
           if(frame){
@@ -8217,6 +8228,10 @@
   }
   function advanceRoundAction(dt){
     if(state.phase!=="resolving")return;
+    if(state.waitingTesterDefeat){
+      if(!sideUnits(1).some(u=>u.model3D&&u.hp<=0&&(u.defeatElapsedMs||0)<defeatHoldFor(u)))completeRoundPlanning();
+      return;
+    }
     if(state.skipCue){
       state.skipCue.remaining-=dt;
       if(state.skipCue.remaining>0)return;

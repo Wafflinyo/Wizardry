@@ -3,14 +3,15 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.135';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.154';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.154';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.155';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.155';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.154';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.155';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.154';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.154';
-import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.154';
+import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.155';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.155';
+import {createFieldRing,ringFade} from './sanctuary-3d-field.mjs?v=0.355.155';
+import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.155';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
  const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'low-power'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));view.prepend(renderer.domElement);
@@ -94,7 +95,7 @@ try{
  addEventListener('pagehide',saveWorldLocation);document.addEventListener('visibilitychange',()=>{if(document.hidden)saveWorldLocation()});
  let encounter=null,safeUntil=performance.now()+4500,toast='',toastUntil=0;
  let partyPeers={},partyBattle=null,partySelf='',partyCode='',remoteActors=new Map(),lastWalking=false,lastRunning=false;
- const circle=new T.Mesh(new T.RingGeometry(5.85,6,80),new T.MeshBasicMaterial({color:0xe3c78a,side:T.DoubleSide,transparent:true,opacity:.70,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2}));circle.rotation.x=-Math.PI/2;circle.position.y=.18;circle.visible=false;scene.add(circle);
+ const circle=createFieldRing(scene,new T.Vector3());ringFade(circle,.85);circle.visible=false;
  window.WizardryWorldPosition=()=>({zone:inside||'sanctuary',x:player.position.x,z:player.position.z,yaw:player.rotation.y,walking:lastWalking,running:lastRunning,cutscene:!!(cinematic||uiStory?.open),hp:worldVitals?.hp,mana:worldVitals?.mana});
  window.WizardryPartyUpdate=data=>{window.WizardryPartyHud.draw(el('worldPartyHud'),data,window.WizardryPartyPortrait,p=>parent.WizardryStoryStats?.(p));partyPeers=data?.members||{};partyBattle=data?.encounter||null;partySelf=data?.peer||'';partyCode=data?.inviteCode||data?.room||'';const connected=!!partyCode;el('storyPartyStatus').textContent=connected?'Party '+Object.keys(partyPeers).length+'/4 · '+partyCode:'Play solo or invite up to three friends.';el('partyCreate').hidden=connected;el('partyJoin').hidden=connected;el('partyCode').parentElement.hidden=connected;el('partyCopy').hidden=!connected;el('partyLeave').hidden=!connected;el('partyPrivacy').disabled=connected&&data.leader!==partySelf;if(connected)el('partyPrivacy').value=data.open?'open':'private';el('partyFind').hidden=connected;if(connected)el('partyFriends').replaceChildren();};
  if(story){el('storyPartyPanel').hidden=false;for(const [id,command] of [['partyCreate','create'],['partyJoin','join'],['partyLeave','leave']])el(id).onclick=async()=>{try{el('storyPartyStatus').textContent='Connecting…';await parent.WizardryStoryPartyCommand(command,el('partyCode').value.trim(),el('partyPrivacy').value==='open');}catch(e){el('storyPartyStatus').textContent=e.message}};el('partyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(partyCode);el('storyPartyStatus').textContent='Party code copied.'}catch{el('storyPartyStatus').textContent=partyCode}};}
@@ -118,7 +119,7 @@ try{
    const inFight=active&&partyBattle.members?.[id];e.root.visible=!inFight&&!cinematic;const dest=new T.Vector3(peer.pos.x,groundY(peer.pos.x,peer.pos.z),peer.pos.z);e.root.position.lerp(dest,Math.min(1,dt*8));const delta=Math.atan2(Math.sin(peer.pos.yaw-e.root.rotation.y),Math.cos(peer.pos.yaw-e.root.rotation.y));e.root.rotation.y+=delta*Math.min(1,dt*9);const name=peer.pos.walking?(peer.pos.running?'Run':'Walk'):'Idle';if(e.clip!==name){const next=e.mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().play();if(e.action)e.action.crossFadeTo(next,.16,false);e.action=next;e.clip=name}e.mixer.update(dt);
   }
   for(const [id,e] of remoteActors)if(!seen.has(id)){e.root.visible=false;if(!partyPeers[id]){scene.remove(e.root);e.mixer.stopAllAction();e.rig.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()});remoteActors.delete(id)}}
-  circle.visible=!!(active&&inside==='forest'&&!encounter);if(circle.visible)circle.position.set(partyBattle.center.x,.18,partyBattle.center.z);
+  circle.visible=!!(active&&inside==='forest'&&!encounter);if(circle.visible)circle.position.set(partyBattle.center.x,.19,partyBattle.center.z+4.7);
  }
  let worldVitals=null,regenAt=performance.now()+1000,manaAt=performance.now()+20000;
  function syncWorldVitals(next=null){if(!story)return;try{worldVitals=next||parent.WizardryReadWorldVitals?.()||worldVitals}catch{}if(worldVitals){el('worldVitals').hidden=false;el('worldLevel').hidden=false;window.WizardryWorldVitals.draw(worldVitals)}}
@@ -138,13 +139,13 @@ try{
   bc.position.set(center.x,33,center.z+63);bc.lookAt(center.x,0,center.z);bc.updateMatrixWorld(true);
   const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=group(scene),goals=[],alliedGoals=[];
   for(const side of [0,1])for(let i=0;i<4;i++){const [x,y]=FIELD_SLOTS[side][i];ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const v=new T.Vector3();ray.ray.intersectPlane(ground,v);if(side===0)alliedGoals[i]=v.clone();if(i===0)goals[side]=v;const ring=new T.Mesh(new T.RingGeometry(.44,.57,32),new T.MeshBasicMaterial({color:side?0xe78966:0x83c9f1,side:T.DoubleSide,transparent:true,opacity:.9}));ring.rotation.x=-Math.PI/2;ring.position.copy(v);ring.position.y=.075;slots.add(ring)}
-  zone.prepareBattle(center);for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
+  const boundary=createFieldRing(scene,center);zone.prepareBattle(center);for(const r of zone.rogues){r.cone.visible=false;if(r!==rogue)r.actor.visible=false;}
   if(remote){const own=remote.state?.units?.find(u=>u.peerId===partySelf)||remote.state?.fieldJoinQueue?.find(u=>u.peerId===partySelf);goals[0]=alliedGoals[own?.index??Math.min(3,Math.max(1,Object.keys(remote.members||{}).length-1))]||goals[0];}
-  encounter={rogue,center,bc,slots,goals,alliedGoals,time:0,remote:remote?.id||null,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
+  encounter={rogue,center,bc,slots,boundary,goals,alliedGoals,time:0,remote:remote?.id||null,joined:new Set([rogue.id]),from:[player.position.clone(),rogue.actor.position.clone()]};
   el('controls').style.visibility='hidden';
  }
  function encounterTick(dt){
-  const e=encounter;if(!e||e.sent)return;e.time+=dt;const t=Math.min(1,e.time/1.35),ease=t*t*(3-2*t);
+  const e=encounter;if(!e||e.sent)return;e.time+=dt;const t=Math.min(1,e.time/1.35),ease=t*t*(3-2*t);ringFade(e.boundary,ease);zone.fadeBattle?.(ease);
   player.position.lerpVectors(e.from[0],e.goals[0],ease);e.rogue.actor.position.lerpVectors(e.from[1],e.goals[1],ease);
   player.rotation.y=Math.PI/2;e.rogue.actor.rotation.y=-Math.PI/2;play(t<1?'Walk':'Idle');e.rogue.play(t<1?'Walk':'Idle');e.rogue.mixer.update(dt);
   // Use exactly the same projection as the combat canvas before handing over.
@@ -188,7 +189,7 @@ try{
      const accepted=api(rogue.id,rogue.look);
      if(accepted){e.joined.add(rogue.id);return true}return false;
     });
-    for(const flicker of flickers)flicker(time/1000);
+    for(const flicker of flickers)flicker(time/1000);zone.fadeBattle?.(1);
     renderer.render(scene,liveCamera);ctx.clearRect(0,0,rw,rh);ctx.drawImage(renderer.domElement,0,0,rw,rh);
     lastKey=k;lastDraw=time;return buffer;
    }catch(err){failed=true;console.warn('Live field view unavailable:',err);return null}
@@ -236,9 +237,9 @@ try{
   const v=Math.min(17*h/w,Math.max(6.7,5.25*h/w)),fr=[-v*w/h,v*w/h,v,-v];
   [camera.left,camera.right,camera.top,camera.bottom]=fr.map((n,i)=>T.MathUtils.lerp(e.startFrustum[i],n,ease));camera.updateProjectionMatrix();
   scene.fog.near=T.MathUtils.lerp(e.startFog[0],31,ease);scene.fog.far=T.MathUtils.lerp(e.startFog[1],66,ease);
-  e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=.9*(1-ease)});
+  e.slots.traverse(n=>{if(n.isMesh)n.material.opacity=.9*(1-ease)});ringFade(e.boundary,1-ease);zone.fadeBattle?.(1-ease);
   if(t<1)return;
-  scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
+  scene.remove(e.boundary);e.boundary.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});scene.remove(e.slots);e.slots.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});
   zone.restoreBattle(e.rogue,e.won,e.joined);camera.far=100;focus.copy(destFocus);encounter=null;resize();updateCamera(1);
   el('controls').style.visibility='';el('openSettings').hidden=false;hint.hidden=false;safeUntil=performance.now()+5000;regenAt=performance.now()+1000;manaAt=performance.now()+20000;saveWorldLocation();
  }

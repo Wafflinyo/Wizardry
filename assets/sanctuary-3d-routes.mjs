@@ -58,7 +58,7 @@ function sign(root,s,colliders){
  for(const side of [-1,1]){const panel=new T.Mesh(new T.PlaneGeometry(w-.045,h-.045),new T.MeshBasicMaterial({map:tex,side:T.FrontSide}));panel.position.set(0,2.02,side*.134);if(side<0)panel.rotation.y=Math.PI;panel.userData.ownedTexture=tex;g.add(panel)}colliders.push({x,z,w:.22,d:.24});
 }
 export function addRouteHub(root,colliders,lamps){
- const props=group(root),points=[];
+ const props=group(root),points=[{id:'lokinRoad',label:'Continue toward Lokin',x:-30.05,z:3.85,r:1.55,door:true}];
  addUnifiedForestRoad(root);
  for(const s of specs){sign(root,s,colliders);if(s.block){barrier(root,s,colliders);const [x,z]=s.block;points.push({id:s.id,label:s.name+' · Road blocked',x:x-s.dir[0]*1.85,z:z-s.dir[1]*1.85,r:1.65,blocked:true})}}
  for(const [x,z] of [[5.1,-6.1],[5.3,11],[-5,7.9],[-10.3,2.8],[-15.8,9.2],[-21.7,3.5],[-28.2,6.5],[-35,0],[-43,3.4],[-50,-4.9]]){

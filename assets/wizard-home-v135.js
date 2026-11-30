@@ -100,6 +100,7 @@ function renderAccountLogin(signup){
 
 const SOCIAL_ENDPOINT='https://vocaddalptoghysgdkvh.supabase.co/functions/v1/wizardry-social';
 let socialOwner=null,socialData={friends:[],invites:[]},socialFlight=null,socialAt=0,socialSignature='',socialBusy=false,pendingSocialInvite=null;
+ let socialParties=[],partyDiscoveryFlight=null,partyDiscoveryAt=0,partyDiscoveryError='';
 const socialDialog=()=>el('friendsDialog');
 const socialError=message=>{const n=el('friendsStatus');if(n)n.textContent=message;};
 async function socialRequest(action,payload={}){
@@ -116,24 +117,31 @@ function updateFriendBadge(){
  const b=el('friendsMenuButton');if(b)b.textContent='Friends'+(count?' ('+count+')':'');
 }
 function resetSocial(){
- socialOwner=account?.token||null;socialData={friends:[],invites:[]};socialAt=0;socialSignature='';pendingSocialInvite=null;
+ socialOwner=account?.token||null;socialData={friends:[],invites:[]};socialParties=[];partyDiscoveryAt=0;partyDiscoveryError='';socialAt=0;socialSignature='';pendingSocialInvite=null;
  updateFriendBadge();if(!account&&socialDialog()?.open)socialDialog().close();
 }
 function renderSocial(force=false){
  updateFriendBadge();
  if(!socialDialog()?.open)return;
  const canInvite=!!(session.isHost&&session.roomId&&session.lobby?.phase==='lobby'&&session.lobby.kind!=='match'&&(session.lobby.kind!=='party'||(session.lobby.matchmaking?.status||'idle')==='idle'));
- const signature=JSON.stringify([socialData,canInvite]);if(!force&&socialSignature===signature)return;socialSignature=signature;
+ const signature=JSON.stringify([socialData,canInvite,socialParties,partyDiscoveryError,view,storyParty?.room]);if(!force&&socialSignature===signature)return;socialSignature=signature;
  const action=(label,kind,user,id)=>'<button type="button" class="portal-btn small" data-social-action="'+kind+'" '+(user?'data-social-user="'+escape(user)+'" ':'')+(id?'data-social-id="'+escape(id)+'"':'')+'>'+label+'</button>';
- const row=(name,status,buttons)=>'<div class="social-row"><div><strong>'+escape(name)+'</strong><small>'+escape(status)+'</small></div><div class="social-actions">'+buttons+'</div></div>';
- const groups=[['Friends',socialData.friends.filter(f=>f.state==='friend').sort((a,b)=>Number(b.online)-Number(a.online)||a.username.localeCompare(b.username)),f=>row(f.username,f.online?'● Online':'○ Offline',(canInvite?action('Invite','invite',f.username):'')+action('Remove','remove',f.username))],['Friend requests',socialData.friends.filter(f=>f.state==='incoming'),f=>row(f.username,'Wants to be your friend',action('Accept','accept',f.username)+action('Decline','remove',f.username))],['Sent requests',socialData.friends.filter(f=>f.state==='outgoing'),f=>row(f.username,'Pending',action('Cancel','remove',f.username))]];
- el('friendsList').innerHTML=(canInvite?'<p class="portal-note">Invite friends into your current '+(towerLobby?'Tower':'Online Battles')+' lobby.</p>':'<p class="portal-note">Host a Tower or Online Battles lobby to invite friends.</p>')+groups.map(([name,rows,html])=>'<section><h3>'+name+' · '+rows.length+'</h3>'+(rows.map(html).join('')||'<p class="portal-note">None yet.</p>')+'</section>').join('');
+ const row=(name,status,buttons,online)=>'<div class="social-row"><div><strong>'+escape(name)+'</strong><small>'+(typeof online==='boolean'?'<span aria-hidden="true" class="friend-presence '+(online?'is-online':'is-offline')+'"></span> ':'')+escape(status)+'</small></div><div class="social-actions">'+buttons+'</div></div>';
+  const openParty=f=>socialParties.find(p=>p.username.toLowerCase()===f.username.toLowerCase());
+  const isOnline=f=>!!(f.online||openParty(f));
+ const groups=[['Friends',socialData.friends.filter(f=>f.state==='friend').sort((a,b)=>Number(isOnline(b))-Number(isOnline(a))||a.username.localeCompare(b.username)),f=>{
+   const party=openParty(f),online=isOnline(f),same=party&&party.room===storyParty?.room;
+   const status=(online?'Online':'Offline')+(same?' · Your party':party?' · Open party '+party.count+'/4':'');
+   return row(f.username,status,(party&&!same&&party.count<4?action('Join Party','joinParty',f.username,party.room):'')+(canInvite?action('Invite','invite',f.username):'')+action('Remove','remove',f.username),online);
+  }],['Friend requests',socialData.friends.filter(f=>f.state==='incoming'),f=>row(f.username,'Wants to be your friend',action('Accept','accept',f.username)+action('Decline','remove',f.username))],['Sent requests',socialData.friends.filter(f=>f.state==='outgoing'),f=>row(f.username,'Pending',action('Cancel','remove',f.username))]];
+ el('friendsList').innerHTML=(canInvite?'<p class="portal-note">Invite friends into your current '+(towerLobby?'Tower':'Online Battles')+' lobby.</p>':'')+(partyDiscoveryError?'<p class="portal-note">'+escape(partyDiscoveryError)+'</p>':'')+groups.map(([name,rows,html])=>'<section><h3>'+name+' · '+rows.length+'</h3>'+(rows.map(html).join('')||'<p class="portal-note">None yet.</p>')+'</section>').join('');
  el('friendsInvites').innerHTML='<h3>Game invitations · '+socialData.invites.length+'</h3>'+(socialData.invites.map(i=>row(i.username,i.tower?'Caglimot Tower':'Online Battles',action('Join','inviteAccept',null,i.id)+action('Decline','inviteDecline',null,i.id))).join('')||'<p class="portal-note">No pending invites.</p>');
 }
 function fillSocialWizards(){
  const select=el('friendsWizard'),old=select.value;
  select.innerHTML=saved.map(p=>'<option value="'+escape(p.id)+'">'+escape(p.name)+' · Lv '+p.level+'</option>').join('');
- if(saved.some(p=>p.id===old))select.value=old;else if(active&&saved.some(p=>p.id===active.id))select.value=active.id;
+ const inGame=view==='story3d'||view==='battle';select.disabled=inGame;
+  if(inGame&&active)select.value=active.id;else if(saved.some(p=>p.id===old))select.value=old;else if(active&&saved.some(p=>p.id===active.id))select.value=active.id;
  if(!saved.length)select.innerHTML='<option value="">Create a wizard first</option>';
 }
 async function pollSocial(force=false){
@@ -146,13 +154,55 @@ async function pollSocial(force=false){
  }catch(e){if(account?.token===owner&&socialDialog()?.open)socialError(e.message);}finally{socialFlight=null;}})();
  return socialFlight;
 }
-async function openFriends(){
+async function pollOpenParties(force=false){
+  if(!socialDialog()?.open||!account||expired||document.hidden||(!force&&Date.now()-partyDiscoveryAt<5000))return;
+  if(partyDiscoveryFlight)return partyDiscoveryFlight;
+  const owner=account.token;partyDiscoveryAt=Date.now();
+  partyDiscoveryFlight=(async()=>{try{
+   const parties=await discoverStoryParties();if(account?.token!==owner)return;
+   socialParties=parties.filter(p=>typeof p.username==='string'&&/^[a-f0-9-]{36}$/i.test(p.room)&&Number(p.count)>0&&Number(p.count)<=4);partyDiscoveryError='';
+  }catch(e){if(account?.token===owner){socialParties=[];partyDiscoveryError='Open parties are temporarily unavailable.';}}
+  finally{partyDiscoveryFlight=null;if(account?.token===owner)renderSocial();}})();
+  return partyDiscoveryFlight;
+ }
+ async function openFriends(){
  if(!account||expired){error('Sign in to use friends.');return;}
  if(socialOwner!==account.token)resetSocial();
  const dialog=socialDialog();if(!dialog)return;
- if(!dialog.open)dialog.showModal();fillSocialWizards();socialError('');renderSocial(true);await pollSocial(true);
+ if(!dialog.open)dialog.showModal();fillSocialWizards();socialError('');renderSocial(true);await Promise.all([pollSocial(true),pollOpenParties(true)]);
 }
-async function finishSocialJoin(invite){
+window.WizardryOpenFriends=()=>{if(!account||expired)throw Error('Sign in to use friends.');return openFriends();};
+ async function joinOpenFriendParty(username,room){
+  if(view==='battle'||session.active||fieldEncounter)throw Error('Finish your current battle before joining a party.');
+  if(storyParty)throw Error('Leave your existing party before joining another.');
+  const owner=account?.token;
+  if(!owner||expired)throw Error('Sign in to join a friend party.');
+  const wizard=view==='story3d'?active:saved.find(p=>p.id===el('friendsWizard').value);
+  if(!wizard||!saved.some(p=>p.id===wizard.id))throw Error('Select a saved wizard first.');
+  if(session.roomId&&!window.confirm('Leave your current lobby and join this friend?'))return;
+  if(['create','towerDeck','spellDraft','wizardTester'].includes(view)&&!window.confirm('Leave the current editor and join this friend? Unsaved edits will be lost.'))return;
+  socialError('Checking open party…');
+  const latest=await discoverStoryParties();
+  if(account?.token!==owner)throw Error('Account changed.');
+  if(!latest.some(p=>typeof p.username==='string'&&p.username.toLowerCase()===username.toLowerCase()&&p.room===room&&p.count<4)){void pollOpenParties(true);throw Error('This party is no longer open or is full.');}
+  if(view!=='story3d'){
+   if(session.roomId)closeSession();
+   active=wizard;onlineProfile=null;api.configureProfile(active);loadWorld();fillSocialWizards();
+   socialError('Loading your wizard…');
+   const frameId=storyFrameId,deadline=Date.now()+20000;
+   while(!storyFrame()?.WizardryWorldPosition&&Date.now()<deadline){
+    if(view!=='story3d'||storyFrameId!==frameId||account?.token!==owner||!socialDialog()?.open)throw Error('World changed before joining.');
+    await new Promise(resolve=>setTimeout(resolve,100));
+   }
+   if(!storyFrame()?.WizardryWorldPosition)throw Error('World is still loading. Try joining again.');
+  }
+  if(account?.token!==owner||view!=='story3d'||active?.id!==wizard.id||!socialDialog()?.open)throw Error('Wizard or account changed.');
+  socialError('Joining party…');
+  await window.WizardryStoryPartyCommand('joinfriend',room);
+  if(storyParty?.room!==room)throw Error('Could not join this party.');
+  socialDialog().close();storyFrame()?.focus();
+ }
+ async function finishSocialJoin(invite){
  if(account?.token!==invite.owner)throw Error('Account changed.');
  try{const latest=await socialRequest('inviteAccept',{id:invite.id});if(latest.roomId!==invite.roomId||latest.tower!==invite.tower)throw Error('Invitation changed. Open Friends again.');
   if(await join(latest.roomId,latest.tower)){try{await socialRequest('inviteDecline',{id:invite.id});}catch{}void pollSocial(true);}
@@ -172,7 +222,8 @@ async function onSocialAction(button){
  if(socialBusy)return;socialBusy=true;button.disabled=true;
  try{
   const action=button.dataset.socialAction,username=button.dataset.socialUser,id=button.dataset.socialId;
-  if(action==='inviteAccept'){await acceptSocialInvite(id);return;}
+  if(action==='joinParty'){await joinOpenFriendParty(username,id);return;}
+   if(action==='inviteAccept'){await acceptSocialInvite(id);return;}
   if(action==='remove'&&socialData.friends.some(f=>f.username===username&&f.state==='friend')&&!window.confirm('Remove '+username+' from your friends?'))return;
   if(action==='invite'&&(!session.isHost||session.lobby?.phase!=='lobby'))throw Error('Host an open lobby first.');
   await socialRequest(action,action==='invite'?{username,roomId:session.roomId,lobbyToken:session.token}:id?{id}:{username});
@@ -217,11 +268,12 @@ let storyFrameId='',storyWizardId='',storyOwner='',fieldEncounter=null;
  function partyDisplay(data){try{const frame=storyFrame();frame?.WizardryPartyUpdate?.(data);if(view==='battle'&&(!data||performance.now()-battlePartyHudAt>=450)){battlePartyHudAt=performance.now();window.WizardryPartyHud.draw(el('battlePartyHud'),data,(id,look)=>frame?.WizardryPartyPortrait?.(id,look),p=>B.stats(p));}}catch(e){console.warn('Party HUD:',e)}}
  function applyParty(data,party=storyParty){if(!party||party!==storyParty||(data.clientSerial||0)<(party.appliedSerial||0))return false;party.appliedSerial=data.clientSerial||0;party.room=data.room;party.peer=data.peer;party.data=data;partyDisplay(data);return true}
  function stopStoryParty(){const old=storyParty;if(!old)return;storyParty=null;storyPartyAcks={};partyDisplay(null);void partyRequest('leave',{},old).catch(()=>{});}
+ async function discoverStoryParties(){if(!account||expired)throw Error('Sign in to find friends');const temp={token:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join(''),room:null};return (await partyRequest('discover',{},temp)).parties||[];}
  window.WizardryStoryPartyCommand=async(action,code='',open=false)=>{
   if(view!=='story3d'||!active||active.id!==storyWizardId)throw Error('Load a saved wizard first');
-  if(action!=='leave'&&storyPos().zone==='lokinRoad')throw Error('Route II is solo-only until party support is updated.');
+  if(action!=='leave'&&action!=='discover'&&['lokinRoad','lokinTown'].includes(storyPos().zone))throw Error('Route II is solo-only until party support is updated.');
   if(action==='leave'){stopStoryParty();return}
-  if(action==='discover'){if(!account||expired)throw Error('Sign in to find friends');const temp={token:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join(''),room:null};return (await partyRequest('discover',{},temp)).parties||[];}
+  if(action==='discover')return discoverStoryParties();
   if(action==='privacy'){const party=storyParty;if(!party)throw Error('Create a party first');const d=await partyRequest('privacy',{open,pos:storyPos()},party);applyParty(d,party);return}
   if(action==='joinbattle'){
    if(!storyParty||fieldEncounter)throw Error('You are not able to join right now');
@@ -389,12 +441,12 @@ window.addEventListener('message',e=>{
 
 function render(){
  clearTimeout(sanctuaryRestockTimer);cancelAnimationFrame(sanctuaryTravelFrame);if(view==='sanctuaryPreview'&&sanctuaryPreview){shell(window.WizardrySanctuary.render(sanctuaryPreview));if(sanctuaryPreview.fadeIn){portal.querySelector('.san-hub-page')?.classList.add('san-story-fade');sanctuaryPreview.fadeIn=false;}if(sanctuaryPreview.page==='hub'&&sanctuaryPreview.profile)animatePreview(sanctuaryPreview.profile);if(sanctuaryPreview.page==='map'&&sanctuaryPreview.travel)runSanctuaryTravel();if(sanctuaryPreview.page==='library'){requestAnimationFrame(()=>api.drawCardArts());const {next}=window.WizardrySanctuary.libraryRotation(cards);sanctuaryRestockTimer=setTimeout(()=>{if(view==='sanctuaryPreview'&&sanctuaryPreview?.page==='library')render();},Math.max(1,next-Date.now()+50));}return;}
- if(view==='story3d'){portal.innerHTML='<iframe id="story3dFrame" title="Wizardry story" style="position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:1000;background:#101822" src="'+(JSON.parse(sessionStorage.getItem('wizardry.story3d.session')).phase==='appearance'?'./wizard-3d-preview.html?v=0.355.159&create=story':'./sanctuary-3d.html?v=0.355.184&story=1')+'"></iframe>';const frame=el('story3dFrame');frame?.addEventListener('load',()=>{if(view==='story3d')try{frame.contentWindow.focus()}catch{}},{once:true});return;}
+ if(view==='story3d'){portal.innerHTML='<iframe id="story3dFrame" title="Wizardry story" style="position:fixed;inset:0;width:100%;height:100dvh;border:0;z-index:1000;background:#101822" src="'+(JSON.parse(sessionStorage.getItem('wizardry.story3d.session')).phase==='appearance'?'./wizard-3d-preview.html?v=0.355.159&create=story':'./sanctuary-3d.html?v=0.355.185&story=1')+'"></iframe>';const frame=el('story3dFrame');frame?.addEventListener('load',()=>{if(view==='story3d')try{frame.contentWindow.focus()}catch{}},{once:true});return;}
  if(view==='home')shell(`<section class="portal-hero game-menu"><h1>Wizardry : <span>The Fall of Lupen’s Kingdom</span></h1><nav class="menu-stack" aria-label="Main menu">${account?btn('Account · '+escape(account.username),'cloudAccount'):btn('Log In','cloudLogin','primary')+btn('Create Account','cloudSignup')}${btn('New Wizard','create',account?'primary':'')}${btn('Load Wizard','load')}${saved.some(p=>p.towerCleared)?btn('Weilei’s Library of Spells','librarySelect'):''}${btn('Test Mode','tests')}</nav>${!account?'<p class="portal-note">Guest mode · progress stays in this browser until imported into an account.</p>':''}${joinCode?'<p class="network-notice">Load or create a wizard to use your lobby invite.</p>':''}</section>`);
  if(view==='accountLoading')shell('<section class="portal-hero"><h1>Loading account…</h1></section>');
  if(view==='account'&&account)renderAccount();
  if(view==='login'||view==='signup')renderAccountLogin(view==='signup');
- if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}<a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159">3D Wizard Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159&enemy=corrupt">Corrupted Wizards · 3D Tester</a><a class="portal-btn" href="./shadowling-3d-preview.html?v=0.355.166">Shadowling · 3D Tester</a>${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}<a class="portal-btn" href="./sanctuary-3d.html?v=0.355.184">3D Sanctuary Tester</a><a class="portal-btn" href="./sanctuary-3d.html?v=0.355.184&start=lokin">Lokin Route II · 3D Tester</a><a class="portal-btn" href="./sanctuary-3d.html?v=0.355.184&start=town">Lokin Town · 3D Tester</a>${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
+ if(view==='tests')shell(`<section class="portal-hero game-menu"><h1>Test Mode</h1><nav class="menu-stack" aria-label="Test Mode">${btn('New Card Tester','cardTester','primary')}${btn('Wizard Creation Tester','wizardTester')+btn('Wizard Quiz Tester','wizardQuizTester')}<a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159">3D Wizard Tester</a><a class="portal-btn" href="./wizard-3d-preview.html?v=0.355.159&enemy=corrupt">Corrupted Wizards · 3D Tester</a><a class="portal-btn" href="./shadowling-3d-preview.html?v=0.355.166">Shadowling · 3D Tester</a>${btn('Library Tester','libraryTester')}${btn('Sanctuary Preview','sanctuaryPreview','primary')}<a class="portal-btn" href="./sanctuary-3d.html?v=0.355.185">3D Sanctuary Tester</a><a class="portal-btn" href="./sanctuary-3d.html?v=0.355.185&start=lokin">Lokin Route II · 3D Tester</a><a class="portal-btn" href="./sanctuary-3d.html?v=0.355.185&start=town">Lokin Town · 3D Tester</a>${btn('Sanctuary Welcome Tester','sanctuaryIntroTester')}${btn('Back to Main Menu','home','subtle')}</nav></section>`);
  if(view==='load'){shell(`<div class="portal-heading"><div><p class="portal-eyebrow">YOUR WIZARDS</p><h1>Load a wizard</h1></div>${btn('Back','home','subtle')}</div><div class="saved-list">${saved.length?saved.map(p=>`<article class="portal-panel saved-card"><p class="portal-eyebrow">${p.masteries.map(title).join(' + ')} MASTER</p><h2>${escape(p.name)}</h2>${summary(p)}<p class="portal-note">${p.deck.length} cards · ${p.level-B.stats(p).remaining} skill points allocated</p><div class="portal-actions"><button class="portal-btn primary" data-load="${escape(p.id)}">Load</button><button class="portal-btn subtle" data-edit="${escape(p.id)}">Edit build</button><button class="portal-btn subtle" data-delete-wizard="${escape(p.id)}">Delete</button></div>${deleteId===p.id?`<div class="network-notice"><p>Delete ${escape(p.name)} ${account?'from your account on all devices':'from this browser'}?</p><div class="portal-actions"><button class="portal-btn" data-confirm-wizard="${escape(p.id)}">Delete wizard</button><button class="portal-btn subtle" data-cancel-delete>Cancel</button></div></div>`:''}</article>`).join(''):'<p>No saved wizards yet. Create your first wizard to begin.</p>'}</div>`);}
  if(view==='create'||view==='wizardTester')renderCreator();
  if(view==='hub'&&active){
@@ -987,16 +1039,17 @@ document.getElementById('resetTester').onclick=()=>startCardTester(api.getState(
 document.getElementById('resetButton').onclick=()=>{if(!session.active){if(api.getState().mode==='tester')startCardTester(api.getState().size);else if(api.getState().tower)screen('tower');else if(fieldEncounter){api.startFieldBattle(fieldEncounter);showBattle();}else if(api.getState().sanctuaryBattle){api.startSanctuaryBattle(api.getState().size,api.getState().travelEnemy,api.getState().travelAffinity);showBattle();}else startBattle(api.getState().size);}};
 if(typeof window.addEventListener==='function'){
  document.addEventListener('click',e=>{
-  const opener=e.target.closest('[data-friends-open]');if(opener){void openFriends();return;}
+  const opener=e.target.closest('[data-friends-open]');if(opener){if(el('fieldWorldSettings')?.open)el('fieldWorldSettings').close();void openFriends();return;}
   const button=e.target.closest('[data-social-action]');if(button&&!button.disabled)void onSocialAction(button);
  });
  el('friendsClose').addEventListener('click',()=>socialDialog().close());
+ socialDialog().addEventListener('close',()=>{if(view==='story3d')storyFrame()?.focus();});
  el('friendsAddForm').addEventListener('submit',async e=>{
   e.preventDefault();if(socialBusy)return;socialBusy=true;const input=el('friendsUsername'),button=el('friendsAddButton');button.disabled=true;
   try{await socialRequest('request',{username:input.value.trim()});input.value='';socialError('Friend request sent.');await pollSocial(true);}
   catch(err){socialError(err.message);}finally{button.disabled=false;socialBusy=false;}
  });
- setInterval(()=>{if(account&&!expired)void pollSocial();},12000);
+ setInterval(()=>{if(account&&!expired){void pollSocial();if(socialDialog()?.open)void pollOpenParties();}},5000);
 }
 window.addEventListener?.('online',()=>{if(account?.dirty)void flushCloud();if(account)void pollSocial(true);});
  document.addEventListener?.('visibilitychange',()=>{if(document.visibilityState==='visible'&&account?.dirty)void flushCloud();});

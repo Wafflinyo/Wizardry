@@ -20,21 +20,30 @@ export function buildVerto(asset,storageKey){
  uniform float uTime;varying vec3 vSea;
  void main(){
  vec2 p=vSea.xz;float t=uTime;
- float a=p.x*.58+p.y*.83-t*1.2,b=p.x*1.75-p.y*.44+t*.82,c=p.x*.28+p.y*2.6-t*1.65;
- float flow=sin(a)*.52+sin(b)*.28+sin(c)*.20;
- float fine=sin(p.x*4.6+p.y*2.9+t*1.55+sin(a)*1.8);
- vec3 n=normalize(vec3(-(.18*cos(a)+.12*cos(b)+.035*fine),1.,-(.25*cos(a)-.08*cos(b)+.12*cos(c))));
- vec3 v=normalize(cameraPosition-vSea),l=normalize(vec3(-.25,.78,.57)),h=normalize(v+l);
- float spec=pow(max(dot(n,h),0.),46.);
- float fresnel=pow(1.-max(dot(n,v),0.),3.);
- float shallows=1.-smoothstep(2.,16.,abs(p.y-2.));vec3 color=mix(vec3(.012,.042,.083),vec3(.025,.105,.125),shallows*.65);
- color+=vec3(.012,.033,.043)*(flow+.65);
- color+=vec3(.22,.42,.55)*spec*.75+vec3(.045,.08,.13)*fresnel;
- float ribbon=pow(max(0.,sin(a+sin(b)*.55)),12.)*smoothstep(.1,.75,sin(p.x*.24-p.y*.36+t*.43));
- color+=vec3(.04,.10,.14)*ribbon;
- float coast=exp(-abs(p.y-2.75-.36*sin(p.x*.47+t*.65)-.23*sin(t*.85)) * 2.9)*smoothstep(-.25,.5,sin(p.x*1.2+t*.65));
- color+=vec3(.12,.25,.27)*coast;
- float dist=length(cameraPosition-vSea);color=mix(color,vec3(.008,.012,.023),smoothstep(55.,125.,dist));
+ // Layer directional swells with fine, broken capillary ripples. No broad white glow.
+ float a=dot(p,vec2(.65,.91))-t*.95;
+ float b=dot(p,vec2(-1.54,.73))+t*.77;
+ float c=dot(p,vec2(.85,3.9))-t*1.48;
+ float d=dot(p,vec2(4.7,-2.2))+t*1.14;
+ float warp=.43*sin(a)+.24*sin(b);
+ float crest=sin(c+warp);
+ float chop=sin(d+.7*sin(b));
+ float swell=.56*sin(a)+.29*sin(b)+.15*crest;
+ vec3 color=mix(vec3(.005,.018,.032),vec3(.013,.048,.065),smoothstep(-.9,.95,swell));
+ vec3 n=normalize(vec3(-(.12*cos(a)-.10*cos(b)+.055*cos(c+warp)+.045*cos(d)),1.,-(.17*cos(a)+.07*cos(b)+.13*cos(c+warp)-.035*cos(d))));
+ // The gameplay camera is orthographic: use one view direction across the water.
+ vec3 v=normalize(vec3(8.,14.,20.)),l=normalize(vec3(-.48,.75,-.48)),h=normalize(v+l);
+ float gloss=pow(max(dot(n,h),0.),180.);
+ float streak=smoothstep(.965,.995,crest)*smoothstep(.05,.73,sin(b+.5*sin(d)))*(.38+.62*smoothstep(-.5,.8,chop));
+ float micro=smoothstep(.975,.999,chop)*smoothstep(.15,.92,sin(c+warp));
+ color+=vec3(.065,.125,.17)*streak+vec3(.025,.052,.065)*micro;
+ color+=vec3(.11,.19,.24)*gloss*.38;
+ // Thin, broken tide lines, never a diffuse fog blanket.
+ float edge=min(abs(p.y-22.3),abs(abs(p.x)-30.35));
+ float edgeMask=(abs(p.x)>5.65&&abs(p.x)<30.8&&p.y>21.8&&p.y<23.7||abs(p.x)>30.0&&abs(p.x)<31.3&&p.y>0.&&p.y<22.)?1.:0.;
+ float foam=(1.-smoothstep(.018,.09,abs(edge-.30-.09*sin(p.x*1.6+p.y*.8-t))))*smoothstep(.1,.8,sin(a*2.0))*edgeMask;
+ color+=vec3(.035,.075,.085)*foam;
+ float dist=length(cameraPosition-vSea);color=mix(color,vec3(.008,.012,.023),smoothstep(75.,150.,dist));
  gl_FragColor=vec4(color,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -72,21 +81,60 @@ export function buildVerto(asset,storageKey){
  // Continuous wooden railings on water-facing edges only, with no rail across the pier entrance.
  function rail(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),n=Math.ceil(L/2.8),step=L/n;for(let i=0;i<n;i++){const x=x1+dx*i/n,z=z1+dz*i/n,g=group(railings,x,0,z);g.rotation.y=Math.atan2(dx,dz);g.userData.fieldProp=true;box(g,.18,1.12,.18,0x674930,0,.52,0);box(g,.25,.10,.25,0x9e7850,0,1.10,0);for(const y of [.43,.86])box(g,.12,.12,step+.08,0x8a6847,0,y,step/2);batchStatic(g);}box(railings,.18,1.12,.18,0x674930,x2,.52,z2);}
  rail(-29.85,.12,-29.85,21.88);rail(29.85,.12,29.85,21.88);rail(-29.85,21.88,-5.5,21.88);rail(5.5,21.88,29.85,21.88);rail(-5.38,22,-5.38,34.88);rail(5.38,22,5.38,34.88);rail(-5.38,34.88,5.38,34.88);
- function cottage(x,z,w,d,wall,top,yaw=0){const g=group(root,x,0,z);g.rotation.y=yaw;g.userData.fieldProp=true;house(g,0,0,w,d,2.7+hash(x,z)*.65,wall,top);const turned=Math.abs(Math.sin(yaw))>.5;solid(x,z,(turned?d:w)+.85,(turned?w:d)+.85);return g;}
+ function cottage(x,z,w,d,wall,top,yaw=0){const g=group(root,x,0,z);g.rotation.y=yaw;g.userData.fieldProp=true;house(g,0,0,w,d,2.7+hash(x,z)*.65,wall,top);const co=Math.abs(Math.cos(yaw)),si=Math.abs(Math.sin(yaw));solid(x,z,co*(w+.85)+si*(d+1.15),si*(w+.85)+co*(d+1.15));return g;}
  for(const [x,z,w,d] of [[-14,-25,6,6],[-24,-20,5,6],[-13,-7,6,6],[-24,-6,5,6],[13,-25,7,6],[24,-20,5,6],[13,-7,6,5],[24,-6,5,6]])cottage(x,z,w,d,0x9b8871,0x515b5e);
  // Three varied fishing cottages, leaving the waterfront plaza and amulet storefront open.
- for(const [x,z,w,d,yaw,wall,top] of [[-24,9,5.5,5,Math.PI/2,0x987c59,0x605041],[23,7,6,5,-Math.PI/2,0x907359,0x4f5558],[17,16,5.5,4.8,Math.PI,0xa28a66,0x63513f]]){const g=cottage(x,z,w,d,wall,top,yaw);for(let i=0;i<2;i++){const barrel=cyl(g,.28,.33,.68,0x725235,-w/2+.55,.34,d/2+.8+i*.65,8);}}
+ for(const [x,z,w,d,yaw,wall,top] of [[-24,6.4,5.5,5,.25,0x987c59,0x605041],[12,5.2,5.5,4.8,.70,0x907359,0x4f5558],[24,12.4,5.2,4.6,.14,0xa28a66,0x63513f]]){const g=cottage(x,z,w,d,wall,top,yaw);for(let i=0;i<2;i++)cyl(g,.28,.33,.68,0x725235,-w/2+.35,.34,-d/2-.35-i*.6,8);}
  // Amulet shop has a true open window, interior counter and visible merchant.
  const store=group(root,-14,0,10);const wall=0x81654b,wood=0x4e3930;
  box(store,8,.18,7,0x674e3a,0,.09,0);box(store,8,3.4,.25,wall,0,1.7,-3.5);for(const x of [-4,4])box(store,.25,3.4,7,wall,x,1.7,0);
  box(store,3.2,3.4,.25,wall,-2.4,1.7,3.5);box(store,1.2,3.4,.25,wall,.95,1.7,3.5);box(store,1.0,3.4,.25,wall,3.5,1.7,3.5);
  box(store,1.55,.65,.26,wall,2.2,.325,3.5);box(store,1.55,.75,.26,wall,2.2,3.025,3.5);box(store,1.75,.15,.38,wood,2.2,.72,3.5);box(store,1.75,.13,.35,wood,2.2,2.61,3.5);for(const x of [1.38,3.02])box(store,.13,2.05,.36,wood,x,1.69,3.5);
  box(store,1.35,2.3,.24,0x4e3528,0,1.15,3.53);box(store,.09,.09,.16,0xd3ab63,.44,1.0,3.71);
- box(store,2.2,.95,.55,0x61442f,2.2,.48,2.63);roof(store,8.7,7.65,1.65,3.4,0x494f57);batchStatic(store);
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 51px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,82);const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,2.95,3.68);sign.userData.ownedTexture=tex;store.add(sign);store.userData.fieldProp=true;solid(-14,10,8.3,7.3);
+ box(store,2.2,.95,.55,0x61442f,2.2,.48,2.63);
+ // Articulated timber facade, stone plinth, raised threshold, shop display and gold accents.
+ const trim=0x6d4931,gold=0xb89759,stone=0x6d726e;
+ for(const xx of [-3.84,3.84]){box(store,.26,3.42,.26,trim,xx,1.72,3.56);box(store,.36,.16,.37,gold,xx,3.22,3.64);}
+ for(const y of [.21,3.26])box(store,8.15,.17,.19,trim,0,y,3.63);
+ for(const side of [-1,1]){box(store,.18,.39,7.1,stone,side*4.03,.20,0);for(const z of [-3.35,0,3.35])box(store,.19,3.13,.22,trim,side*4.12,1.75,z);}
+ // Door remains at the existing interaction coordinate, with a recessed-looking frame and step.
+ for(const xx of [-.79,.79])box(store,.18,2.52,.24,trim,xx,1.29,3.69);
+ box(store,1.76,.22,.28,trim,0,2.52,3.69);box(store,1.64,.09,.34,gold,0,2.65,3.72);
+ for(let i=0;i<5;i++)box(store,.025,2.12,.035,0x291e18,-.54+i*.27,1.13,3.68);
+ for(const y of [.40,1.79])box(store,1.28,.08,.06,0x9a7547,0,y,3.71);
+ box(store,1.93,.13,.62,stone,0,.065,3.83);box(store,1.74,.11,.40,0x9a8572,0,.175,3.77);
+ // A short burgundy canopy over the doorway does not cross Lorenzo's window.
+ const awning=box(store,2.00,.11,.88,0x67303c,0,2.78,3.99);awning.rotation.x=.16;
+ box(store,2.03,.14,.08,gold,0,2.69,4.42);
+ // Decorative display window on the left, physically separate from the real open window.
+ box(store,2.12,1.72,.11,trim,-2.33,1.70,3.67);
+ box(store,1.86,1.44,.085,0x372b2a,-2.33,1.70,3.75);
+ box(store,1.72,1.30,.035,0x88664b,-2.33,1.70,3.81,true);
+ for(const xx of [-3.25,-1.41])box(store,.075,1.53,.12,gold,xx,1.70,3.86);
+ box(store,1.92,.075,.13,gold,-2.33,2.43,3.86);
+ box(store,2.15,.13,.40,trim,-2.33,.92,3.83);
+ for(let i=0;i<3;i++){const xx=-2.94+i*.61;
+  const chain=new T.Mesh(new T.TorusGeometry(.19,.026,6,18),new T.MeshStandardMaterial({color:0xd1ad62,metalness:.45,roughness:.38}));chain.position.set(xx,1.83,3.87);store.add(chain);
+  const gem=new T.Mesh(new T.OctahedronGeometry(.125),new T.MeshStandardMaterial({color:[0x669cba,0x9d71a8,0x68a894][i],emissive:[0x1c5366,0x48235c,0x215948][i],emissiveIntensity:.55,roughness:.25}));gem.position.set(xx,1.58,3.90);store.add(gem);
+ }
+ // Frame the actual window, keeping its central opening completely clear for the cutscene.
+ for(const xx of [1.32,3.08])box(store,.12,2.06,.18,gold,xx,1.69,3.77);
+ box(store,1.88,.10,.40,trim,2.20,.67,3.75);
+ box(store,1.88,.12,.24,trim,2.20,2.69,3.66);
+ for(const xx of [-3.67,3.67]){
+  box(store,.27,.36,.24,0x3b3029,xx,2.17,3.83);
+  box(store,.21,.27,.20,0xd79952,xx,2.17,3.96,true);
+  box(store,.33,.075,.30,trim,xx,2.37,3.95);
+  box(store,.33,.075,.30,trim,xx,1.97,3.95);
+ }
+ roof(store,8.7,7.65,1.65,3.4,0x494f57);batchStatic(store);
+ // One modest local light illuminates the real shopfront and the merchant, not the entire harbor.
+ const shopLight=new T.PointLight(0xffce91,6,7,2);shopLight.position.set(0,2.65,4.55);store.add(shopLight);
+ const windowLight=new T.PointLight(0xffd8a0,3.4,4.5,2);windowLight.position.set(2.2,2.35,2.5);store.add(windowLight);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 44px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,80);for(const x of [42,470]){ctx.beginPath();ctx.moveTo(x,38);ctx.lineTo(x+14,62);ctx.lineTo(x,86);ctx.lineTo(x-14,62);ctx.closePath();ctx.fillStyle='#99c9bd';ctx.fill();ctx.strokeStyle='#d1ad62';ctx.lineWidth=4;ctx.stroke();}const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,2.95,3.68);sign.userData.ownedTexture=tex;store.add(sign);store.userData.fieldProp=true;solid(-14,10,8.3,7.95);
  points.push({id:'amuletShop',label:'Amulet Store',x:VERTO_STORE.x,z:VERTO_STORE.z,r:1.5,door:true});points.push({id:'vertoReturn',label:'Road to Lupen',x:0,z:-31,r:1.45,door:true});
  // Ordered lights along street shoulders, dock promenades and the pier, spaced for darkness.
- const lampPositions=[[-4.9,-26],[4.9,-18],[-4.9,-8],[4.9,-1],[-19,-15.8],[19,-15.8],[-25,-2.5],[25,-2.5],[-20,3],[0,3],[20,3],[-23,19],[-10,19],[10,19],[23,19],[-4.35,28],[4.35,33]];
+ const lampPositions=[[-4.9,-26],[4.9,-18],[-4.9,-8],[4.9,-1],[-19,-15.8],[19,-15.8],[-25,-2.5],[25,-2.5],[-18,2],[0,3],[19,2],[-25.5,20.25],[-14,20.25],[-6.8,20.25],[6.8,20.25],[17,20.25],[27,20.25],[-4.35,28],[4.35,33]];
  for(const [x,z] of lampPositions){if(colliders.some(c=>Math.abs(c.x-x)<c.w+.65&&Math.abs(c.z-z)<c.d+.65))continue;const l=lantern(root,x,z);l.userData.fieldProp=true;lamps.push(l);const glow=l.children.find(n=>n.isMesh&&n.material?.blending===T.AdditiveBlending);if(glow){glow.position.y=.12;glow.scale.set(1.7,1.7,1);glow.renderOrder=2;}solid(x,z,.68,.68);}
  // Batched dry grass blades on corrupted soil, with scattered bare trees and rocks from the Lokin route.
  const grassVerts=[],grassColors=[],grassMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true});
@@ -96,7 +144,7 @@ export function buildVerto(asset,storageKey){
  const treeSpots=[];for(let i=0;i<300&&treeSpots.length<32;i++){const x=-29+hash(i,110)*58,z=-31+hash(i,111)*28;if(!empty(x,z,1.25)||treeSpots.some(([a,b])=>Math.hypot(a-x,b-z)<3.2)||Math.hypot(x,z+28)<5)continue;const size=.55+hash(i,112)*.58,g=deadTree(root,x,z,size,i+600);g.userData.fieldProp=true;batchStatic(g);treeSpots.push([x,z]);solid(x,z,.85*size,.85*size);}
  for(let i=0;i<56;i++){const x=-28+hash(i,120)*56,z=-30+hash(i,121)*28;if(empty(x,z,.50)){const m=rock(root,x,z,.15+hash(i,122)*.23);m.userData.fieldProp=true;}}
  // Fishing props at the edges; leave spacious unobstructed pedestrian lanes.
- for(const [x,z] of [[-26,15],[25,13],[-19,20],[18,20]]){const g=group(root,x,0,z);g.userData.fieldProp=true;for(let i=0;i<2;i++)box(g,.68,.57,.66,0x74573f,i*.72,.285,0);for(const xx of [0,1.1])box(g,.07,1.48,.08,0x6c5137,xx,.74,-.65);for(let j=0;j<8;j++){const line=box(g,.023,1.22,.025,0x9f927b,.08+j*.14,.79,-.64);line.rotation.z=.25;}batchStatic(g);solid(x+.5,z,1.9,1.45);}
+ for(const [x,z] of [[-27,11.8],[28,7.3],[-23,13.7],[18,9.8]]){const g=group(root,x,0,z);g.userData.fieldProp=true;for(let i=0;i<2;i++)box(g,.68,.57,.66,0x74573f,i*.72,.285,0);for(const xx of [0,1.1])box(g,.07,1.48,.08,0x6c5137,xx,.74,-.65);for(let j=0;j<8;j++){const line=box(g,.023,1.22,.025,0x9f927b,.08+j*.14,.79,-.64);line.rotation.z=.25;}batchStatic(g);solid(x+.5,z,1.9,1.45);}
  const boats=[];for(const [x,z] of [[-10,29],[11,29],[29,27],[-30,27]]){const boat=group(sea,x,-.52,z),yaw=hash(x,z)*2;boat.rotation.y=yaw;box(boat,1.4,.43,3.8,0x6f4b35,0,0,0);for(const sign of [-1,1]){const bow=box(boat,1.02,.40,.85,0x725039,0,0,sign*2.03);bow.rotation.y=sign*.14;box(boat,.14,.34,3.6,0x92714c,sign*.65,.23,0);}for(let i=0;i<3;i++)box(boat,1.15,.1,.28,0x9b7954,0,.30,-1+i);batchStatic(boat);boats.push({boat,x,z,yaw,phase:hash(x,z)*6.28});}
  // Reuse the native card-battle enemy rigs and patrol/visibility contracts.
  const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot,{fullArena:true,exclude:[actors,sea,dock,paving,sand,shore]});

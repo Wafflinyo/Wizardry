@@ -92,7 +92,7 @@ export function sceneClearer(root,grassUniforms,loot,options={}){
   for(const g of candidates){const bounds=new T.Box3().setFromObject(g);if(bounds.isEmpty())continue;
    // Preserve the original walkable stone/ground beneath the decal, but not elevated platforms.
    if(options.fullArena&&bounds.max.y<=FIELD_MARK_Y-.012)continue;
-   if(!overlapsGround(bounds)&&!projectsOverField(bounds))continue;
+   if(!g.userData.clearForBattle&&!overlapsGround(bounds)&&!projectsOverField(bounds))continue;
    const item={root:g,visible:g.visible,meshes:[]};g.traverse(n=>{if(!(n.isMesh||n.isPoints||n.isLine||n.isSprite)||!n.material)return;const original=n.material,clones=(Array.isArray(original)?original:[original]).map(m=>{const c=m.clone();c.transparent=true;c.depthWrite=false;return c});item.meshes.push({mesh:n,original,clones,opacity:clones.map(m=>m.opacity)});n.material=Array.isArray(original)?clones:clones[0]});selected.push(item);
   }
  }

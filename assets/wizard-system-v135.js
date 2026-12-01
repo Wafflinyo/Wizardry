@@ -63,12 +63,9 @@ function staggerAmount(card){
 }
 const YELVIN_EPIC_CARDS=Object.freeze(['flamingflamingo','flamewheel','waterprison','whale','landray','sandwarrior','claritystrike','livewire','thornyhug','briarremedy','windrazor','pressuredrop','soulghoul','cursedhold','doublepick','coldstorage']);
 function yelvinDeck(cards,rng=Math.random){
- const result=[];
- for(const school of ['dark','wind']){
-  const ordered=unlockOrder(cards,school),t2=shuffle(ordered.filter(c=>spellTier(cards,c)===2),rng).slice(0,2),t1=shuffle(ordered.filter(c=>spellTier(cards,c)===1&&c.id!==school+'blast'),rng).slice(0,4);
-  if(t2.length!==2||t1.length!==4)throw Error('Yelvin deck catalog incomplete');
-  result.push(...[...t2,...t1].flatMap(c=>[c.id,c.id]));
- }return shuffle(result,rng);
+ const counts={"winddome":2,"jack":2,"ronin":2,"darkblast":4,"vampire":2,"soulghoul":2,"turbulence":2,"pressuredrop":2,"phantomcavalry":1,"darkgrounds":1,"windfist":2,"aromatherapy":2},result=[];
+ for(const [id,count] of Object.entries(counts)){if(!cards.some(c=>c.id===id))throw Error('Missing Yelvin card: '+id);for(let i=0;i<count;i++)result.push(id);}
+ return shuffle(result,rng);
 }
 function yelvinMinionDeck(cards,masteries,rng=Math.random){
  const pool=masteries.flatMap(s=>unlockOrder(cards,s)),t1=shuffle(pool.filter(c=>spellTier(cards,c)===1),rng),t2=shuffle(pool.filter(c=>spellTier(cards,c)===2),rng)[0];

@@ -22,7 +22,7 @@ export function createManorEnemy(T,variant){
    const lat=Math.PI*row/rows,center=sector*tau/sectors+phase+.24*Math.sin(lat*3.1+sector*1.7+phase)+.09*Math.sin(lat*7.2+sector);
    const next=(sector+1)*tau/sectors+phase+.24*Math.sin(lat*3.1+(sector+1)%sectors*1.7+phase)+.09*Math.sin(lat*7.2+(sector+1)%sectors);
    const theta=center+(next-center)*u;
-   const radius=1+.072*Math.sin(theta*3+lat*4+phase)+.045*Math.cos(theta*5-lat*6);
+   const radius=1+Math.sin(lat)*(.072*Math.sin(theta*3+lat*4+phase)+.045*Math.cos(theta*5-lat*6));
    return [Math.sin(lat)*Math.cos(theta)*radius,Math.cos(lat)*radius,Math.sin(lat)*Math.sin(theta)*radius];
   }
   const width=(row,sector)=>.42+.11*Math.sin(row*.92+sector*2.1+phase)+.065*Math.cos(row*1.7-sector);

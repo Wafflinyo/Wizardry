@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {sceneClearer,insideField,fieldGrassMaterial,fieldProp} from './sanctuary-3d-field.mjs?v=0.355.192';
+import {sceneClearer,insideField,fieldGrassMaterial,fieldProp} from './sanctuary-3d-field.mjs?v=0.355.248';
 import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial,FOREST_OFFSET} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {rock,batchStatic,lantern} from './sanctuary-3d-props.mjs?v=0.355.135';
@@ -25,7 +25,7 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
   for(let j=0;j<rings.length-1;j++)for(let i=0;i<sides;i++){const a=j*sides+i,b=j*sides+(i+1)%sides,d=a+sides,e=b+sides;idx.push(a,b,d,b,e,d)}
   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();return g;
  }
- function makeFlame(p,x,y,z,scale=1,phase=0){const root=new T.Group();root.position.set(x,y,z);root.scale.setScalar(scale);p.add(root);const tongue=new T.Group();root.add(tongue);
+ function makeFlame(p,x,y,z,scale=1,phase=0){const root=new T.Group();root.userData.fieldProp=true;root.position.set(x,y,z);root.scale.setScalar(scale);p.add(root);const tongue=new T.Group();root.add(tongue);
   for(const [i,w,h,dx,dz,lean] of [[0,.24,.87,0,0,-.07],[1,.19,.73,.015,.013,.09],[2,.125,.5,-.026,.025,-.06],[3,.063,.29,.01,.04,.035],[1,.087,.54,.17,-.025,.17],[2,.067,.43,-.15,-.02,-.13]]){const o=new T.Mesh(flameShape(w,h,lean,phase+i),flameMaterials[i]);o.position.set(dx,0,dz);tongue.add(o);}
   flames.push(tongue);return root;
  }
@@ -91,7 +91,7 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
   // Batch the stone floor into two instanced meshes instead of thousands of draw calls.
   for(const parity of [0,1]){const cells=[];for(let x=-half;x<=half;x++)for(let z=-13;z<=13;z++)if(Math.abs(x+z)%2===parity)cells.push([x,z]);const tiles=new T.InstancedMesh(new T.BoxGeometry(.97,.035,.97),mat(parity?0x61514b:0x76645a),cells.length),matrix=new T.Matrix4();cells.forEach(([x,z],i)=>tiles.setMatrixAt(i,matrix.makeTranslation(x,.012,z)));tiles.instanceMatrix.needsUpdate=true;decor.add(tiles);}
 
-  function rug(x,z,w,d,col=0x67313a){b(w,.04,d,x,.045,z,col);for(const s of [-1,1]){b(.11,.05,d,x+s*(w/2-.18),.05,z,0xa1804d);b(w,.05,.11,x,.05,z+s*(d/2-.18),0xa1804d)}}
+  function rug(x,z,w,d,col=0x67313a){b(w,.012,d,x,.038,z,col);for(const s of [-1,1]){b(.11,.012,d,x+s*(w/2-.18),.048,z,0xa1804d);b(w,.012,.11,x,.048,z+s*(d/2-.18),0xa1804d)}}
   function wall(x,z,w,d,h=1.55){b(w,h,d,x,h/2,z,0x493b43,true);b(w+.04,.13,d+.04,x,h+.035,z,0x8a6a53);b(w+.04,.19,d+.04,x,.12,z,0x755b4d);}
   function wallX(x,z1,z2,doors=[]){let cur=z1;for(const [a,b] of doors){if(a>cur)wall(x,(cur+a)/2,.28,a-cur);cur=b}if(cur<z2)wall(x,(cur+z2)/2,.28,z2-cur);}
   function wallZ(z,x1,x2,doors=[]){let cur=x1;for(const [a,b] of doors){if(a>cur)wall((cur+a)/2,z,a-cur,.28);cur=b}if(cur<x2)wall((cur+x2)/2,z,x2-cur,.28);}
@@ -155,7 +155,7 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
    for(const s of [-1,1])for(const z of [3,7,11]){b(.23,1.45,.92,s*2.94,1.1,z,0x947751);lamp(s*2.65,1.75,z);}
    rug(0,-7,12,10,0x68333e);bookcase(-7,-12.3);bookcase(7,-12.3);sofa(-6,-4.7);table(6,-6.5,2.7,1.7);hearth(6,-12.1);
    // Rear gothic stained glass: actual window in the wall, no doorway or furniture in the shot.
-   const wg=new T.Group();wg.name='FanaStainedGlass';wg.position.set(0,.48,-13.78);decor.add(wg);
+   const wg=new T.Group();wg.userData.fieldProp=true;wg.name='FanaStainedGlass';wg.position.set(0,.48,-13.78);decor.add(wg);
    const w=2.22,h=4.35,shoulder=2.60;
    const edge=y=>y<=shoulder?w:w*Math.pow(Math.max(0,1-(y-shoulder)/(h-shoulder)),.72);
    const shape=new T.Shape();shape.moveTo(-w,0);shape.lineTo(w,0);shape.lineTo(w,shoulder);for(let i=1;i<=20;i++){const y=shoulder+(h-shoulder)*i/20;shape.lineTo(edge(y),y);}for(let i=19;i>=0;i--){const y=shoulder+(h-shoulder)*i/20;shape.lineTo(-edge(y),y);}shape.closePath();
@@ -181,7 +181,7 @@ points.push({id:'manorSecondReturn',label:'Climb down ladder',x:0,z:10,r:1.3,doo
  }
  // The player walks on the individual solid treads instead of through them.
  function floorHeight(x,z){if(!ground||Math.abs(Math.abs(x)-3.85)>1.43)return 0;if(z>-.995||z<-10.08)return 0;if(z<=-8.645)return 2.94;return Math.min(2.85,Math.max(.19,(Math.floor((-.995-z)/.51)+1)*.19))+.065;}
- const clearer=sceneClearer(root,uniforms,loot);
+ const clearer=sceneClearer(root,uniforms,loot,exterior?{}:{fullArena:true,exclude:[actors]});
  const anchors=exterior?[[-2.5,16],[3.2,7],[-3.5,-2]]:ground?[[-15,5],[15,8],[0,2]]:second?[[-17,-1],[17,3],[0,4]]:[];
  for(const [i,anchor] of anchors.entries()){const variant=exterior?'magmaGolem':'lightningSpirit',eid=(exterior?'magma':ground?'spiritG':second?'spiritS':'spiritT')+i,model=createManorEnemy(T,variant),actor=new T.Group();actor.add(model.root);actors.add(actor);actor.position.set(anchor[0],0,anchor[1]);const cone=new T.Mesh(new T.CircleGeometry(4,24,Math.PI/2-.55,1.1),new T.MeshBasicMaterial({color:exterior?0xff7b34:0x63b9ff,transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}));cone.rotation.x=Math.PI/2;cone.position.y=.09;actor.add(cone);let kind='Idle',time=0,ready=0;try{ready=Number(localStorage.getItem(storageKey+'.'+eid))||0}catch{}rogues.push({id:eid,actor,rig:model.root,model,cone,look:{variant,level:(exterior?4:2)+i%3},anchor,ready,goal:null,wait:0,play(k){if(k!==kind){kind=k;time=0}},mixer:{update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}}});}
  function patrol(r,dt){r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(rand()-.5)*5,z=r.anchor[1]+(rand()-.5)*5;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=2+rand()*4}const p=r.actor.position,dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let moving=false;if(d>.12){const q=Math.min(d,dt*(exterior?.65:1.15)),x=p.x+dx/d*q,z=p.z+dz/d*q;if(clear(x,z)){p.x=x;p.z=z;r.actor.rotation.y=Math.atan2(dx,dz);moving=true}else r.goal=null}r.play(moving?'Walk':'Idle');r.mixer.update(dt);}

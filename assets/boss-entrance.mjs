@@ -74,7 +74,7 @@ export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,
   const old=cameraQ.clone();camera.lookAt(target);camera.quaternion.copy(old.slerp(camera.quaternion.clone(),blend));
   camera.left=T.MathUtils.lerp(frustum[0],-half*a,blend);camera.right=T.MathUtils.lerp(frustum[1],half*a,blend);camera.top=T.MathUtils.lerp(frustum[2],half,blend);camera.bottom=T.MathUtils.lerp(frustum[3],-half,blend);camera.zoom=1;camera.updateProjectionMatrix();
  }
- function next(){if(finished||ending||line<0)return;if(line<lines.length-1){line++;time=0;onLine(lines[line],line,false);}else{ending=true;time=Math.max(time,2.05);onLine(lines[line],line,true);}}
+ function next(){if(finished||ending||line<0||(line===3&&time<.95)||(line===1&&isFana&&time<.78))return;if(line<lines.length-1){line++;time=0;onLine(lines[line],line,false);}else{ending=true;time=Math.max(time,2.05);onLine(lines[line],line,true);}}
  function complete(){
   if(finished)return;finished=true;restorePose();actor.rotation.y=0;if(staff)staff.visible=staffWas;player.visible=playerWas;camera.zoom=originalZoom;npc.mixer.update(0);onDone();
  }

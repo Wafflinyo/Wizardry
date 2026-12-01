@@ -4,17 +4,17 @@ import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.215';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.225';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.226';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.215';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.225';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.226';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.183';
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.215';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.225';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.226';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.215';
-import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.225';
+import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.226';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const isHouse=id=>['shevaHouse','keyHouse'].includes(id);
 const isChapel=id=>['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest'].includes(id);
@@ -40,7 +40,7 @@ function fieldCameraFrame(vw,vh,zoom=0){
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
-import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.225';
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.226';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
@@ -112,7 +112,7 @@ try{
  function play(name){if(name===clipName)return;const next=mixer.clipAction(T.AnimationClip.findByName(asset.animations,name));next.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();if(action)action.crossFadeTo(next,.15,false);action=next;clipName=name;}
  const shadow=new T.Mesh(new T.CircleGeometry(.36,16),new T.MeshBasicMaterial({color:0x10221b,transparent:true,opacity:.38,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.y=.045;player.add(shadow);
  function groundY(x,z){if(inside)return 0;const r=Math.hypot(x-8.5,z-7.2),s=Math.hypot(x-12,z+4);return r<3.95?.24:r<4.45?.14:s<1.90?.40:s<2.12?.34:s<2.33?.18:0}
- function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinTown'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-36,36);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.45;fill.intensity=.35;el('title').textContent=zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-25,28);focus.z=T.MathUtils.clamp(focus.z,-27,27);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(isChapel(inside)){focus.x=T.MathUtils.clamp(focus.x,-12,12);focus.z=T.MathUtils.clamp(focus.z,-13,13);scene.background.setHex(0x171520);scene.fog.color.copy(scene.background);scene.fog.near=28;scene.fog.far=60;key.intensity=1.35;fill.intensity=.45;}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x+8,focus.y+14,focus.z+20);camera.lookAt(focus)}
+ function updateCamera(dt){if(cinematic==='wake'||cinematic==='dialogue'){const a=cinematic==='wake'?.6:0;camera.position.set(-1.55+a,3.25,3.45);camera.lookAt(-1.55+a,1.05,-1.60);return}focus.lerp(player.position,1-Math.exp(-dt*7));if(inside==='forest'){focus.x=T.MathUtils.clamp(focus.x,-29,9);focus.z=T.MathUtils.clamp(focus.z,-20,20);const dark=corruption(focus.x);scene.background.setHex(0x172b38).lerp(new T.Color(0x11151f),dark);scene.fog.color.copy(scene.background);scene.fog.near=31-dark*2;scene.fog.far=66-dark*8;key.intensity=2.1-dark*.8;fill.intensity=.65-dark*.30;el('title').textContent=focus.x<-13?'Road to Lokin · Withered Woods':zone.title}else if(inside==='lokinTown'){focus.x=T.MathUtils.clamp(focus.x,-27,27);focus.z=T.MathUtils.clamp(focus.z,-36,36);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.45;fill.intensity=.35;el('title').textContent=zone.title}else if(inside==='lokinRoad'){focus.x=T.MathUtils.clamp(focus.x,-25,28);focus.z=T.MathUtils.clamp(focus.z,-27,27);scene.background.setHex(0x11151f);scene.fog.color.copy(scene.background);scene.fog.near=29;scene.fog.far=58;key.intensity=1.3;fill.intensity=.35;el('title').textContent=zone.title}else if(isChapel(inside)){focus.x=T.MathUtils.clamp(focus.x,-12,12);focus.z=T.MathUtils.clamp(focus.z,-13,13);scene.background.setHex(0x171520);scene.fog.color.copy(scene.background);scene.fog.near=28;scene.fog.far=60;key.intensity=inside==='chapelBasement'?.95:1.35;fill.intensity=inside==='chapelBasement'?.24:.45;}else if(inside){focus.set(0,0,0)}else{focus.x=T.MathUtils.clamp(focus.x,-13.8,13.8);focus.z=T.MathUtils.clamp(focus.z,-10,10)}camera.position.set(focus.x+8,focus.y+14,focus.z+20);camera.lookAt(focus)}
  function spawn(pos){player.position.set(pos[0],groundY(...pos),pos[1]);focus.copy(player.position);player.rotation.y=inside==='lokinRoad'?LOKIN_ENTRY_YAW:inside==='lokinTown'?0:Math.PI;updateCamera(1)}
  let cinematic=intro?'wake':null,cinTime=0,departIndex=0,picked=false,bedRest=null;
  const canResume=savedLocation&&Number.isFinite(savedLocation.x)&&Number.isFinite(savedLocation.z)&&walkable(savedLocation.x,savedLocation.z);

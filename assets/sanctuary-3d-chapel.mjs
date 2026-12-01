@@ -22,7 +22,42 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
  const anchors=maze||boss||rest?[]:[[-10,3],[9,-7]],shadowAnchors=maze||hala||rest?[]:boss?[[5,-5],[-5,-5],[7,-1]].slice(0,Math.min(3,partySize)):[[-9,-7],[10,8],[0,-1]];
  const floor=group(root);if(boss)box(floor,42,.12,42,0x55515c,0,-.13,0);for(let z=-Math.ceil(bounds.z);z<=bounds.z;z+=1.2)for(let x=-Math.ceil(bounds.x);x<=bounds.x;x+=1.2)box(floor,1.18,.08,1.18,((Math.round(x*10)+Math.round(z*10))%3===0)?0x53545d:0x44464f,x,-.05,z);
  batchStatic(floor);
- function wall(x,z,w,d,height=2.35){const g=fieldProp(root,x,z);box(g,w,height,d,0x61616b,x,height/2,z);box(g,w+.09,.14,d+.09,0x81808a,x,height+.04,z);for(let i=1;i<Math.ceil(height/.48);i++)box(g,w+.02,.025,d+.02,0x44444c,x,i*.48,z);batchStatic(g);colliders.push({x,z,w:w/2,d:d/2});}
+ const mazeTextures=[],mazeMaterials=[];let wallIndex=0;
+ function artworkTexture(kind){
+  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const ctx=canvas.getContext('2d');let seed=kind*1291+2468;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+  if(kind!==3){
+   ctx.fillStyle=['#65594f','#4c5550','#5d4c51'][kind];ctx.fillRect(0,0,512,256);
+   for(let x=0;x<512;x+=32){ctx.fillStyle='#241f2466';ctx.fillRect(x,0,2,256);ctx.strokeStyle='#9d866344';ctx.lineWidth=1;for(let y=18;y<256;y+=42){ctx.beginPath();ctx.moveTo(x+16,y-10);ctx.quadraticCurveTo(x+30,y,x+16,y+10);ctx.quadraticCurveTo(x+2,y,x+16,y-10);ctx.stroke();}}
+   for(let k=0;k<17;k++){let x=rand()*512,y=rand()*256;ctx.fillStyle=k%2?'#343033aa':'#77706a88';ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<7;j++)ctx.lineTo(x+(rand()-.5)*80,y+(rand()-.5)*68);ctx.fill();}
+   ctx.fillStyle='#302d2f';ctx.fillRect(0,224,512,32);ctx.fillStyle='#6c6054';ctx.fillRect(0,225,512,3);
+   for(let k=0;k<8;k++){let x=rand()*512,y=rand()*256;ctx.strokeStyle='#17191ce0';ctx.lineWidth=1.5+rand();ctx.beginPath();ctx.moveTo(x,y);for(let j=0;j<7;j++){x+=(rand()-.5)*25;y+=rand()*13;ctx.lineTo(x,y);}ctx.stroke();ctx.beginPath();ctx.moveTo(x-8,y-12);ctx.lineTo(x+16,y-27);ctx.stroke();}
+   for(let k=0;k<1800;k++){ctx.fillStyle=rand()<.5?'#17151919':'#d2bc9420';ctx.fillRect(rand()*512,rand()*256,1+rand()*3,1+rand()*2);}
+  }else{
+   const g=ctx.createRadialGradient(256,100,8,256,110,215);g.addColorStop(0,'#756250');g.addColorStop(1,'#181820');ctx.fillStyle=g;ctx.fillRect(0,0,512,256);
+   ctx.fillStyle='#272630';ctx.beginPath();ctx.moveTo(108,256);ctx.quadraticCurveTo(150,143,221,140);ctx.lineTo(291,140);ctx.quadraticCurveTo(380,153,405,256);ctx.fill();
+   ctx.fillStyle='#918274';ctx.beginPath();ctx.ellipse(256,100,36,53,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#352e31';ctx.beginPath();ctx.moveTo(212,109);ctx.lineTo(200,53);ctx.lineTo(240,26);ctx.lineTo(294,42);ctx.lineTo(310,111);ctx.lineTo(286,65);ctx.lineTo(229,64);ctx.fill();
+   ctx.fillStyle='#28242a';ctx.fillRect(234,96,11,4);ctx.fillRect(266,96,11,4);ctx.strokeStyle='#473639';ctx.beginPath();ctx.moveTo(245,129);ctx.lineTo(269,129);ctx.stroke();
+   ctx.fillStyle='#9c80574d';for(let k=0;k<90;k++)ctx.fillRect(rand()*512,rand()*256,rand()*10,1);
+  }
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;mazeTextures.push(tex);return tex;
+ }
+ const wallMaps=maze?[0,1,2,3].map(artworkTexture):[];
+ const paperMats=wallMaps.map(map=>{const m=new T.MeshStandardMaterial({map,roughness:1,side:T.DoubleSide});mazeMaterials.push(m);return m});
+ const frameMat=new T.MeshStandardMaterial({color:0x332721,roughness:1}),borderMat=new T.MeshStandardMaterial({color:0x8e724a,roughness:1});mazeMaterials.push(frameMat,borderMat);
+ function detailWall(g,x,z,w,d,height){
+  if(!maze||height<1.5)return;const ix=wallIndex++,long=w>d,span=long?w:d;
+  if(span<1.3)return;
+  for(const side of [-1,1]){
+   const face=new T.Mesh(new T.PlaneGeometry(span-.08,height-.18),paperMats[ix%3]);face.position.set(x+(long?0:side*(w/2+.016)),height/2,z+(long?side*(d/2+.016):0));face.rotation.y=long?(side===1?0:Math.PI):side*Math.PI/2;g.add(face);
+   if(ix%4===0&&span>2.2){const frame=group(g,face.position.x+(long?0:side*.025),1.48,face.position.z+(long?side*.025:0));frame.rotation.y=face.rotation.y;
+    const backing=new T.Mesh(new T.BoxGeometry(.84,.86,.055),frameMat);frame.add(backing);
+    const portrait=new T.Mesh(new T.PlaneGeometry(.70,.72),paperMats[3]);portrait.position.z=.04;frame.add(portrait);
+    const border=new T.Mesh(new T.BoxGeometry(.79,.045,.04),borderMat);border.position.set(0,.39,.045);frame.add(border);const bottom=border.clone();bottom.position.y=-.39;frame.add(bottom);
+    for(const sign of [-1,1]){const vertical=new T.Mesh(new T.BoxGeometry(.045,.82,.04),borderMat);vertical.position.set(sign*.39,0,.045);frame.add(vertical)}
+   }
+  }
+ }
+ function wall(x,z,w,d,height=2.35){const g=fieldProp(root,x,z);box(g,w,height,d,0x61616b,x,height/2,z);box(g,w+.09,.14,d+.09,0x81808a,x,height+.04,z);for(let i=1;i<Math.ceil(height/.48);i++)box(g,w+.02,.025,d+.02,0x44444c,x,i*.48,z);batchStatic(g);detailWall(g,x,z,w,d,height);colliders.push({x,z,w:w/2,d:d/2});}
  // Near walls are low cutaways so the angled game camera never hides corridors.
  wall(-bounds.x-.22,0,.44,bounds.z*2+.6);wall(bounds.x+.22,0,.44,bounds.z*2+.6,.72);wall(0,-bounds.z-.22,bounds.x*2,.44);wall(0,bounds.z+.22,bounds.x*2,.44,.72);
  function gate(id,x,z,label,stairs=false){points.push({id,x,z,r:1.1,door:true,label});const g=group(root,x,0,z);if(stairs){for(let i=0;i<5;i++)box(g,2.5,.13+i*.09,.42,0x76737b,0,.05+i*.045,(i-2)*.40);box(g,2.9,.08,2.3,0x27242d,0,.025,0);}else{box(g,3,.12,.85,0x8d7964,0,.06,0);for(const s of [-1,1])box(g,.32,2.4,.36,0x9b8b7c,s*1.3,1.2,0);box(g,2.95,.28,.36,0x9b8b7c,0,2.35,0);box(g,2.25,2.15,.12,0x27212f,0,1.1,-.13);}}
@@ -44,7 +79,7 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
  let lastSightX=Infinity,lastSightZ=Infinity;
  if(maze){
   mask.minFilter=mask.magFilter=T.LinearFilter;mask.needsUpdate=true;
-  const materials=new Set();root.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m)});
+  const materials=new Set(),clones=new Map();root.traverse(n=>{if(!n.isMesh)return;const clone=m=>{if(!clones.has(m)){const q=m.clone();clones.set(m,q);materials.add(q);mazeMaterials.push(q)}return clones.get(m)};n.material=Array.isArray(n.material)?n.material.map(clone):clone(n.material);});
   for(const m of materials){
    const prior=m.onBeforeCompile.bind(m),cache=m.customProgramCacheKey.bind(m);
    m.onBeforeCompile=shader=>{prior(shader);shader.uniforms.mazeSight={value:mask};
@@ -125,5 +160,5 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   for(const r of rogues){r.cone.visible=false;if(joined.has(r.id)){r.actor.visible=false;continue}r.actor.visible=Date.now()>=r.ready;if(!r.actor.visible)continue;patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)){admit(r);r.actor.visible=false}}
  }
 
- return {root,actors,colliders,points,rogues,loot,bounds,walkBounds:townWalkable,spawn:rest?[0,2.6]:maze?[-12,10.3]:boss?BOSS_ENTRY.slice():CHAPEL_ENTRY.slice(),title:rest?'Lokin Cathedral · Rest Chamber':maze?'Lokin Chapel · Catacombs':hala?'Lokin Cathedral · Hala’s Chamber':boss?'Lokin Chapel · Corrupt Yelvin':'Lokin Chapel · Nave',tick:()=>{},update,fieldPatrol,prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(amount){clearer.fade(amount)},restoreBattle(rogue,won,joined){clearer.finish();for(const r of rogues){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won&&(boss||joined?.has(r.id)||r===rogue)){r.ready=Date.now()+(boss?86400000:60000);setCooldown(r.id,boss?86400000:60000);}r.actor.visible=Date.now()>=r.ready;r.cone.visible=!boss;}},dispose(){mask?.dispose();clearer.finish();for(const r of rogues)r.mixer.stopAllAction();}};
+ return {root,actors,colliders,points,rogues,loot,bounds,walkBounds:townWalkable,spawn:rest?[0,2.6]:maze?[-12,10.3]:boss?BOSS_ENTRY.slice():CHAPEL_ENTRY.slice(),title:rest?'Lokin Cathedral · Rest Chamber':maze?'Lokin Chapel · Catacombs':hala?'Lokin Cathedral · Hala’s Chamber':boss?'Lokin Chapel · Corrupt Yelvin':'Lokin Chapel · Nave',tick:()=>{},update,fieldPatrol,prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(amount){clearer.fade(amount)},restoreBattle(rogue,won,joined){clearer.finish();for(const r of rogues){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won&&(boss||joined?.has(r.id)||r===rogue)){r.ready=Date.now()+(boss?86400000:60000);setCooldown(r.id,boss?86400000:60000);}r.actor.visible=Date.now()>=r.ready;r.cone.visible=!boss;}},dispose(){mask?.dispose();for(const t of mazeTextures)t.dispose();for(const m of mazeMaterials)m.dispose();clearer.finish();for(const r of rogues)r.mixer.stopAllAction();}};
 }

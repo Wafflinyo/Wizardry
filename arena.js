@@ -5035,7 +5035,7 @@
     u.level=level;u.skills=Object.fromEntries(keys.map(k=>[k,0]));
     for(let i=0;i<budget;i++)u.skills[keys[Math.floor(Math.random()*keys.length)]]++;
     const stats=Builds.stats(u),balance=Builds.fieldEnemyBalance(partySize);u.hp=u.maxHp=Math.max(1,Math.round(stats.hp*balance.hp));u.mana=u.maxMana=stats.mana;u.towerDamageScale=balance.damage;
-    u.grimoire=state?.yelvinBoss&&!u.yelvinBoss?Builds.yelvinMinionDeck(CARDS,u.masteries):Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u);
+    u.grimoire=variant==='fana'?Builds.fanaDeck(CARDS):state?.yelvinBoss&&!u.yelvinBoss?Builds.yelvinMinionDeck(CARDS,u.masteries):Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u);
   }
   function queueFieldJoin(entry){
     if(!state?.fieldBattle||!['planning','resolving'].includes(state.phase)||!window.WizardryFieldJoin)return null;

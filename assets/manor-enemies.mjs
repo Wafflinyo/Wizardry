@@ -7,86 +7,98 @@ export function createManorEnemy(T,variant){
  const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
  const stone=(p,x,y,z,sx,sy,sz,m=red)=>{const o=add(p,new T.DodecahedronGeometry(1,0),m,x,y,z);o.scale.set(sx,sy,sz);return o};
  const rod=(p,a,b,r,m)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),o=add(p,new T.CylinderGeometry(r,r,d.length(),5),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o};
- // Actual interlocking molten and volcanic rock surfaces, no custom shader.
- const rocks=[],flowTemplates=[];
- const flowMat=new T.MeshStandardMaterial({vertexColors:true,emissive:0xff4208,emissiveIntensity:.47,roughness:.43,flatShading:true,side:T.DoubleSide});
- const rockMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true,side:T.DoubleSide});
- const coalColors=[0x55170e,0x7b2415,0x96351c,0x3d1410,0xad3c1e].map(x=>new T.Color(x));
- const flowColors=[0xbd2106,0xff5007,0xffa021,0xffd45a].map(x=>new T.Color(x));
- let seed=19;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- function makeRockTemplate(phase){
-  const rockPos=[],rockCol=[],lavaPos=[],lavaCol=[],flowData=[];
-  const rows=12,sectors=5,tau=Math.PI*2;
-  // Irregular angular shape and wide, branching-looking channels running from crown to base.
-  function vertex(row,sector,u){
-   const lat=Math.PI*row/rows,center=sector*tau/sectors+phase+.24*Math.sin(lat*3.1+sector*1.7+phase)+.09*Math.sin(lat*7.2+sector);
-   const next=(sector+1)*tau/sectors+phase+.24*Math.sin(lat*3.1+(sector+1)%sectors*1.7+phase)+.09*Math.sin(lat*7.2+(sector+1)%sectors);
-   const theta=center+(next-center)*u;
-   const radius=1+Math.sin(lat)*(.072*Math.sin(theta*3+lat*4+phase)+.045*Math.cos(theta*5-lat*6));
-   return [Math.sin(lat)*Math.cos(theta)*radius,Math.cos(lat)*radius,Math.sin(lat)*Math.sin(theta)*radius];
+ // Solid, irregular volcanic stone. Fire is separate animated 3D geometry,
+ // using the same tapered, layered flame construction as the Withered Woods trees.
+ const rocks=[],rockTemplates=[],flames=[],embers=[];
+ const rockMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.97,flatShading:true});
+ const stoneColors=[0x392725,0x4a302a,0x5c382e,0x69362a,0x342321,0x533029].map(v=>new T.Color(v));
+ function rockGeometry(phase){
+  const g=new T.IcosahedronGeometry(1,1),p=g.getAttribute('position'),colors=[];
+  for(let i=0;i<p.count;i++){
+   const v=new T.Vector3().fromBufferAttribute(p,i).normalize();
+   // Squared, chipped silhouettes rather than rounded candy-like shells.
+   const shape=k=>Math.sign(k)*Math.pow(Math.abs(k),.74);
+   const n=1+.115*Math.sin(v.x*7.2+v.y*4.5+v.z*6.3+phase)+.065*Math.cos(v.z*10-v.y*5+phase);
+   p.setXYZ(i,shape(v.x)*n,shape(v.y)*n,shape(v.z)*n);
   }
-  const width=(row,sector)=>.42+.11*Math.sin(row*.92+sector*2.1+phase)+.065*Math.cos(row*1.7-sector);
-  function emit(list,col,points,colors,flows){for(let j=0;j<3;j++){list.push(...points[j]);const q=colors[j];col.push(q.r,q.g,q.b);if(flows)flowData.push(flows[j]);}}
-  for(let row=0;row<rows;row++)for(let sector=0;sector<sectors;sector++){
-   // Molten strips occupy about 40–55% of each section; varied widths create thick lava flows.
-   const w0=width(row,sector),w1=width(row+1,sector);
-   const bounds0=[0,w0*.19,w0*.50,w0*.82,w0,Math.min(.94,(w0+1)*.5),1];
-   const bounds1=[0,w1*.19,w1*.50,w1*.82,w1,Math.min(.94,(w1+1)*.5),1];
-   for(let k=0;k<6;k++){
-    const points=[vertex(row,sector,bounds0[k]),vertex(row+1,sector,bounds1[k]),vertex(row+1,sector,bounds1[k+1]),vertex(row,sector,bounds0[k+1])];
-    for(const ids of [[0,1,2],[0,2,3]]){
-     if(k<4){
-      const band=[0,1,3,1,0],a=band[k],b=band[k+1],colors=[flowColors[a],flowColors[a],flowColors[b],flowColors[b]];
-      emit(lavaPos,lavaCol,ids.map(i=>points[i]),ids.map(i=>colors[i]),ids.map(i=>({y:points[i][1],band:i<2?a:b,phase:sector*1.7+phase})));
-     }else{
-      const shade=coalColors[Math.floor(rand()*coalColors.length)];emit(rockPos,rockCol,ids.map(i=>points[i]),[shade,shade,shade]);
-     }
-    }
-   }
+  for(let i=0;i<p.count;i+=3){
+   const x=(p.getX(i)+p.getX(i+1)+p.getX(i+2))/3,y=(p.getY(i)+p.getY(i+1)+p.getY(i+2))/3,z=(p.getZ(i)+p.getZ(i+1)+p.getZ(i+2))/3;
+   const f=Math.abs(Math.sin(x*12.3+y*17.7+z*8.4+phase));const col=stoneColors[Math.min(5,Math.floor(f*6))];
+   for(let j=0;j<3;j++)colors.push(col.r,col.g,col.b);
   }
-  function geometry(pos,col){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();return g;}
-  return {rock:geometry(rockPos,rockCol),lava:geometry(lavaPos,lavaCol),flowData};
+  g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.computeVertexNormals();return g;
  }
  function boulder(p,x,y,z,sx,sy,sz){
-  const g=group(p,x,y,z);g.scale.set(sx,sy,sz);
-  const index=rocks.length%4;if(!flowTemplates[index])flowTemplates[index]=makeRockTemplate(index*.93);
-  const template=flowTemplates[index];
-  add(g,template.rock,rockMat);add(g,template.lava,flowMat);
-  g.rotation.y=index*.49;rocks.push(g);return g;
+  const g=group(p,x,y,z);g.scale.set(sx,sy,sz);const index=rocks.length%5;
+  if(!rockTemplates[index])rockTemplates[index]=rockGeometry(index*1.38);
+  add(g,rockTemplates[index],rockMat);g.rotation.y=index*.31;rocks.push(g);return g;
  }
- let lastFlow=-Infinity;
- function updateMolten(t){
-  if(Math.abs(t-lastFlow)<.065)return;lastFlow=t;
-  for(const template of flowTemplates){if(!template)continue;const a=template.lava.getAttribute('color');for(let i=0;i<a.count;i++){
-   const q=template.flowData[i],pulse=Math.pow(.5+.5*Math.sin(q.y*9+t*2.7+q.phase),3),base=flowColors[q.band],bright=flowColors[Math.min(3,q.band+1)],v=.25+.65*pulse;
-   a.setXYZ(i,base.r+(bright.r-base.r)*v,base.g+(bright.g-base.g)*v,base.b+(bright.b-base.b)*v);
-  }a.needsUpdate=true;}
+ const flameMaterials=[
+  mat(0xc43416,0xe12b07,.72),mat(0xf7681d,0xff4d0b,1.05),
+  mat(0xffb83b,0xff9a12,1.25),mat(0xffdf94,0xffb52e,1.2)
+ ];
+ for(const m of flameMaterials)m.side=T.DoubleSide;
+ function flameShape(w,h,lean,phase){
+  const verts=[],idx=[],rings=[[0,.48],[.17,1],[.43,.72],[.69,.44],[.9,.18],[1,.012]],sides=7;
+  for(let j=0;j<rings.length;j++){const [v,r]=rings[j];for(let i=0;i<sides;i++){const a=i*2*Math.PI/sides,q=r*(1+.16*Math.sin(a*3+phase+j*1.4));verts.push(Math.cos(a)*w*q+lean*v*v,h*v,Math.sin(a)*w*q*.82);}}
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<sides;i++){const a=j*sides+i,b=j*sides+(i+1)%sides,d=a+sides,e=b+sides;idx.push(a,d,b,b,d,e);}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();return g;
+ }
+ const flameLayers=[[0,.24,.87,0,0,-.07],[1,.19,.73,.015,.013,.09],[2,.125,.5,-.026,.025,-.06],[3,.063,.29,.01,.04,.035],[1,.087,.54,.17,-.025,.17]];
+ let flameGeos=null;
+ function flame(p,x,y,z,size,angle=0){
+  const base=group(p,x,y,z);base.rotation.y=angle;base.scale.setScalar(size);const tongue=group(base);
+  if(!flameGeos)flameGeos=flameLayers.map(([i,w,h,dx,dz,lean])=>flameShape(w,h,lean,i*1.4));
+  flameLayers.forEach(([i,w,h,dx,dz],j)=>add(tongue,flameGeos[j],flameMaterials[i],dx,0,dz));
+  flames.push({tongue,phase:flames.length*2.399});return base;
+ }
+ function updateFire(t){
+  for(const {tongue,phase} of flames){
+   const pulse=.14*Math.sin(t*9+phase)+.09*Math.sin(t*17+phase*.71);
+   tongue.scale.set(1-pulse*.30,1+pulse,1-pulse*.24);
+   tongue.rotation.z=.14*Math.sin(t*5.3+phase);tongue.rotation.x=.10*Math.cos(t*7.2+phase);
+  }
+  for(const [i,e] of embers.entries()){const u=(t*.77+i/embers.length)%1,a=i*2.399+t*.31;e.position.set(Math.cos(a)*(.39+u*.29),.35+u*.8,Math.sin(a)*(.28+u*.23));e.scale.setScalar(.65*Math.sin(Math.PI*u));}
  }
  const arms=[],legs=[],head=group(body,0,magma?1.97:1.05,0),torso=group(body,0,magma?1.33:.73,0);
  let tail=null;const debris=group(root);debris.visible=false;const pieces=[];
  if(magma){
-  boulder(torso,0,0,0,.52,.55,.37);boulder(body,0,.80,0,.37,.25,.29);const skull=boulder(head,0,0,0,.37,.34,.32);
+  boulder(torso,0,0,0,.55,.49,.36);boulder(body,0,.80,0,.36,.26,.29);boulder(head,0,0,0,.33,.29,.31);boulder(torso,0,-.34,-.04,.38,.26,.29);
   // The torso retains the same flowing surface as the limbs; no separate bright chest orb.
   for(const s of [-1,1]){
-   // Sculpted dark brow and wedge sockets are proud of the molten surface.
-   const socketMat=new T.MeshStandardMaterial({color:0x25090a,roughness:1,flatShading:true,side:T.DoubleSide});
+   // Narrow angular red eyes recessed beneath heavy stone brows.
+   const socketMat=new T.MeshStandardMaterial({color:0x2f211e,roughness:1,flatShading:true,side:T.DoubleSide});
    const eyeMat=new T.MeshBasicMaterial({color:0xff101c,side:T.DoubleSide,toneMapped:false});
    const edgeMat=new T.MeshBasicMaterial({color:0xff5555,side:T.DoubleSide,toneMapped:false});
    function wedge(vertices,z,depth,material){
     const shape=new T.Shape();vertices.forEach(([x,y],i)=>i?shape.lineTo(s*x,y):shape.moveTo(s*x,y));shape.closePath();
     const geo=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false});return add(head,geo,material,0,0,z);
    }
-   wedge([[.015,-.066],[.275,.127],[.259,-.057]],.276,.085,socketMat);
-   wedge([[.043,-.041],[.245,.099],[.224,-.039]],.363,.012,eyeMat);
-   wedge([[.055,-.033],[.229,.084],[.220,.061]],.377,.004,edgeMat);
-   // Heavy angled brow ridge, extending into the skull rather than hovering.
-   wedge([[.014,-.015],[.277,.154],[.262,.203],[.008,.043]],.258,.082,socketMat);
+   wedge([[.025,-.040],[.232,.091],[.210,-.045]],.255,.094,socketMat);
+   wedge([[.047,-.018],[.211,.066],[.193,-.024]],.349,.009,eyeMat);
+   // Small hot inner highlight, not a cartoon outline.
+   wedge([[.078,-.009],[.188,.046],[.177,.027]],.358,.002,edgeMat);
+   wedge([[.021,.015],[.235,.112],[.218,.164],[.016,.052]],.235,.102,socketMat);
    boulder(head,s*.22,-.16,.10,.145,.12,.14);
    const shoulder=group(torso,s*.45,.27,0),elbow=group(shoulder,s*.11,-.37,0),wrist=group(elbow,s*.06,-.34,.018);
-   boulder(shoulder,s*.10,-.08,0,.27,.30,.27);stone(elbow,0,0,0,.17,.15,.17,lava);boulder(elbow,s*.035,-.17,0,.22,.24,.22);boulder(wrist,0,-.12,.025,.25,.20,.25);arms.push({shoulder,elbow,wrist});
+   boulder(shoulder,s*.12,-.06,0,.31,.29,.29);boulder(elbow,0,0,0,.165,.15,.16);boulder(elbow,s*.035,-.17,0,.235,.25,.235);boulder(wrist,0,-.12,.025,.27,.20,.25);arms.push({shoulder,elbow,wrist});
    const hip=group(body,s*.23,.79,0),knee=group(hip,0,-.34,0),ankle=group(knee,0,-.32,0),toe=group(ankle,0,-.035,.15);
-   boulder(hip,0,-.15,0,.22,.24,.22);stone(knee,0,0,0,.155,.14,.16,lava);boulder(knee,0,-.15,0,.19,.23,.19);boulder(ankle,0,-.055,.035,.23,.13,.19);boulder(toe,0,0,.09,.22,.11,.17);legs.push({hip,knee,ankle,toe});
+   boulder(hip,0,-.15,0,.22,.24,.22);boulder(knee,0,0,0,.155,.14,.16);boulder(knee,0,-.15,0,.19,.23,.19);boulder(ankle,0,-.055,.035,.23,.13,.19);boulder(toe,0,0,.09,.22,.11,.17);legs.push({hip,knee,ankle,toe});
+   // Flames emerge from shoulders, elbows, hands and legs and move with each joint.
+   flame(shoulder,s*.18,.12,-.07,.62,s*.8);
+   flame(elbow,s*.10,-.14,-.13,.47,s*1.2);
+   flame(wrist,s*.04,-.15,-.10,.39,s*.7);
+   flame(hip,s*.12,-.13,-.12,.47,s*1.1);
+   flame(knee,s*.10,-.20,.02,.37,s*.5);
+   flame(ankle,s*.10,-.04,-.06,.30,s*1.8);
   }
+  // Wrap the trunk front, rear and flanks. Keep fire behind the head so eyes remain readable.
+  flame(torso,-.43,-.10,.10,.59,.4);flame(torso,.43,-.12,.08,.58,2.2);
+  flame(torso,-.23,-.24,.32,.39,1.8);flame(torso,.23,-.24,.30,.41,-1.4);
+  flame(torso,-.24,.17,-.29,.72,.8);flame(torso,.25,.20,-.29,.65,2.4);
+  flame(head,0,.17,-.15,.50,1.3);
+  const emberGeo=new T.OctahedronGeometry(.025,0),emberMat=new T.MeshBasicMaterial({color:0xff9c38,toneMapped:false});
+  for(let i=0;i<9;i++)embers.push(add(torso,emberGeo,emberMat));
 
  }else{
   stone(torso,0,0,0,.22,.30,.20,blue);stone(head,0,0,0,.24,.25,.22,ice);
@@ -132,7 +144,7 @@ export function createManorEnemy(T,variant){
  }
  function pose(kind,t){
   const walk=kind==='Walk'||kind==='Run',cast=kind==='Cast',defeat=kind==='Defeat',p=clamp(t/(durations[kind]||1)),cycle=t/(durations[kind]||1)*Math.PI*2,breath=Math.sin(t*3.4);
-  if(magma)updateMolten(t);body.visible=true;debris.visible=false;
+  if(magma)updateFire(t);body.visible=true;debris.visible=false;
   body.position.set(0,magma?breath*.012:.16+breath*.065,0);body.rotation.set(0,0,0);torso.rotation.set(0,0,0);head.rotation.set(0,0,0);
   for(const [i,a] of arms.entries()){const s=i?1:-1;a.shoulder.rotation.set(.045*Math.sin(t*2.5+i),0,s*(magma?.04:.13+.065*Math.sin(t*3+i)));a.elbow.rotation.set(magma?-.14:-.22+.11*Math.sin(t*3.1+i),0,s*.04);a.wrist.rotation.set(.07*Math.sin(t*3.7+i),0,0)}
   for(const l of legs){l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)}

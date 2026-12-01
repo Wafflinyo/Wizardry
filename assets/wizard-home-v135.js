@@ -311,8 +311,8 @@ function launchTownBattlePreview(){
  }
  window.WizardryStoryStats=p=>B.stats(p);
  window.WizardryPreloadBattle3D=()=>api.preloadBattle3D();
- let battlePartyHudAt=0;
- function partyDisplay(data){try{const frame=storyFrame();frame?.WizardryPartyUpdate?.(data);if(view==='battle'&&(!data||performance.now()-battlePartyHudAt>=450)){battlePartyHudAt=performance.now();window.WizardryPartyHud.draw(el('battlePartyHud'),data,(id,look)=>frame?.WizardryPartyPortrait?.(id,look),p=>B.stats(p));}}catch(e){console.warn('Party HUD:',e)}}
+ let battlePartyHudAt=0,battlePartyHudKey='';
+ function partyDisplay(data){try{const frame=storyFrame();frame?.WizardryPartyUpdate?.(data);const key=JSON.stringify(Object.entries(data?.members||{}).map(([id,m])=>[id,m.profile?.level,m.pos?.level,m.profile?.skills]));if(view==='battle'&&(!data||key!==battlePartyHudKey||performance.now()-battlePartyHudAt>=450)){battlePartyHudKey=key;battlePartyHudAt=performance.now();window.WizardryPartyHud.draw(el('battlePartyHud'),data,(id,look)=>frame?.WizardryPartyPortrait?.(id,look),p=>B.stats(p));}}catch(e){console.warn('Party HUD:',e)}}
  let bossPrompt=null,bossEntering=null,bossPromptId=null;
  window.WizardryBossPromptOpen=()=>!!bossPrompt?.open||storyParty?.data?.encounter?.status==='vote';
  function yelvinDialogue(portrait,lines,bossName='Corrupt Yelvin'){
@@ -416,7 +416,7 @@ function launchTownBattlePreview(){
   finally{storyPartyBusy=false}
  }
  // Serialize HTTP requests; faster updates only while a party is active.
- let storyPollAt=0;setInterval(()=>{if(!storyParty||storyPartyBusy)return;const now=performance.now(),members=Object.values(storyParty.data?.members||{}),own=members.find(m=>m.profile?.id===active?.id),nearby=members.some(m=>m!==own&&m.pos?.zone===own?.pos?.zone),moving=members.some(m=>m.pos?.walking),dirty=storyParty.sentProfile!==storyParty.profileKey||storyParty.profileRef!==active,gap=view==='battle'?(api.getState()?.phase==='planning'?240:300):storyParty.data?.encounter?.status==='active'||dirty?220:storyParty.data?.encounter?.status==='vote'?240:nearby?(moving?200:420):members.length>1?500:900;if(now-storyPollAt>=gap){storyPollAt=now;void pollStoryParty()}},40);
+ let storyPollAt=0;setInterval(()=>{if(!storyParty||storyPartyBusy)return;const now=performance.now(),members=Object.values(storyParty.data?.members||{}),own=storyParty.data?.members?.[storyParty.peer],localPos=view==='story3d'?storyFrame()?.WizardryWorldPosition?.():null,nearby=members.some(m=>m!==own&&m.pos?.zone===(localPos?.zone||own?.pos?.zone)),moving=!!localPos?.walking||members.some(m=>m.pos?.walking),dirty=storyParty.sentProfile!==storyParty.profileKey||storyParty.profileRef!==active,gap=view==='battle'?(api.getState()?.phase==='planning'?240:300):storyParty.data?.encounter?.status==='active'||dirty?220:storyParty.data?.encounter?.status==='vote'?240:nearby?(moving?200:420):members.length>1?500:900;if(now-storyPollAt>=gap){storyPollAt=now;void pollStoryParty()}},40);
  setInterval(()=>{const now=performance.now(),transport=window.WizardrySession;if(fieldEncounter?.partyId&&view==='battle'&&transport?.active&&transport.isHost&&!fieldEncounter.finishing){api.advanceBackground(now-storyPartyClock);transport.clockAt=now;}storyPartyClock=now;},40);
  async function openStoryField(m,source){
   if(fieldEncounter||!active||active.id!==storyWizardId)return;

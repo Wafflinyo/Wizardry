@@ -1120,7 +1120,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.205").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.206").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -3156,7 +3156,7 @@
     return true;
   }
   function yelvinScale(n){return (1+.25*(Math.max(1,Math.min(4,n||1))-1))/1.75;}
-  function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:Math.round(35*k),maxMana:Math.round(35*k),yelvinScale:k,hp:Math.round(8000*k),maxHp:Math.round(8000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(360*k),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
+  function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:Math.round(35*k),maxMana:Math.round(35*k),yelvinScale:k,hp:Math.round(12000*k),maxHp:Math.round(12000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(180*(1+.5*(Math.max(1,Math.min(4,n||1))-1))),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
   function addStagger(source,target,amount,card,spell=null){
     if(amount<=0||!source||source.team===target.team||target.hp<=0||!target.staggerMax||!card?.stagger||target.staggerBreak)return;
     const scored=spell?(spell.staggerTargets??={}):null;if(scored?.[target.id])return;if(scored)scored[target.id]=true;
@@ -4987,7 +4987,7 @@
   // Reserve new seats now; activate them only at the next planning boundary.
   function scaleFieldEnemy(u,partySize=1){
     if(!u||u.team!==1||!Builds)return;
-    const zone=state?.fieldZone,level=state?.yelvinBoss?1:['forest','lokinRoad'].includes(zone)?1+Math.floor(Math.random()*2):['lokinTown','chapel','chapelBasement'].includes(zone)?2+Math.floor(Math.random()*2):Math.max(1,Math.min(Builds.MAX_LEVEL,configuredProfile?.level||u.level||1)),budget=Builds.baseline(level).points,keys=['hp','mana',...u.masteries];
+    const zone=state?.fieldZone,level=state?.yelvinBoss?1:zone==='sanctuary'?4+Math.floor(Math.random()*2):['forest','lokinRoad'].includes(zone)?1+Math.floor(Math.random()*2):['lokinTown','chapel','chapelBasement'].includes(zone)?2+Math.floor(Math.random()*2):Math.max(1,Math.min(Builds.MAX_LEVEL,configuredProfile?.level||u.level||1)),budget=Builds.baseline(level).points,keys=['hp','mana',...u.masteries];
     u.level=level;u.skills=Object.fromEntries(keys.map(k=>[k,0]));
     for(let i=0;i<budget;i++)u.skills[keys[Math.floor(Math.random()*keys.length)]]++;
     const stats=Builds.stats(u),balance=Builds.fieldEnemyBalance(partySize);u.hp=u.maxHp=Math.max(1,Math.round(stats.hp*balance.hp));u.mana=u.maxMana=stats.mana;u.towerDamageScale=balance.damage;
@@ -4995,7 +4995,7 @@
   }
   function queueFieldJoin(entry){
     if(!state?.fieldBattle||!['planning','resolving'].includes(state.phase)||!window.WizardryFieldJoin)return null;
-    const queue=state.fieldJoinQueue||(state.fieldJoinQueue=[]),reserved=window.WizardryFieldJoin.reserve(state.units,queue,entry);
+    const queue=state.fieldJoinQueue||(state.fieldJoinQueue=[]);const allies=window.WizardryFieldJoin.count(state.units,queue,0),limit=allies<=1?1:allies===2?3:4;if(entry.team===1&&!state.yelvinBoss&&window.WizardryFieldJoin.count(state.units,queue,1)>=limit)return null;const reserved=window.WizardryFieldJoin.reserve(state.units,queue,entry);
     if(!reserved)return null;
     reserved.preview=makeFieldJoinUnit(reserved);queue.push(reserved);
     if(state.phase==='planning'){admitFieldJoins();paintUI();}
@@ -5008,7 +5008,7 @@
       let u;try{u=createUnit((team?ENEMIES:ALLIES)[index],team,index,false,true)}finally{activeRoster=previousRoster}
       u.fieldJoinKey=entry.key;u.name=team?(entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard'):entry.profile?.name||'Training Ally';u.model3D=true;u.worldLook=entry.look;
       if(!team&&entry.vitals){u.hp=clamp(entry.vitals.hp,1,u.maxHp);u.mana=clamp(entry.vitals.mana,0,u.maxMana)}
-      if(team){if(entry.look?.variant==='shadowling')u.masteries=['dark'];else if(entry.look?.variant==='corrupt')u.masteries=enemyMasteries('dark');else assignRogue(u,entry.affinity||['wind','fire','earth','ice'][index]);u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([k])=>['hp','mana',...u.masteries].includes(k)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level)}
+      if(team){if(entry.look?.variant==='shadowling')u.masteries=state.fieldZone==='sanctuary'?['dark',entry.look.secondary||'wind']:['dark'];else if(entry.look?.variant==='corrupt')u.masteries=enemyMasteries('dark');else assignRogue(u,entry.affinity||['wind','fire','earth','ice'][index]);u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([k])=>['hp','mana',...u.masteries].includes(k)));u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level)}
       [u.x,u.y]=FIELD_SLOTS[team][index];if(team)scaleFieldEnemy(u,state.fieldPartySize);else startHand(u);
       return u;
   }
@@ -8706,7 +8706,7 @@
       paintUI();
     },
     startPractice:size=>{activeRoster=null;setBattle('story',size);},
-    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;fieldActorFrame=typeof entry.actorFrame==='function'?entry.actorFrame:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldZone=entry.zone;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.yelvinBoss=entry.rogue==='yelvin';state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}if(state.yelvinBoss){const boss=state.units.find(u=>u.team===1),n=state.fieldPartySize,k=yelvinScale(n);
+    startFieldBattle:(entry)=>{fieldZoom=0;fieldZoomAt=null;activeRoster=null;fieldVitalsKey='';fieldLive=typeof entry.live==='function'?entry.live:null;fieldActorFrame=typeof entry.actorFrame==='function'?entry.actorFrame:null;setBattle('story',1,null,true,entry.look?.variant==='corrupt'?'corruptedWizard':'rogueWizard','wind');state.fieldBattle=true;state.fieldZone=entry.zone;state.fieldPartySize=Math.max(1,Math.min(4,entry.partySize||1));state.yelvinBoss=entry.rogue==='yelvin';state.fieldJoinQueue=[];state.size=4;if(entry.peerId){const u=state.units.find(v=>v.team===0);u.peerId=entry.peerId;u.isHuman=true;u.fieldJoinKey=entry.peerId;}state.desktopArena=false;for(const u of state.units){const [x,y]=FIELD_SLOTS[u.team][0];u.x=x;u.y=y;u.model3D=true;u.worldLook=u.team?entry.look:entry.playerLook;if(u.team){delete u.minionId;u.name=entry.look?.variant==='shadowling'?'Shadowling':entry.look?.variant==='corrupt'?'Corrupted Wizard':'Rogue Wizard';if(entry.look?.variant==='shadowling'){u.masteries=state.fieldZone==='sanctuary'?['dark',entry.look.secondary||'wind']:['dark'];u.grimoire=Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u)}u.fieldJoinKey=entry.rogue;scaleFieldEnemy(u,state.fieldPartySize)}else if(entry.vitals){u.hp=Math.max(0,Math.min(u.maxHp,entry.vitals.hp));u.mana=Math.max(0,Math.min(u.maxMana,entry.vitals.mana));}}if(state.yelvinBoss){const boss=state.units.find(u=>u.team===1),n=state.fieldPartySize,k=yelvinScale(n);
       configureYelvin(boss,n);
       for(let i=1;i<=Math.min(3,n);i++){const u=makeFieldJoinUnit({team:1,index:i,key:'shadowling'+(i-1),look:{variant:'shadowling'}});u.towerDamageScale*=.8;state.units.push(u);}
     }fieldBackground=new Image();if(entry.background)fieldBackground.src=entry.background;if(!fieldActorFrame)loadBattle3D();paintUI();},

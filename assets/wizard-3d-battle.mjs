@@ -3,7 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {corruptVariant,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.158';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
-import {createHalaGhoul} from './hala-ghoul-3d.mjs?v=0.355.218';
+import {createHalaGhoul} from './hala-ghoul-3d.mjs?v=0.355.219';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const pick=a=>a[Math.floor(Math.random()*a.length)];

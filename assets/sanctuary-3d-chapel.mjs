@@ -6,7 +6,7 @@ import {fieldProp,sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.3
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
-import {createHalaGhoul} from './hala-ghoul-3d.mjs?v=0.355.218';
+import {createHalaGhoul} from './hala-ghoul-3d.mjs?v=0.355.219';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 export const CHAPEL_ENTRY=[0,12.2],CHAPEL_STAIRS=[9,-12],MAZE_ENTRY=[-12,12],BOSS_GATE=[12,-12],BOSS_ENTRY=[0,10.5],HALA_GATE=[-7.2,-7.2];
 export function mazeWalls(){

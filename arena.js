@@ -781,6 +781,7 @@
     ctx.restore();return true;
   }
   const ARM_RAISE_MS=300,AUTO_TRACE_MS=2200,ARM_LOWER_MS=340,FIZZLE_MS=360;
+  const HALA_ARM_RAISE_MS=700,HALA_AUTO_TRACE_MS=3600;
   const RUNE_GLOW_MS=620,RUNE_CRUMBLE_MS=700;
   const MINION_GESTURE_FRAME_MS=150;
   const MINION_GESTURE_FRAMES=[0,1,2,3,4,5,4,3,2,1];
@@ -1120,7 +1121,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.218").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.219").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -2276,7 +2277,7 @@
     if(a.elapsed<a.duration)return;
     if(a.stage==="raising"){
       caster.armRaise=1;
-      startStage(a,"tracing-auto",AUTO_TRACE_MS);
+      startStage(a,"tracing-auto",caster.halaBoss?HALA_AUTO_TRACE_MS:AUTO_TRACE_MS);
       const nextBonus=(caster.statuses.find(st=>st.kind==="tailwind")?.value||0)-(caster.statuses.find(st=>st.kind==="static_shock")?.value||0)-(caster.statuses.find(st=>st.kind==="turbulence")?.value||0)-thornAccuracyPenalty(caster)-boulderPenalty(caster)+environmentAccuracyBonus(a.card);
       ui.hint.textContent=caster.name+" automatically traces the "+a.card.school+
         " rune · "+Math.round(Math.max(0,Math.min(1,a.card.accuracy+nextBonus))*100)+"% accuracy";
@@ -2734,7 +2735,7 @@
         return;
       }
       c.armRaise=0;
-      state.animation={action,card,stage:"raising",elapsed:0,duration:ARM_RAISE_MS,
+      state.animation={action,card,stage:"raising",elapsed:0,duration:c.halaBoss?HALA_ARM_RAISE_MS:ARM_RAISE_MS,
         applied:false,traceMs:0,source:c.id,target:action.targetId,
         automatic:!!action.auto||(state.mode==="story"&&c.team===1),
         runeResult:null,runeScore:null};
@@ -6049,9 +6050,9 @@
         const clamp01=v=>Math.max(0,Math.min(1,v));
         let pose={kind:"BattleIdle",time:time+u.index*235+u.team*437,progress:0};
         if(u.hp<=0)pose={kind:"Defeat",progress:clamp01((u.defeatElapsedMs||0)/WIZARD_3D_DEFEAT_MS)};
-        else if(a?.stage==="raising")pose={kind:"BattleCast",progress:.24*clamp01(a.elapsed/Math.max(1,a.duration))};
-        else if(a?.stage==="tracing-auto")pose={kind:"BattleCast",progress:.24+.53*clamp01(a.elapsed/Math.max(1,a.duration))};
-        else if(a&&Number.isFinite(a.visualRecoveryMs)&&a.visualRecoveryMs<WIZARD_RECOVERY_MS)pose={kind:"BattleCast",progress:.77+.23*clamp01(a.visualRecoveryMs/WIZARD_RECOVERY_MS)};
+        else if(a?.stage==="raising")pose={kind:"BattleCast",progress:(u.halaBoss?HALA_ARM_RAISE_MS/(HALA_ARM_RAISE_MS+HALA_AUTO_TRACE_MS+WIZARD_RECOVERY_MS):.24)*clamp01(a.elapsed/Math.max(1,a.duration))};
+        else if(a?.stage==="tracing-auto")pose={kind:"BattleCast",progress:u.halaBoss?(HALA_ARM_RAISE_MS+HALA_AUTO_TRACE_MS*clamp01(a.elapsed/Math.max(1,a.duration)))/(HALA_ARM_RAISE_MS+HALA_AUTO_TRACE_MS+WIZARD_RECOVERY_MS):.24+.53*clamp01(a.elapsed/Math.max(1,a.duration))};
+        else if(a&&Number.isFinite(a.visualRecoveryMs)&&a.visualRecoveryMs<WIZARD_RECOVERY_MS)pose={kind:"BattleCast",progress:u.halaBoss?(HALA_ARM_RAISE_MS+HALA_AUTO_TRACE_MS+Math.min(WIZARD_RECOVERY_MS,a.visualRecoveryMs))/(HALA_ARM_RAISE_MS+HALA_AUTO_TRACE_MS+WIZARD_RECOVERY_MS):.77+.23*clamp01(a.visualRecoveryMs/WIZARD_RECOVERY_MS)};
         if(state.mode==="tester"&&state.phase==="planning"&&!frozen&&!stasis&&u.hp>0){
           const cast=time-(u.minionPreview??-Infinity),defeat=time-(u.defeatPreview??-Infinity),duration=ARM_RAISE_MS+AUTO_TRACE_MS+WIZARD_RECOVERY_MS;
           if(defeat>=0&&defeat<WIZARD_3D_DEFEAT_HOLD_MS)pose={kind:"Defeat",progress:clamp01(defeat/WIZARD_3D_DEFEAT_MS)};

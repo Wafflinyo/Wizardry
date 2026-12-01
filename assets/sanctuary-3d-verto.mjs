@@ -86,7 +86,7 @@ export function buildVerto(asset,storageKey){
  function cottage(x,z,w,d,wall,top,yaw=0){const g=group(root,x,0,z);g.rotation.y=yaw;g.userData.fieldProp=true;house(g,0,0,w,d,2.7+hash(x,z)*.65,wall,top);const co=Math.cos(yaw),si=Math.sin(yaw),ww=w+.85,dd=d+1.15,n=yaw===0?1:3;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const u=((i+.5)/n-.5)*ww,v=((j+.5)/n-.5)*dd;solid(x+co*u+si*v,z-si*u+co*v,(Math.abs(co)*ww+Math.abs(si)*dd)/n,(Math.abs(si)*ww+Math.abs(co)*dd)/n);}return g;}
  // Set land cottages back from the cross streets, with doors facing open approaches.
  for(const [x,z,w,d,yaw] of [[-24.8,-25,5,5,.18],[-11,-24,5.8,5.2,.35],[11.8,-24,6,5.3,.12],[25,-24,5,5,.28],[-12,-8.5,4.7,3.2,.12],[11.2,-8.5,4.7,3.2,.22]])cottage(x,z,w,d,0x9b8871,0x515b5e,yaw);
- // Three varied fishing cottages, leaving the waterfront plaza and amulet storefront open.
+ // Two varied fishing cottages, leaving the waterfront plaza and amulet storefront open.
  for(const [x,z,w,d,yaw,wall,top] of [[10.8,5.2,5.7,4.8,.45,0x907359,0x4f5558],[23.5,12.1,5.4,4.7,.12,0xa28a66,0x63513f]]){const g=cottage(x,z,w,d,wall,top,yaw);for(let i=0;i<2;i++)cyl(g,.28,.33,.68,0x725235,-w/2+.35,.34,-d/2-.35-i*.6,8);}
  // Amulet shop has a true open window, interior counter and visible merchant.
  const store=group(root,-14,0,10);const wall=0x81654b,wood=0x4e3930;
@@ -140,7 +140,7 @@ export function buildVerto(asset,storageKey){
  // One lamp per grass island between the three north-south streets and two cross streets.
  const landPatches=[[-29,-21.1,-32,-17.4],[-16.9,-4,-32,-17.4],[4,15.9,-32,-17.4],[20.1,29,-32,-17.4],[-29,-21.1,-10.6,-6],[-16.9,-4,-10.6,-6],[4,15.9,-10.6,-6],[20.1,29,-10.6,-6]];
  const patchLamps=[];for(const [x0,x1,z0,z1] of landPatches){const candidates=[];for(let x=x0+.55;x<x1-.45;x+=.5)for(let z=z0+.55;z<z1-.45;z+=.5){if(colliders.some(c=>Math.abs(c.x-x)<c.w+.65&&Math.abs(c.z-z)<c.d+.65))continue;candidates.push([x,z]);}candidates.sort((a,b)=>Math.abs(a[1]-(z1-.9))+Math.abs(a[0]-(x0+x1)/2)*.6-Math.abs(b[1]-(z1-.9))-Math.abs(b[0]-(x0+x1)/2)*.6);if(candidates.length)patchLamps.push(candidates[0]);}
- const lampPositions=[...patchLamps,[-3.15,-28],[3.15,-1],[-22,2.5],[-6.5,3],[6.5,14],[20,3],[-24,20.2],[-12,20.2],[0,20.2],[12,20.2],[25,20.2],[-4.25,27.5],[4.25,32.5]];
+ const lampPositions=[...patchLamps,[-3.15,-28],[3.15,-1],[-22,2.5],[-6.5,3],[6.5,14],[20,3],[-24,20.2],[-12,20.2],[12,20.2],[25,20.2],[-4.25,27.5],[4.25,32.5]];
  for(const [x,z] of lampPositions){if(colliders.some(c=>Math.abs(c.x-x)<c.w+.65&&Math.abs(c.z-z)<c.d+.65))continue;const l=lantern(root,x,z);l.userData.fieldProp=true;lamps.push(l);const glow=l.children.find(n=>n.isMesh&&n.material?.blending===T.AdditiveBlending);if(glow){glow.position.y=.12;glow.scale.set(1.7,1.7,1);glow.renderOrder=2;}solid(x,z,.68,.68);}
  // Batched dry grass blades on corrupted soil, with scattered bare trees and rocks from the Lokin route.
  const grassVerts=[],grassColors=[],grassMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true});
@@ -152,13 +152,13 @@ export function buildVerto(asset,storageKey){
  // Dense layered dead woodland outside the playable town. Keep the entry lane open.
  const woodland=group(root);woodland.userData.fieldGround=true;
  const perimeterTrees=[];
- for(let j=0;j<8;j++)for(let i=-15;i<=15;i++){
+ for(let j=0;j<5;j++)for(let i=-13;i<=13;i++){
   const x=i*3.65+(hash(i,j+130)-.5)*1.85,z=-34-j*3.5+(hash(i,j+140)-.5)*1.65;
-  if(Math.abs(x)<4.6)continue;const size=1.0+hash(i,j+150)*.66;deadTree(woodland,x,z,size,i+j*31+900);perimeterTrees.push([x,z]);
+  if(Math.abs(x)<4.6)continue;const size=1.0+hash(i,j+150)*.66;deadTree(woodland,x,z,size,i+j*27+900);perimeterTrees.push([x,z]);
  }
- for(const side of [-1,1])for(let j=0;j<10;j++)for(let i=0;i<4;i++){
+ for(const side of [-1,1])for(let j=0;j<10;j++)for(let i=0;i<3;i++){
   const x=side*(31.4+i*3.6+hash(i,j+160)*1.5),z=-31+j*3.45+(hash(i,j+170)-.5)*1.7;
-  const size=1.0+hash(i,j+180)*.60;deadTree(woodland,x,z,size,side*100+i+j*4+1200);
+  const size=1.0+hash(i,j+180)*.60;deadTree(woodland,x,z,size,side*100+i+j*3+1200);
  }
  // Interior entrance clusters frame the road without blocking the return trigger.
  for(const side of [-1,1])for(const [xx,z] of [[5.7,-30.2],[8.1,-31],[9.4,-28.8],[6.1,-24.8]]){

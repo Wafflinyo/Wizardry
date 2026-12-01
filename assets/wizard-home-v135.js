@@ -528,6 +528,7 @@ const inventoryContext=()=>!townBattlePreview&&active?.id===storyWizardId?window
  }
 function launch3DStory(resume=false){
  storyFrameId=crypto.randomUUID();storyWizardId=resume?active.id:crypto.randomUUID();storyOwner=account?.username||'guest';
+ if(resume&&active.level<B.MAX_LEVEL&&Number(active.xp)>=B.fieldXpToNext(active.level)){persistProfile(B.normalize(B.awardFieldXp(cards,active,0),cards,true));api.configureProfile(active);}
  const key='wizardry.story3d.session',local='wizardry.story3d.'+encodeURIComponent(storyOwner)+'.'+storyWizardId,prior=resume?(stored(local,null)||legacyWorldStory(active)):null;
  const locationKey=worldLocationKey(storyOwner,storyWizardId);
  sessionStorage.setItem(key,JSON.stringify(prior?{...prior,frame:storyFrameId,id:storyWizardId,phase:'upstairs',locationKey,resumeLocation:stored(locationKey,null)}:{frame:storyFrameId,id:storyWizardId,phase:'appearance',locationKey}));screen('story3d');

@@ -1,42 +1,96 @@
-// World topology, shared by the portable map and teleportation shrines.
-// Add new zones and their links here as the overworld expands. Coordinates are
-// world-map positions, not individual zone-local scene coordinates.
+// North is up (+Z is south). Zone origins align the actual transition gates.
+// The map is a stitched cartographic overview of authored playable terrain.
 export const WORLD_MAP_NODES=Object.freeze([
- {id:'lupen',label:'Lupen Sanctuary',x:645,y:250,kind:'town',shrine:true},
- {id:'forest',label:'Route I · Outskirts',x:465,y:250,kind:'forest'},
- {id:'lokinRoad',label:'Route II · Withered Woods',x:285,y:250,kind:'woods'},
- {id:'lokinTown',label:'Lokin Sanctuary',x:110,y:250,kind:'town',shrine:true},
- {id:'frost',label:'Frost Peak Mountains',x:645,y:65,kind:'blocked'},
- {id:'kingdom',label:'Lupen Kingdom',x:850,y:250,kind:'blocked'},
- {id:'verto',label:'Verto Pico',x:645,y:445,kind:'blocked'}
+ {id:'lupen',label:'Lupen Sanctuary',x:0,z:0,shrine:true},
+ {id:'forest',label:'Route I · Outskirts',x:0,z:33},
+ {id:'lokinRoad',label:'Route II · Withered Woods',x:-59.35,z:39.45},
+ {id:'lokinTown',label:'Lokin Sanctuary',x:-79.85,z:105.25,shrine:true},
+ {id:'frost',label:'Frost Peak Mountains',kind:'blocked'},
+ {id:'kingdom',label:'Lupen Kingdom',kind:'blocked'},
+ {id:'verto',label:'Verto Pico',kind:'blocked'}
 ]);
-export const WORLD_MAP_LINKS=Object.freeze([
- ['lupen','forest'],['forest','lokinRoad'],['lokinRoad','lokinTown'],
- ['lupen','frost',true],['lupen','kingdom',true],['lupen','verto',true]
-]);
+export const WORLD_MAP_LINKS=Object.freeze([['lupen','forest'],['forest','lokinRoad'],['lokinRoad','lokinTown'],['forest','frost',true],['forest','kingdom',true],['forest','verto',true]]);
 export function worldMapZone(inside){
  if(['forest','lokinRoad','lokinTown'].includes(inside))return inside;
  if(['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest','shevaHouse','keyHouse'].includes(inside))return 'lokinTown';
  return 'lupen';
 }
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function townArt(){return '<path d="M-24 15H24V-5L0-27-24-5Z" fill="#d5c195" stroke="#66543c" stroke-width="2"/><path d="M-29-5 0-32 29-5Z" fill="#805f49" stroke="#66543c" stroke-width="2"/><path d="M-7 15V1Q0-7 7 1V15" fill="#4b5145"/><path d="M-17-1h7v9h-7m27-9h7v9h-7" fill="#f8d77d"/>'}
-function trees(dead){return dead?'<g fill="none" stroke="#635047" stroke-width="4" stroke-linecap="round"><path d="M-16 16V-21m0 14-10-9m10 13 9-12M7 16V-26M7-8l-10-8M7-14l12-10M24 16V-10l-7-8"/></g>':'<g stroke="#4a5941" stroke-width="1.5"><path d="M-23 16V-8M0 16V-16M23 16V-8" stroke="#816344" stroke-width="5"/><path d="M-38 5-23-24-8 5Z M-19 5 0-34 19 5Z M8 5 23-24 38 5Z" fill="#637a50"/></g>'}
+const forestOffset=33, road2Origin=[-59.35,39.45], townOrigin=[-79.85,105.25];
+const add=(pts,x,z)=>pts.map(([a,b])=>[a+x,b+z]);
+const road2=pts=>pts.map(([x,z])=>[road2Origin[0]+z,road2Origin[1]-x]);
+const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
+const roadCenter=z=>smooth(12,21,z)*Math.sin((z-13)*.16)*.55+smooth(55,85,z)*10*Math.sin((z-55)*.045);
+const mainRoad=Array.from({length:27},(_,i)=>{const z=1+i*2;return [roadCenter(z),z]});
+const forestWest=add([[roadCenter(37),4],[-4.2,4.2],[-9.4,5.5],[-15,6.6],[-22,6.2],[-30.05,3.85]],0,forestOffset);
+const road2Stem=road2([[2.6,29.3],[2.35,16],[1.65,5],[.1,-7],[-1.75,-17],[-2.4,-21]]);
+const road2South=road2([[-2.4,-21],[-17,-21],[-27.8,-20.5]]);
+const road2North=road2([[-2.4,-21],[13,-21.6],[28,-20.7]]);
+const frostRoad=add([[roadCenter(25),-8],[3.8,-8.6],[7.4,-9.8],[8.9,-10]],0,forestOffset);
+const kingdomRoad=add([[roadCenter(46),13],[4,13.1],[8,14],[9.3,14.2]],0,forestOffset);
+const blockedSpurs=[{path:frostRoad,end:[8.9,23],label:'Frost Peak Mountains',to:[38,21]},{path:kingdomRoad,end:[9.3,47.2],label:'Lupen Kingdom',to:[38,49]},{path:[],end:[roadCenter(52),52],label:'Verto Pico',to:[5,70]}];
+const lupenPaths=[[[0,12],[0,11.5],[-.4,7],[.2,4],[0,1]],[[0,1],[-3.6,1.4],[-6.2,0],[-9,-1.15]],[[0,1],[1.1,-2.6],[3,-5.1]],[[0,1],[4.1,.9],[8,-.6],[12,-1.7]],[[0,1],[3.1,3.4],[6,5.5],[8.5,7.2]],[[0,1],[-1.8,.1],[-2.6,-1.6]]];
+const houses=[[-15,-21,6.2,7.2,'#514347'],[15,-27,7,7,'#3b4959'],[16,-8,8.6,6,'#615345'],[-16,26,7.5,7,'#414a43'],[16,26,7,8,'#4b3f52']];
+const townPaths=[[[0,-39],[0,39]],...houses.map(([x,z,w,d])=>[[0,z+d/2+1.85],[x,z+d/2+1.85]]),[[-11.85,11],[-6,11]]].map(p=>add(p,...townOrigin));
+const dirtPaths=[mainRoad,forestWest,road2Stem,road2South,road2North,frostRoad,kingdomRoad];
+const stonePaths=[...lupenPaths,...townPaths];
+const px=x=>495+x*4.25,py=z=>98+z*4.25;
+const pt=([x,z])=>px(x).toFixed(1)+','+py(z).toFixed(1);
+const poly=(pts,stroke,width,extra='')=>'<polyline points="'+pts.map(pt).join(' ')+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round" '+extra+'/>';
+const circle=(x,z,r,fill,stroke='',w=1)=>'<circle cx="'+px(x)+'" cy="'+py(z)+'" r="'+r*4.25+'" fill="'+fill+'" '+(stroke?'stroke="'+stroke+'" stroke-width="'+w+'"':'')+'/>';
+const rect=(x,z,w,d,fill,stroke='#30352f')=>'<rect x="'+px(x-w/2)+'" y="'+py(z-d/2)+'" width="'+w*4.25+'" height="'+d*4.25+'" rx="1.5" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.5"/>';
+const label=(x,z,s,cls='map-label',anchor='middle')=>'<text x="'+px(x)+'" y="'+py(z)+'" text-anchor="'+anchor+'" class="'+cls+'">'+esc(s)+'</text>';
+function segmentDist(x,z,a,b){const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-dx*t,z-a[1]-dz*t)}
+function nearRoad(x,z,paths,margin){return paths.some(p=>p.some((b,i)=>i>0&&segmentDist(x,z,p[i-1],b)<margin))}
+function roof(x,z,w,d,color,rotate=false){const ww=rotate?d:w,dd=rotate?w:d;let s=rect(x+.45,z+.55,ww+.8,dd+.8,'#252e2a','#252e2a')+rect(x,z,ww,dd,color,'#403b32');const a=rotate?[[x-ww/2,z],[x+ww/2,z]]:[[x,z-dd/2],[x,z+dd/2]];s+=poly(a,'#c1b393',1.8);return s}
+function shrine(x,z,repaired){return circle(x,z,2.8,'#8e9993','#465451',1.5)+circle(x,z,1.8,'#bac0ae','#596761')+'<path d="M'+px(x)+' '+(py(z)-8)+'l6 8-6 8-6-8Z" fill="'+(repaired?'#6ee6df':'#8b8273')+'" stroke="#e2d5ad" stroke-width="1.5"/>'}
+function tree(x,z,size,dead){let a=px(x),b=py(z),r=size*4.25;return dead?'<g transform="translate('+a+' '+b+')" fill="none" stroke="#79695a" stroke-width="1.4" stroke-linecap="round"><path d="M0 '+r+'V'+(-r)+'M0-1L'+(-r*.8)+' '+(-r*.5)+'M0 2L'+(r*.7)+' '+(-r*.6)+'"/></g>':'<g><circle cx="'+(a+1.5)+'" cy="'+(b+2)+'" r="'+r+'" fill="#263e32" opacity=".7"/><circle cx="'+a+'" cy="'+b+'" r="'+r+'" fill="#52734f" stroke="#344c39" stroke-width=".8"/><circle cx="'+(a-r*.23)+'" cy="'+(b-r*.25)+'" r="'+(r*.58)+'" fill="#68875b"/></g>'}
+function drawMap(current,repaired,position){
+ let seed=91;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ // Continuous terrain patches trace each zone boundary rather than drawing nodes.
+ let s='<defs><pattern id="mapGrain" width="17" height="19" patternUnits="userSpaceOnUse"><path d="M2 3l2 1M11 13l2-2M6 17l1-1" stroke="#d5cb92" stroke-opacity=".12"/></pattern></defs><rect x="3" y="3" width="886" height="754" rx="10" fill="#354d3d" stroke="#9d946d" stroke-width="2"/><rect x="5" y="5" width="882" height="750" rx="8" fill="url(#mapGrain)"/>';
+ const patch=(p,fill,stroke)=>'<polygon points="'+p.map(pt).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
+ s+=patch([[-18,-14],[18,-14],[18,13],[10,16],[11,55],[5,56],[-10,54],[-34,47],[-38,25],[-15,18],[-18,12]],'#718460','#465c45');
+ s+=patch([[-37,26],[-26,25],[-14,28],[-10,44],[-30,47],[-48,52],[-90,68],[-111,66],[-111,5],[-72,5],[-30,21]],'#5d5f53','#474d43');
+ s+=patch(add([[-31,-39],[31,-39],[34,-32],[33,34],[26,40],[-30,40],[-33,28],[-34,-25]],...townOrigin),'#65675b','#424b42');
+ // Vegetation follows the road exclusions; the westward woods progressively decay.
+ for(let i=0;i<2150;i++){const x=-115+rand()*158,z=-18+rand()*165;if(nearRoad(x,z,[...dirtPaths,...stonePaths],3.0))continue;const inLupen=Math.abs(x)<15.8&&z>-12&&z<12,inTown=Math.abs(x-townOrigin[0])<28&&Math.abs(z-townOrigin[1])<38;if(inLupen||inTown)continue;const dead=x<-15&&z>20; if(rand()<(dead?.52:.2))continue;s+=tree(x,z,.55+rand()*1.25,dead)}
+ // Real roads, with blocked extensions shown as faint unfinished tracks.
+ for(const p of dirtPaths)s+=poly(p,'#5b5040',20)+poly(p,'#b39a70',14);
+ for(const p of stonePaths)s+=poly(p,'#5c6258',13)+poly(p,'#b5b1a0',9);
+ s+=circle(0,1,2.65,'#b5b1a0','#727769',1)+circle(townOrigin[0],townOrigin[1]+11,10.8,'#9b9b8e','#555d57',2);
+ for(const q of blockedSpurs){s+=poly([q.end,q.to],'#baa781',5,'stroke-dasharray="7 7" opacity=".55"');const [x,z]=q.end;s+='<g transform="translate('+px(x)+' '+py(z)+')" stroke="#a83e32" stroke-width="4" stroke-linecap="round"><path d="M-7-7L7 7M7-7L-7 7"/></g>';s+=label(q.to[0],q.to[1]-2,q.label,'map-small','start')+label(q.to[0],q.to[1]+2,'Blocked','map-blocked','start')}
+ // Lupen: library, potions, shrine, quest board and battle grounds.
+ s+=roof(-9,-4.5,5.1,4.6,'#784b73')+roof(3,-9,7.6,5.7,'#485c8e')+shrine(12,-4,true);
+ s+=circle(8.5,7.2,4.65,'#a19f8c','#6e756a',2)+circle(8.5,7.2,3.6,'#758f9d','#d5c49d',2)+circle(8.5,7.2,2.9,'#8e9b94','#5c7069');
+ s+=rect(-2.6,-2.9,2,.5,'#795c3e')+label(-9,-8.2,'Potions','map-small')+label(3,-13,'Library','map-small')+label(12,-8,'Shrine','map-small')+label(9,13.5,'Battle Grounds','map-small');
+ // Lokin: all five actual buildings, cathedral, plaza fountain, shrine.
+ for(const [x,z,w,d,color] of houses)s+=roof(townOrigin[0]+x,townOrigin[1]+z,w,d,color);
+ const cx=townOrigin[0]-18,cz=townOrigin[1]+11;
+ s+=roof(cx,cz,12,10,'#3d4149',true)+circle(cx-2.5,cz-4.68,1.8,'#575e64','#383e40')+circle(cx-2.5,cz+4.68,1.8,'#575e64','#383e40')+label(cx,cz+9,'Cathedral','map-small');
+ s+=circle(townOrigin[0],townOrigin[1]+11,3.1,'#b1aea0','#686d67',1.5)+circle(townOrigin[0],townOrigin[1]+11,2.2,'#586a66','#767f77')+circle(townOrigin[0],townOrigin[1]+11,.7,'#94988d');
+ s+=shrine(townOrigin[0]-7,townOrigin[1]-34,repaired);
+ // Place nameplates on open ground, not over the streets.
+ s+=label(-17,-18,'Lupen Sanctuary','map-region','start')+label(4,18,'Route I · Outskirts','map-region','start')+label(-64,30,'Route II · Withered Woods','map-region')+label(townOrigin[0],townOrigin[1]-43,'Lokin Sanctuary','map-region');
+ const node=WORLD_MAP_NODES.find(n=>n.id===current);
+ const local=position&&Number.isFinite(position.x)&&Number.isFinite(position.z)?[position.x,position.z]:null;
+ let [x,z]=[node.x,node.z];if(local){x+=local[0];z+=local[1]}else if(current==='forest')z-=10;else if(current==='lokinRoad')x+=10;else if(current==='lokinTown')z-=30;else z+=4;
+ s+='<g transform="translate('+px(x)+' '+py(z)+')"><circle r="11" fill="#f6d77e" opacity=".32"/><circle r="5.5" fill="#ffdd75" stroke="#332b1b" stroke-width="2"/><path d="M0-10V-18" stroke="#f8e5ab" stroke-width="2"/><text y="-22" class="map-current" text-anchor="middle">YOU ARE HERE</text></g>';
+ s+='<g transform="translate(828 58)" fill="#f0ddb2" stroke="#ccb986"><path d="M0-20 5-5 18 0 5 5 0 20-5 5-18 0-5-5Z" fill="#7e8b6f"/><path d="M0-20L5-5 0 0-5-5Z"/><text y="-26" text-anchor="middle" class="map-small">N</text></g>';
+ return s;
+}
 export function mountWorldMap(dialog,{onTeleport,onClose}){
- const svg=dialog.querySelector('svg'),status=dialog.querySelector('[data-map-status]'),title=dialog.querySelector('h2');
- const dest=dialog.querySelector('[data-map-destinations]');
+ const svg=dialog.querySelector('svg'),status=dialog.querySelector('[data-map-status]'),title=dialog.querySelector('h2'),dest=dialog.querySelector('[data-map-destinations]');
  function close(){if(dialog.open)dialog.close();}
  dialog.querySelector('[data-map-close]').onclick=close;
  dialog.addEventListener('close',()=>onClose?.());
- function open({inside,shrine=false,repaired=false,escort=false,story=true}={}){
+ function open({inside,shrine=false,repaired=false,escort=false,story=true,position}={}){
  const current=worldMapZone(inside),here=WORLD_MAP_NODES.find(n=>n.id===current);
- title.textContent='World Map';
- const lines=WORLD_MAP_LINKS.map(([a,b,locked])=>{const p=WORLD_MAP_NODES.find(n=>n.id===a),q=WORLD_MAP_NODES.find(n=>n.id===b);const mx=(p.x+q.x)/2,my=(p.y+q.y)/2;return '<path d="M'+p.x+' '+p.y+'L'+q.x+' '+q.y+'" stroke="'+(locked?'#9e8060':'#a88754')+'" stroke-width="13" opacity=".45" fill="none"/><path d="M'+p.x+' '+p.y+'L'+q.x+' '+q.y+'" stroke="'+(locked?'#87694e':'#f1d8a0')+'" stroke-width="5" '+(locked?'stroke-dasharray="8 9"':'')+' stroke-linecap="round" fill="none"/>'+(locked?'<g transform="translate('+mx+' '+my+')" stroke="#9d473e" stroke-width="5" stroke-linecap="round"><path d="M-9-9 9 9M9-9-9 9"/></g>':'')}).join('');
- const marks=WORLD_MAP_NODES.map(n=>{const town=n.kind==='town',locked=n.kind==='blocked',active=n.id===current;const labelY=n.id==='verto'?39:42;return '<g transform="translate('+n.x+' '+n.y+')">'+(active?'<circle r="44" fill="#e7d08a" opacity=".35"/><circle r="38" fill="none" stroke="#a06b20" stroke-width="3" stroke-dasharray="5 4"/>':'')+(town?townArt():locked?'<circle r="18" fill="#b5a185" stroke="#8e7458" stroke-width="2"/><path d="M-6-2V-8a6 6 0 0 1 12 0v6M-9-2h18v15H-9Z" fill="#8d7560" stroke="#584735" stroke-width="2"/>':trees(n.kind==='woods'))+'<text y="'+labelY+'" text-anchor="middle" class="map-label">'+esc(n.label)+'</text>'+(locked?'<text y="'+(labelY+17)+'" text-anchor="middle" class="map-small">Blocked</text>':'')+(active?'<text y="-50" text-anchor="middle" class="map-current">YOU ARE HERE</text>':'')+(n.shrine?'<g transform="translate(30 -27)"><circle r="10" fill="'+(n.id==='lupen'||repaired?'#4b8c92':'#87786b')+'" stroke="#e8d3a7" stroke-width="2"/><path d="M0-6 5 0 0 6-5 0Z" fill="#f7e7b4"/></g>':'')+'</g>'}).join('');
- svg.innerHTML='<defs><pattern id="mapPaper" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 30 30 0" stroke="#957749" stroke-opacity=".055"/></pattern></defs><rect x="4" y="4" width="952" height="522" rx="15" fill="#e8d7af" stroke="#a78b5b" stroke-width="2"/><rect x="8" y="8" width="944" height="514" rx="12" fill="url(#mapPaper)"/><g fill="#b9c29a" opacity=".6"><path d="M36 193Q130 112 220 177T397 190L470 320Q283 365 55 317Z"/><path d="M542 174Q660 102 746 177L793 323Q656 387 548 324Z"/></g><g transform="translate(73 75)" stroke="#806842" fill="none"><path d="M0-23 6-5 22 0 6 5 0 23-6 5-22 0-6-5Z" fill="#c6ad7d"/><path d="M0-23V23M-22 0H22"/><text y="-30" text-anchor="middle" class="map-small">N</text></g>'+lines+marks;
- status.textContent=(shrine?(escort?'Teleportation unavailable while escorting Sheva.':!repaired?'Lokin’s shrine is damaged. Travel there on foot and restore it.':'Select a linked shrine to teleport.'):'Current location: '+here.label+' · Solid paths are open; crossed paths are blocked.');
+ title.textContent='World Map';svg.setAttribute('viewBox','0 0 892 760');
+ svg.innerHTML=drawMap(current,repaired,position);
+ status.textContent=shrine?(escort?'Teleportation unavailable while escorting Sheva.':!repaired?'Lokin’s shrine is damaged. Travel there on foot and restore it.':'Select a linked shrine to teleport.'):'Current location: '+here.label;
  dest.replaceChildren();
- if(shrine){for(const n of WORLD_MAP_NODES.filter(n=>n.shrine)){const b=document.createElement('button');b.type='button';b.textContent=n.label+(n.id===current?' (Current location)':!repaired?' (Not linked)':'');b.disabled=n.id===current||!repaired||escort||!story;b.onclick=()=>{if(b.disabled)return;close();onTeleport?.(n.id==='lokinTown'?'teleportLokin':'teleportLupen');};dest.append(b);}}
+ if(shrine)for(const n of WORLD_MAP_NODES.filter(n=>n.shrine)){const b=document.createElement('button');b.type='button';b.textContent=n.label+(n.id===current?' (Current location)':!repaired?' (Not linked)':'');b.disabled=n.id===current||!repaired||escort||!story;b.onclick=()=>{if(b.disabled)return;close();onTeleport?.(n.id==='lokinTown'?'teleportLokin':'teleportLupen');};dest.append(b);}
  if(!dialog.open)dialog.showModal();
  }
  return {open,close};

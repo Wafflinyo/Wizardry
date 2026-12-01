@@ -1965,12 +1965,13 @@
   }
   function queueFieldPotion(id){
     const u=caster(),inventory=window.WizardryReadInventory?.();
-    if(!state?.fieldBattle||window.WizardrySession?.active||state.phase!=='planning'||!u||requiresRest(u)||state.plans[u.id]||!inventory?.items.some(i=>i.id===id&&i.type==='potions'&&i.quantity>0)||id==='strength'&&inventory.strength)return false;
+    if(!state?.fieldBattle||state.phase!=='planning'||!u||requiresRest(u)||state.plans[u.id]||!inventory?.items.some(i=>i.id===id&&i.type==='potions'&&i.quantity>0)||id==='strength'&&inventory.strength)return false;
+    if(window.WizardrySession?.active)return window.WizardrySession.plan({pass:true,potion:id,round:state.round});
     state.plans[u.id]={casterId:u.id,team:u.team,potion:id,pass:true};
     u.passedRound=state.round;clearSelection();paintUI();resolvePressed();return true;
   }
   window.WizardryQueueFieldPotion=queueFieldPotion;
-  window.WizardryCanFieldPotion=()=>{const u=state&&caster();return !!(state?.fieldBattle&&!window.WizardrySession?.active&&state.phase==='planning'&&u&&!requiresRest(u)&&!state.plans[u.id])};
+  window.WizardryCanFieldPotion=()=>{const u=state&&caster();return !!(state?.fieldBattle&&state.phase==='planning'&&u&&!requiresRest(u)&&!state.plans[u.id])};
   function grantTurnMana(){
     for(const u of state.units){
       if(u.hp<=0||(u.dummy&&!u.wizardDummy))continue;
@@ -2638,8 +2639,9 @@
       if(c.staggerBreak){c.staggerBreak=false;c.stagger=0;flash(c,"STAGGER · SKIPPED","#d5a8ff");recordBattleEvent(c.name+" loses an action to stagger.");continue;}
       if(petrified(c)){c.passedRound=state.round;flash(c,"PETRIFIED · SKIP","#c4b5a4");recordBattleEvent(c.name+" cannot act while petrified.");continue;}
       if(action.potion){
-        const effect=window.WizardryConsumePotion?.(action.potion,'battle');
-        if(effect){c.passedRound=state.round;state.skipCue={source:c.id,remaining:1200,potion:action.potion,effect};recordBattleEvent(c.name+' uses a potion before spells.');paintUI();return;}
+        const remote=window.WizardrySession?.active&&c.peerId!==window.WizardrySession.peerId;
+        const effect=remote?({health:{hp:250},majorHealth:{hp:500},mana:{mana:3},majorMana:{mana:6},strength:{strength:true}}[action.potion]):window.WizardryConsumePotion?.(action.potion,'battle');
+        if(effect){c.passedRound=state.round;if(remote){(c.potionReceipts??=[]).push({round:state.round,id:action.potion});if(effect.strength)c.fieldPotionStrength=true;}state.skipCue={source:c.id,remaining:1200,potion:action.potion,effect};recordBattleEvent(c.name+' uses a potion before spells.');paintUI();return;}
       }
       if(action.pass){
         const photo=triggerPhotosynthesis(c);
@@ -3392,7 +3394,7 @@
       }
     }
     base*=1-reduction;
-    if(state.fieldBattle&&spell&&base>0&&source.team!==target.team&&fieldHuman(source)){if(spell.potionStrength===undefined)spell.potionStrength=window.WizardryUseStrength?.()?1.15:1;base*=spell.potionStrength;}
+    if(state.fieldBattle&&spell&&base>0&&source.team!==target.team&&fieldHuman(source)){if(spell.potionStrength===undefined)spell.potionStrength=(window.WizardrySession?.active&&source.peerId!==window.WizardrySession.peerId?(source.fieldPotionStrength?(source.fieldPotionStrength=false,true):false):window.WizardryUseStrength?.())?1.15:1;base*=spell.potionStrength;}
     // Estimate the original hit while leaving the intended target’s runes intact.
     const damageTarget=reflected?(spell.mirrorDamageTarget??={statuses:target.statuses.slice()}):target;
     const targetRune=kind=>consumeStatus(damageTarget,kind);
@@ -8756,7 +8758,8 @@
       const needsDiscard=p.discardId&&u.discardedRound!==state.round;
       if(p.discardId&&(u.discardedRound===state.round?u.discardedCard!==p.discardId:!u.hand.includes(p.discardId)))return false;
       if(!p.pass&&needsDiscard&&p.cardId===p.discardId&&u.hand.filter(id=>id===p.cardId).length<2)return false;
-      if(p.pass){if(needsDiscard)discardFromHand(u,p.discardId);rememberPlan(u);u.passedRound=state.round;state.plans[u.id]={casterId:u.id,pass:true,cardId:null,targetId:null,team:u.team};}
+      if(p.potion&&(!state.fieldBattle||!p.pass||requiresRest(u)||!['health','majorHealth','mana','majorMana','strength'].includes(p.potion)||p.potion==='strength'&&u.fieldPotionStrength))return false;
+      if(p.pass){if(needsDiscard)discardFromHand(u,p.discardId);rememberPlan(u);u.passedRound=state.round;state.plans[u.id]={casterId:u.id,pass:true,cardId:null,targetId:null,team:u.team,...(p.potion?{potion:p.potion}:{})};}
       else{const card=BY_ID[p.cardId],t=getUnit(p.targetId);if(!card||!u.hand.includes(card.id)||u.mana<effectiveSpellCost(u,card)||!u.masteries.includes(card.school)||requiresRest(u))return false;const area=['team','all_enemies'].includes(card.target);if(!area&&(!t||!targetsFor(card,u).includes(t)))return false;if(targetNotice(t,card))return false;if(choosesRune(card)&&!zenRunes(t).some(st=>st.kind===p.runeKind))return false;if(area&&!alive(card.target==='team'?u.team:1-u.team).length)return false;
        if(needsDiscard)discardFromHand(u,p.discardId);
        rememberPlan(u);if(!playHandCard(u,card.id))return false;state.plans[u.id]={casterId:u.id,cardId:card.id,targetId:area?null:t.id,runeKind:choosesRune(card)?p.runeKind??null:null,team:u.team};}

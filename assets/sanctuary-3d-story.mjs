@@ -4,7 +4,7 @@ export const QUEST={name:'Lost Communication',description:'Travel to Lokin Town,
 const elements=['fire','water','earth','wind','ice','lightning','nature','dark'],title=s=>s[0].toUpperCase()+s.slice(1);
 export function readStory(){try{return JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{return null}}
 export function writeStory(s){sessionStorage.setItem(KEY,JSON.stringify(s))}
-export function storyUI(state,{save,accept,travel,depart,close,transfer,gift,library,quest,turnIn}){
+export function storyUI(state,{save,accept,travel,depart,close,transfer,gift,library,quest,turnIn,fanaQuest,fanaAction}){
  const d=document.getElementById('storyDialog'),words=document.getElementById('storyWords'),opts=document.getElementById('storyChoices'),heading=document.getElementById('storyHeading'),Q=window.WizardryMasteryQuiz;
  let stage='',parts=['','',''],mode='',count=0,selected=[],answers=[],ties=[],quiz=[],busy=false;
  function say(s){heading.textContent='Dai-diara';words.textContent=s;opts.replaceChildren();if(!d.open)d.showModal()}
@@ -22,7 +22,39 @@ export function storyUI(state,{save,accept,travel,depart,close,transfer,gift,lib
  else if(s==='quiz'){if(answers.length<quiz.length){const [q,a]=quiz[answers.length];say('Affinity Test · '+(answers.length+1)+' / '+quiz.length+' — '+q);a.forEach(([e,l],i)=>button(l,()=>{answers.push(i);ties=[];render('quiz')}));button('Back',()=>{if(answers.length){answers.pop();render('quiz')}else render('count')})}else{const r=Q.resolve(answers,count,ties,quiz);if(r.tied.length){say('Which statement feels most like you?');r.tied.forEach(e=>button(Q.descriptions[e],()=>{ties.push(e);render('quiz')}))}else{say('Your elemental affinity is '+r.selected.map(title).join(' and ')+'.');button('Accept affinity',()=>affinity(r.selected));next('Choose again','affinity')}}}
  else if(s==='help'){const aff=state.masteries.map(title).join(' and ');say((/^[aeiou]/i.test(aff)?'An':'A')+' '+aff+' wizard I see, well '+state.name+' not many wizards can go out on their own and survive. We could use a strong wizard like you on our side if you’re willing');button('Yes',()=>decide(true));button('I’ll think about it',()=>decide(false))}
  else if(s==='yes'||s==='maybe'){say(s==='yes'?'That’s great to hear! Once you’re all healed up head upstairs to the library and I’ll give you your first quest.':'Well once you heal up head on up and let me know if you’re willing to help.');button('Continue',()=>{d.close();depart()})}
- else if(s==='upstairs'){const q=quest?.();if(q?.stage===3){say('Thank you, '+state.name+'. You saved Lupen Sanctuary from the Shadowlings. Please accept double your promised reward.');button('Claim rewards',()=>{if(turnIn?.()){say('You have my deepest gratitude. Lupen is safe again.');button('Close',()=>d.close())}else{say('Your quest reward is not available yet.');button('Close',()=>d.close())}})}else if(q?.stage===4){say('Lupen is safe thanks to you.');button('Browse spell library',()=>{d.close();library?.()});button('Transfer spell cards',()=>{d.close();transfer?.()});button('Close',()=>d.close())}else if(q?.stage===2){say('The Shadowlings are still outside. Please clear them out before you return.');button('Close',()=>d.close())}else if(state.quest==='accepted'){say('Be careful on your way to Lokin, '+state.name+'. Follow the road west out of Sanctuary and return to me with what you discover.');button('Browse spell library',()=>{d.close();library?.()});button('Transfer spell cards',()=>{d.close();transfer?.()});button('Close',()=>d.close());}else if(!state.help){say('Are you willing to help us, '+state.name+'?');button('Yes',()=>decide(true,true));button('I’ll think about it',()=>d.close())}else render('questLine')}
+ else if(s==='upstairs'){
+  const q=quest?.(),f=fanaQuest?.();
+  say(q?.stage===4?'Lupen is safe thanks to you.':q?.stage===3?'You have returned.':('How can I help you, '+state.name+'?'));
+  if(!q||q.stage!==4||f)button('Quest',()=>render('questMenu'));
+  button('Browse spell library',()=>{d.close();library?.()});
+  button('Transfer spell cards',()=>{d.close();transfer?.()});
+  button('Close',()=>d.close());
+ }
+ else if(s==='questMenu'){
+  const q=quest?.(),f=fanaQuest?.();
+  if(q?.stage===3){say('Thank you, '+state.name+'. You saved Lupen Sanctuary from the Shadowlings. Please accept double your promised reward.');button('Claim rewards',()=>{if(turnIn?.())render('fanaIntro1');else{say('Your quest reward is not available yet.');next('Back','upstairs')}});}
+  else if(q?.stage===4){
+   if(f?.accepted){say('Please travel to Fana’s Manor and request her aid in restoring Lupen.');next('Back','upstairs');}
+   else if(f?.offered)render('fanaReminder');
+   else if(f)render('fanaIntro1');
+   else{say('Lupen is safe thanks to you.');next('Back','upstairs');}
+  }
+  else if(q?.stage===2){say('The Shadowlings are still outside. Please clear them out before you return.');next('Back','upstairs');}
+  else if(q?.stage===1){say('Return to Lupen Sanctuary.');next('Back','upstairs');}
+  else if(q||state.quest==='accepted'){say('Be careful on your way to Lokin, '+state.name+'. Follow the road south out of Sanctuary and return to me with what you discover.');next('Back','upstairs');}
+  else if(!state.help){say('Are you willing to help us, '+state.name+'?');button('Yes',()=>decide(true,true));next('I’ll think about it','upstairs');}
+  else render('questLine');
+ }
+ else if(s==='fanaIntro1'){say('I can’t believe Lokin Sanctuary is gone and Yelvin with it… Oh old friend rest in peace… I hate to ask this but we’re going to need more help… Do you think you could travel to Fana’s Manor and request her aid in restoring Lupen?');next('Continue','fanaIntro2');}
+ else if(s==='fanaIntro2'){say('She was banished from Lupen Kingdom for trying to wield the Corrupt Grimoire like Grelus is now. But she was only trying to revive her Mother…');next('Continue','fanaIntro3');}
+ else if(s==='fanaIntro3'){say('I doubt she cares about what’s happening to Lupen Kingdom but we have to try and convince her..');next('Continue','fanaOffer');}
+ else if(s==='fanaReminder'){say('Will you try to convince Fana to help Lupen?');next('View quest','fanaOffer');}
+ else if(s==='fanaOffer'){
+  const q=fanaQuest?.();if(!q||q.accepted){render('upstairs');return;}
+  fanaAction?.('offer');say('Travel to Fana’s Manor and request her aid in restoring Lupen.');heading.textContent=q.title;
+  button('Accept quest',()=>{if(fanaAction?.('accept')){say('Thank you.');button('Close',()=>d.close());}else{say('This quest is not available right now.');next('Back','upstairs');}});
+  button('Decline',()=>{fanaAction?.('decline');d.close();});
+ }
  else if(s==='questLine'){say('Our other Sanctuary in Lokin has gone silent. I fear the corrupt have gotten to them. I need you to head to Lokin and investigate what happened. You’ll be rewarded of course.');next('View quest','quest');next('Skip dialogue','quest')}
  else if(s==='quest'){say(QUEST.description);heading.textContent=QUEST.name;const r=document.createElement('div');r.className='story-rewards';r.textContent=QUEST.xp+' XP · '+QUEST.gold+' Gold · '+QUEST.health+' × Minor Health Potion · '+QUEST.mana+' × Minor Mana Potion';opts.append(r);button('Accept quest',async()=>{if(busy)return;busy=true;try{await accept();state.quest='accepted';writeStory(state);say('Here you may need these for your journey');const supplies=document.createElement('div');supplies.className='story-rewards';supplies.textContent='Received: 3 × Minor Health Potion · 3 × Minor Mana Potion';opts.append(supplies);gift?.();button('Continue',()=>{say('You might want to repair their teleportation shrine as well while you’re there. It seems we can’t use ours to teleport there you’ll have to travel by foot. Yelvin usually stays in the Cathedral… Goodluck…');button('Continue',()=>d.close())})}catch(e){say(e.message);next('Try again','quest')}finally{busy=false}});button('Decline',()=>{state.quest='declined';writeStory(state);d.close()})}
  }

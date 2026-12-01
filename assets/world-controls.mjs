@@ -1,17 +1,20 @@
 export const moveKey=e=>({KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',KeyE:'e',KeyI:'i',ShiftLeft:'shift',ShiftRight:'shift',ArrowUp:'arrowup',ArrowDown:'arrowdown',ArrowLeft:'arrowleft',ArrowRight:'arrowright',Space:' '})[e.code]||String(e.key||'').toLowerCase();
-export const routeIds=new Set(['footExit','forestReturn','lokinRoad','lokinReturn','lokinTown','townReturn']);
+export const routeIds=new Set(['footExit','forestReturn','lokinRoad','lokinReturn','lokinTown','townReturn','manorApproach','manorRoadReturn']);
 export function routeCrossing(inside,x,z,dx,dz){
  if(!inside&&z>=11.25&&Math.abs(x)<1.35&&dz>.1)return 'forest';
  if(inside==='forest'&&z<=-21&&Math.abs(x)<1.4&&dz<-.1)return 'forestReturn';
  if(inside==='forest'&&x<=-30.05&&Math.abs(z-3.85)<1.65&&dx<-.1)return 'lokinRoad';
  if(inside==='lokinRoad'&&z>=27.8&&Math.abs(x+20.5)<1.65&&dz>.1)return 'lokinTown';
  if(inside==='lokinRoad'&&x>=29.3&&Math.abs(z+2.6)<1.55&&dx>.1)return 'lokinReturn';
+ if(inside==='lokinRoad'&&z<=-27.8&&Math.abs(x+20.7)<1.7&&dz<-.1)return 'manorApproach';
+ if(inside==='manorApproach'&&z>=23&&Math.abs(x)<1.6&&dz>.1)return 'manorRoadReturn';
  if(inside==='lokinTown'&&z<=-38&&Math.abs(x)<1.6&&dz<-.1)return 'townReturn';
  return null;
 }
 export function doorwayCrossing(inside,x,z,dx,dz,points,bounds){
  for(const q of points){
   if(!q.door||routeIds.has(q.id))continue;
+  if(['manorApproach','manorGround','manorSecond','manorThird'].includes(inside)&&Math.hypot(x-q.x,z-q.z)<.95)return q.id;
   if(inside==='lokinTown'&&['shevaHouse','keyHouse'].includes(q.id)&&dz<-.1&&Math.hypot(x-q.x,z-q.z)<1.05)return q.id;
   if(['shevaHouse','keyHouse'].includes(inside)&&q.id==='houseExit'&&dz>.1&&Math.hypot(x-q.x,z-q.z)<1.05)return q.id;
   if(inside==='lokinTown'&&q.id==='cathedral'&&dx<-.1&&Math.hypot(x-q.x,z-q.z)<1.15)return 'chapel';

@@ -15,7 +15,7 @@ export function doorwayCrossing(inside,x,z,dx,dz,points,bounds){
  for(const q of points){
   if(!q.door||routeIds.has(q.id))continue;
   if(inside==='manorApproach'&&q.id==='manorGround'&&Math.abs(x)<1.8&&z<=q.z+1.4&&z>=q.z-1.4&&dz<-.05)return q.id;
-  if(['manorGround','manorSecond','manorThird'].includes(inside)&&Math.hypot(x-q.x,z-q.z)<1.25)return q.id;
+  if(['manorGround','manorSecond','manorThird'].includes(inside)&&Math.hypot(x-q.x,z-q.z)<Math.min(1.25,q.r)&& (q.id!=='manorSecond'||dz<-.05))return q.id;
   if(inside==='lokinTown'&&['shevaHouse','keyHouse'].includes(q.id)&&dz<-.1&&Math.hypot(x-q.x,z-q.z)<1.05)return q.id;
   if(['shevaHouse','keyHouse'].includes(inside)&&q.id==='houseExit'&&dz>.1&&Math.hypot(x-q.x,z-q.z)<1.05)return q.id;
   if(inside==='lokinTown'&&q.id==='cathedral'&&dx<-.1&&Math.hypot(x-q.x,z-q.z)<1.15)return 'chapel';
@@ -28,3 +28,7 @@ export function doorwayCrossing(inside,x,z,dx,dz,points,bounds){
  return null;
 }
 export function withinInteraction(q,p){return Math.hypot(p.x-q.x,p.z-q.z)<=q.r+.18}
+
+// Arrival hitboxes remain disarmed until the character completely exits them.
+export function manorArrivalLocks(points,x,z){return new Set(points.filter(q=>q.door&&Math.hypot(x-q.x,z-q.z)<=q.r+.35));}
+export function releaseManorArrivalLocks(locks,x,z){for(const q of locks)if(Math.hypot(x-q.x,z-q.z)>q.r+.35)locks.delete(q);return locks;}

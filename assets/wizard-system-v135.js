@@ -99,6 +99,10 @@ function rollYelvinLoot(cards,profile,rng=Math.random){
  }return {gold,loot,rolls};
 }
 
+// Shared rarity policy for any loot table with a Legendary reward pool.
+const LEGENDARY_DROP_CHANCE=.05;
+const LOOT_RARITY_CHANCES=Object.freeze({common:.40,uncommon:.25,rare:.20,epic:.10,legendary:LEGENDARY_DROP_CHANCE});
+function rollLootRarity(rng=Math.random){const p=rng(),r=LOOT_RARITY_CHANCES;if(p>=1-r.legendary)return 'legendary';if(p<r.common)return 'common';if(p<r.common+r.uncommon)return 'uncommon';if(p<r.common+r.uncommon+r.rare)return 'rare';return 'epic';}
 function rollHalaLoot(cards,profile,rng=Math.random){
  const range=(lo,hi)=>lo+Math.floor(rng()*(hi-lo+1)),pick=arr=>arr[Math.min(arr.length-1,Math.floor(rng()*arr.length))],rolls=range(2,5),loot=[],owned={...profile?.rogue?.owned};
  let gold=range(140,240);
@@ -113,11 +117,11 @@ function rollHalaLoot(cards,profile,rng=Math.random){
    owned[chosen.id]=(owned[chosen.id]||0)+1;return {kind:'card',id:chosen.id,qty:1,rarity};
  }
  for(let i=0;i<rolls;i++){
-   const p=rng();let drop;
-   if(p<.40)drop=pick([()=>card(1,'common',false),()=>item('caballLeaves',1,3,'common'),()=>item('blueRooSap',3,5,'common')])()||item('caballLeaves',1,3,'common');
-   else if(p<.65)drop=pick([()=>item('health',1,2,'uncommon'),()=>item('mana',1,2,'uncommon'),()=>bonus(30,70,'uncommon')])();
-   else if(p<.85)drop=pick([()=>item('raidKeyWhite',1,1,'rare'),()=>bonus(90,170,'rare'),()=>item('huliburRoot',8,15,'rare'),()=>item('picoRoot',8,15,'rare'),()=>item('majorHealth',1,2,'rare')])();
-   else if(p<.95)drop=pick([()=>item('majorMana',2,3,'epic'),()=>bonus(220,380,'epic'),()=>card(2,'epic',true)])()||bonus(220,380,'epic');
+   const rarity=rollLootRarity(rng);let drop;
+   if(rarity==='common')drop=pick([()=>card(1,'common',false),()=>item('caballLeaves',1,3,'common'),()=>item('blueRooSap',3,5,'common')])()||item('caballLeaves',1,3,'common');
+   else if(rarity==='uncommon')drop=pick([()=>item('health',1,2,'uncommon'),()=>item('mana',1,2,'uncommon'),()=>bonus(30,70,'uncommon')])();
+   else if(rarity==='rare')drop=pick([()=>item('raidKeyWhite',1,1,'rare'),()=>bonus(90,170,'rare'),()=>item('huliburRoot',8,15,'rare'),()=>item('picoRoot',8,15,'rare'),()=>item('majorHealth',1,2,'rare')])();
+   else if(rarity==='epic')drop=pick([()=>item('majorMana',2,3,'epic'),()=>bonus(220,380,'epic'),()=>card(2,'epic',true)])()||bonus(220,380,'epic');
    else drop=pick([()=>bonus(600,1000,'legendary'),()=>card(3,'legendary',false),()=>rollHat(profile,rng,'legendary',true,.70)])()||bonus(600,1000,'legendary');
    if(drop.kind==='gold')gold+=drop.qty;loot.push(drop);
  }return {gold,loot,rolls};
@@ -289,5 +293,5 @@ function makeDeck(cards,masteries,rng=Math.random){const legal=shuffle(cards.fil
 function cpu(cards,index=0,rng=Math.random,level=MAX_LEVEL){const masteries=shuffle(elements,rng).slice(0,2),skills={hp:0,mana:0};for(const e of masteries)skills[e]=0;for(let i=0;i<baseline(level).points;i++){const keys=['hp','mana',...masteries];skills[keys[Math.floor(rng()*keys.length)]]++;}
  const bag=cards.filter(c=>masteries.includes(c.school)).flatMap(c=>[c.id,c.id,c.id]),deck=shuffle(bag,rng).slice(0,24);
  return normalize({name:['Ash','Mira','Rune','Vesper','Bram','Nyx','Sora','Rowan'][index%8]+' '+names[masteries[0]],level,masteries,skills,deck,robeColor:colors[Math.floor(rng()*colors.length)],hatColor:colors[Math.floor(rng()*colors.length)],skinColor:skins[Math.floor(rng()*skins.length)]},cards);}
-root.WizardryBuilds={LOOT_HATS,equippedLootHat,MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,yelvinMinionDeck,rollYelvinLoot,rollHalaLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
+root.WizardryBuilds={LEGENDARY_DROP_CHANCE,LOOT_RARITY_CHANCES,rollLootRarity,LOOT_HATS,equippedLootHat,MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,yelvinMinionDeck,rollYelvinLoot,rollHalaLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
 })(typeof window!=='undefined'?window:globalThis);

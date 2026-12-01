@@ -2,7 +2,7 @@ import * as T from 'three';
 import {mesh,box,cyl,group,rock,lantern,roof,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {deadTree,forestGrass} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
-import {fieldProp,sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.355.192';
+import {fieldProp,sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.355.248';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
@@ -18,9 +18,9 @@ export function mazeWalls(){
 export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
  const root=new T.Group(),actors=group(root),scenery=group(root),colliders=[],rogues=[],loot=[],points=[],lamps=[];
  const maze=kind==='chapelBasement',rest=kind==='chapelRest',hala=kind==='halaChamber',boss=kind==='chapelBoss'||hala,bounds={x:rest?4.5:maze?14.1:14,z:rest?5:maze?14.1:16},townWalkable=(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z;
- const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
+ const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot,{fullArena:true,exclude:[actors]});
  const anchors=maze||boss||rest?[]:[[-10,3],[9,-7]],shadowAnchors=maze||hala||rest?[]:boss?[[5,-5],[-5,-5],[7,-1]].slice(0,Math.min(3,partySize)):[[-9,-7],[10,8],[0,-1]];
- const floor=group(root);if(boss)box(floor,42,.12,42,0x55515c,0,-.13,0);for(let z=-Math.ceil(bounds.z);z<=bounds.z;z+=1.2)for(let x=-Math.ceil(bounds.x);x<=bounds.x;x+=1.2)box(floor,1.18,.08,1.18,((Math.round(x*10)+Math.round(z*10))%3===0)?0x53545d:0x44464f,x,-.05,z);
+ const floor=group(root);floor.userData.fieldGround=true;if(boss)box(floor,42,.12,42,0x55515c,0,-.13,0);for(let z=-Math.ceil(bounds.z);z<=bounds.z;z+=1.2)for(let x=-Math.ceil(bounds.x);x<=bounds.x;x+=1.2)box(floor,1.18,.08,1.18,((Math.round(x*10)+Math.round(z*10))%3===0)?0x53545d:0x44464f,x,-.05,z);
  batchStatic(floor);
  const mazeTextures=[],mazeMaterials=[];let wallIndex=0;
  function artworkTexture(kind){
@@ -60,10 +60,10 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
  function wall(x,z,w,d,height=2.35){const g=fieldProp(root,x,z);box(g,w,height,d,0x61616b,x,height/2,z);box(g,w+.09,.14,d+.09,0x81808a,x,height+.04,z);for(let i=1;i<Math.ceil(height/.48);i++)box(g,w+.02,.025,d+.02,0x44444c,x,i*.48,z);batchStatic(g);detailWall(g,x,z,w,d,height);colliders.push({x,z,w:w/2,d:d/2});}
  // Near walls are low cutaways so the angled game camera never hides corridors.
  wall(-bounds.x-.22,0,.44,bounds.z*2+.6);wall(bounds.x+.22,0,.44,bounds.z*2+.6,.72);wall(0,-bounds.z-.22,bounds.x*2,.44);wall(0,bounds.z+.22,bounds.x*2,.44,.72);
- function gate(id,x,z,label,stairs=false){points.push({id,x,z,r:1.1,door:true,label});const g=group(root,x,0,z);if(stairs){for(let i=0;i<5;i++)box(g,2.5,.13+i*.09,.42,0x76737b,0,.05+i*.045,(i-2)*.40);box(g,2.9,.08,2.3,0x27242d,0,.025,0);}else{box(g,3,.12,.85,0x8d7964,0,.06,0);for(const s of [-1,1])box(g,.32,2.4,.36,0x9b8b7c,s*1.3,1.2,0);box(g,2.95,.28,.36,0x9b8b7c,0,2.35,0);box(g,2.25,2.15,.12,0x27212f,0,1.1,-.13);}}
+ function gate(id,x,z,label,stairs=false){points.push({id,x,z,r:1.1,door:true,label});const g=group(root,x,0,z);g.userData.fieldProp=true;if(stairs){for(let i=0;i<5;i++)box(g,2.5,.13+i*.09,.42,0x76737b,0,.05+i*.045,(i-2)*.40);box(g,2.9,.08,2.3,0x27242d,0,.025,0);}else{box(g,3,.12,.85,0x8d7964,0,.06,0);for(const s of [-1,1])box(g,.32,2.4,.36,0x9b8b7c,s*1.3,1.2,0);box(g,2.95,.28,.36,0x9b8b7c,0,2.35,0);box(g,2.25,2.15,.12,0x27212f,0,1.1,-.13);}}
  if(maze){for(const c of mazeWalls())wall(c.x,c.z,c.w*2,c.d*2,2.35);gate('chapel',...MAZE_ENTRY,'Stairs up',true);gate('yelvinGate',...BOSS_GATE,'Corrupt Yelvin’s chamber');gate('halaGate',...HALA_GATE,'Locked chamber');gate('chapelRest',...REST_GATE,'Rest chamber');}
  else if(rest){gate('chapelBasement',0,4.1,'Return to maze');const bed=group(root,-1.7,0,-1.4);box(bed,1.55,.26,2.25,0x514239,0,.32,0);box(bed,1.42,.18,2.08,0x77736e,0,.53,0);box(bed,1.32,.13,.52,0x9b9990,0,.67,-.66);box(bed,1.52,.82,.12,0x493b34,0,.46,-1.12);for(const x of [-.63,.63])for(const z of [-.93,.93])box(bed,.13,.33,.13,0x493a2e,x,.16,z);colliders.push({x:-1.7,z:-1.4,w:.8,d:1.15});points.push({id:'mazeBed',label:'Rest',x:-1.7,z:-1.4,r:2.1,bed:{x:-1.7,z:-1.4,y:.75,foot:1.0}});}
- else if(boss){const platform=group(root);box(platform,19,.16,6,0x66616b,0,.08,-7);for(const x of [-10,10]){cyl(platform,.35,.48,3.6,0x65606a,x,1.8,-8);mesh(platform,new T.OctahedronGeometry(.45),0x7d419e,x,3.8,-8,true);}gate('chapelBasement',0,14,'Return to maze');}
+ else if(boss){const platform=fieldProp(root,0,-7);box(platform,19,.16,6,0x66616b,0,.08,-7);for(const x of [-10,10]){const pillar=fieldProp(root,x,-8);cyl(pillar,.35,.48,3.6,0x65606a,x,1.8,-8);mesh(pillar,new T.OctahedronGeometry(.45),0x7d419e,x,3.8,-8,true);}gate('chapelBasement',0,14,'Return to maze');}
  else{
   const stage=fieldProp(root,0,-10);box(stage,17,.32,5,0x756b68,0,.16,-10);box(stage,4,.8,1.5,0x75645b,0,.72,-11.4);box(stage,4.6,.14,1.9,0xa59b87,0,1.18,-11.4);
   for(const x of [-5,5]){cyl(stage,.14,.24,1.2,0x7d664d,x,.78,-11.3);mesh(stage,new T.ConeGeometry(.13,.3,5),0xb68c4a,x,1.48,-11.3,true);}

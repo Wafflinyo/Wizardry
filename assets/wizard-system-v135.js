@@ -101,18 +101,21 @@ function rollHalaLoot(cards,profile,rng=Math.random){
  let gold=range(140,240);
  const item=(id,lo,hi,rarity)=>({kind:'item',id,qty:range(lo,hi),rarity});
  const bonus=(lo,hi,rarity)=>({kind:'gold',qty:range(lo,hi),rarity});
- function card(tier,rarity,unowned){
-   const pool=cards.filter(c=>spellTier(cards,c)===tier&&(unowned?!(owned[c.id]||0):(owned[c.id]||0)<MAX_COPIES));
+ function card(tier,rarity,biased){
+   const pool=cards.filter(c=>spellTier(cards,c)===tier&&(owned[c.id]||0)<MAX_COPIES);
    if(!pool.length)return null;
-   const chosen=pick(unowned?affinityDropPool(pool,profile,rng):pool),qty=Math.min(range(1,2),MAX_COPIES-(owned[chosen.id]||0));
-   owned[chosen.id]=(owned[chosen.id]||0)+qty;return {kind:'card',id:chosen.id,qty,rarity};
+   const schools=[...new Set(pool.map(c=>c.school))];
+   const pickSchool=biased?null:pick(schools);
+   const chosen=pick(biased?affinityDropPool(pool,profile,rng):pool.filter(c=>c.school===pickSchool));
+   owned[chosen.id]=(owned[chosen.id]||0)+1;return {kind:'card',id:chosen.id,qty:1,rarity};
  }
  for(let i=0;i<rolls;i++){
    const p=rng();let drop;
    if(p<.45)drop=pick([()=>card(1,'common',false),()=>item('caballLeaves',1,3,'common'),()=>item('blueRooSap',3,5,'common')])()||item('caballLeaves',1,3,'common');
    else if(p<.75)drop=pick([()=>item('health',1,2,'uncommon'),()=>item('mana',1,2,'uncommon'),()=>bonus(30,70,'uncommon')])();
    else if(p<.95)drop=pick([()=>item('raidKeyWhite',1,1,'rare'),()=>bonus(90,170,'rare'),()=>item('huliburRoot',8,15,'rare'),()=>item('picoRoot',8,15,'rare'),()=>item('majorHealth',1,2,'rare')])();
-   else drop=pick([()=>item('majorMana',2,3,'legendary'),()=>bonus(220,380,'legendary'),()=>card(2,'legendary',true)])()||bonus(220,380,'legendary');
+   else if(p<.995)drop=pick([()=>item('majorMana',2,3,'epic'),()=>bonus(220,380,'epic'),()=>card(2,'epic',true)])()||bonus(220,380,'epic');
+   else drop=pick([()=>bonus(600,1000,'legendary'),()=>card(3,'legendary',false)])()||bonus(600,1000,'legendary');
    if(drop.kind==='gold')gold+=drop.qty;loot.push(drop);
  }return {gold,loot,rolls};
 }
@@ -249,7 +252,7 @@ function normalize(input,cards,progression=false){
  const name=String(p.name||'').trim().replace(/[\u0000-\u001f]/g,'').slice(0,24);if(name.length<2)throw Error('Choose a wizard name with 2–24 characters.');
  return {...gearLook(p),...(rogue?{rogue}:{}),id:typeof p.id==='string'?p.id.slice(0,60):'',name,level,masteries,skills,deck,...(Number.isFinite(p.xp)?{xp:level>=MAX_LEVEL?0:Math.max(0,Math.floor(p.xp)),xpToNext:fieldXpToNext(level)}:{}),finalBossUnlocked:level>=20&&(p.finalBossUnlocked===true||p.towerCleared===true||level===MAX_LEVEL),towerCleared:level>=20&&p.finalBossUnlocked===true&&p.towerCleared===true,lastTowerWin:typeof p.lastTowerWin==='string'?p.lastTowerWin.slice(0,60):'',hat:['hood','top','round','wide','scholar'].includes(p.hat)?p.hat:'pointed',robe:'classic',headHair:["medium","long","curlyMedium","curlyLong"].includes(p.headHair)?p.headHair:"none",facialHair:p.facialHair==='none'?'none':'original',robeColor:Object.hasOwn(clothingOptions,p.robeColor)?p.robeColor:colors[0],hatColor:Object.hasOwn(clothingOptions,p.hatColor)?p.hatColor:colors[0],skinColor:skins.includes(p.skinColor)?p.skinColor:skins[0]};
 }
-function fieldXpToNext(level){return level>=MAX_LEVEL?0:180+85*(Math.max(1,level)-1)+2*(Math.max(1,level)-1)**2}
+function fieldXpToNext(level){return level>=MAX_LEVEL?0:240+110*(Math.max(1,level)-1)+3*(Math.max(1,level)-1)**2}
 function fieldReward(level,kind){const l=Math.max(1,Math.min(MAX_LEVEL,Math.floor(level)||1)),factor=kind==='shadowling'?1.15:kind==='corrupt'?1.10:1;return {xp:Math.round((25+5*l)*factor),gold:Math.round((18+5*l)*factor)}}
 function awardFieldXp(cards,profile,amount){
  const p={...profile};let xp=Math.max(0,Math.floor(Number(p.xp)||0))+Math.max(0,Math.floor(Number(amount)||0));

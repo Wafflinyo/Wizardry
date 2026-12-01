@@ -3,8 +3,8 @@ import {mesh,box,cyl,group,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.1
 function ring(p,r,t,color,y,glow=false){const m=mesh(p,new T.TorusGeometry(r,t,4,48),color,0,y,0,glow);m.rotation.x=-Math.PI/2;return m}
 function radial(p,r,a,y,w,h,d,color,glow=false){const m=box(p,w,h,d,color,Math.sin(a)*r,y,Math.cos(a)*r,glow);m.rotation.y=a;return m}
 function rune(p,x,y,z,a,c){const g=group(p,x,y,z);g.rotation.y=a;const b=box(g,.055,.018,.30,c,0,0,0,true);b.rotation.y=.45;const q=box(g,.055,.018,.30,c,0,0,0,true);q.rotation.y=-.45;box(g,.19,.019,.044,c,0,0,.11,true);}
-export function buildShrine(root,colliders,points){
- const x=12,z=-4,g=group(root,x,0,z),base=group(g);
+export function buildShrine(root,colliders,points,x=12,z=-4,id='shrine'){
+ const g=group(root,x,0,z),base=group(g);
  const slate=0x546a77,stone=0x8b9f9b,edge=0xb4b6a4,gold=0x9a936e,magic=0x69d8ed;
  cyl(base,2.27,2.36,.18,slate,0,.09,0,12);cyl(base,2.03,2.20,.16,stone,0,.26,0,12);
  cyl(base,1.87,1.96,.06,0x465c70,0,.37,0,12);
@@ -29,7 +29,7 @@ export function buildShrine(root,colliders,points){
  const halo=ring(crystal,.78,.018,magic,0,true);halo.rotation.x=-Math.PI/2+.23;
  const motes=[];for(let i=0;i<6;i++)motes.push(mesh(g,new T.OctahedronGeometry(.045),0xafe8f2,0,0,0,true));
  colliders.push({x,z,w:.80,d:.80});
- points.push({id:'shrine',label:'Teleportation Shrine',x,z:z+1.37,r:1.25});
+ points.push({id,label:'Teleportation Shrine',x,z:z+1.37,r:1.25});
  return t=>{crystal.position.y=1.93+Math.sin(t*1.6)*.12;crystal.rotation.y=t*.52;halo.rotation.z=t*.7;for(let i=0;i<motes.length;i++){const a=t*.55+i*Math.PI/3;motes[i].position.set(Math.sin(a)*(.87+i%2*.20),1.38+i*.18+.13*Math.sin(t*2+i),Math.cos(a)*(.87+i%2*.20))}};
 }
 export function buildBattleground(root,colliders,points){

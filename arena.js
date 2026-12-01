@@ -865,7 +865,7 @@
     }
     const build=profile?Builds.stats(profile):{hp:2000,mana:15};
     return {id,team,index,name:profile?.name||d.name,style:'tide',color:d.color,
-      hp:build.hp,maxHp:build.hp,mana:build.mana,maxMana:build.mana,level:profile?.level||20,skills:profile?.skills||{},masteries:profile?.masteries,grimoire:profile?.deck,peerId:entry?.isCpu?null:entry?.peerId||null,isHuman:!!entry?.peerId&&!entry?.isCpu,
+      hp:build.hp,maxHp:build.hp,mana:build.mana,maxMana:build.mana,level:profile?.level||20,skills:profile?.skills||{},masteries:profile?.masteries,lootHat:Builds?.equippedLootHat(profile)?.id||null,grimoire:profile?.deck,peerId:entry?.isCpu?null:entry?.peerId||null,isHuman:!!entry?.peerId&&!entry?.isCpu,
       speed:d.speed,towerReplay:profile?.towerCleared===true,statuses:[],rechargeRound:null,stunRound:null,x:0,y:0,
       hat:(!entry&&!savedProfile?custom.hat:profile?.hat)||"pointed",
       robe:"classic",
@@ -2058,6 +2058,8 @@
     const field=BY_ID[state.environment?.id];
     return field?.school===card?.school?field.fieldAccuracyBoost||0:0;
   }
+  function lootHat(unit){return Builds?.equippedLootHat?.(unit)||null;}
+  function lootHeal(amount,unit,kind){return Math.floor(amount*(1+(lootHat(unit)?.[kind]||0))+1e-8);}
   function spellHitCheck(card,roll=Math.random(),bonus=0){
     return roll<Math.max(0,Math.min(1,Math.round((card.accuracy+bonus)*1e12)/1e12));
   }
@@ -2065,7 +2067,7 @@
     const a=state?.animation;
     if(!a||a.stage!=="tracing-auto")return false;
     const c=getUnit(a.source);
-    const used=consumeStatus(c,"tailwind"),shock=c.statuses.find(st=>st.kind==="static_shock"),turbulence=consumeStatus(c,"turbulence"),bonus=(used?.value||0)-(shock?.value||0)-(turbulence?.value||0)-thornAccuracyPenalty(c)-boulderPenalty(c)+environmentAccuracyBonus(a.card);
+    const used=consumeStatus(c,"tailwind"),shock=c.statuses.find(st=>st.kind==="static_shock"),turbulence=consumeStatus(c,"turbulence"),bonus=(used?.value||0)-(shock?.value||0)-(turbulence?.value||0)-thornAccuracyPenalty(c)-boulderPenalty(c)+environmentAccuracyBonus(a.card)+(lootHat(c)?.accuracy||0);
     a.accuracyBonusUsed=bonus;
     const testing=state.mode==="tester";
     const guaranteed=grovelandGuarantees(a.card);
@@ -2943,7 +2945,7 @@
     tally(source,"healing",amount);
     recordBattleEvent(target.name+" recovers "+amount+" HP.");
     if(diverted){
-      const stolen=restoreHp(creditor,creditor,diverted);
+      const stolen=restoreHp(creditor,creditor,lootHeal(diverted,creditor,'deathHeal'));
       flash(creditor,stolen?"+"+stolen+" HP · BLOOD DEBT":"BLOOD DEBT · HEAL STOLEN","#ffa4ba")
         .bloodDebt={from:target.id,to:creditor.id};
       recordBattleEvent(creditor.name+" diverts "+diverted+" HP from "+target.name+"'s healing with Blood Debt.");
@@ -3435,6 +3437,12 @@
     const damageTarget=reflected?(spell.mirrorDamageTarget??={statuses:target.statuses.slice()}):target;
     const targetRune=kind=>consumeStatus(damageTarget,kind);
     let raw=base*(flatManaBonus?1:spellPower(source,card,spell)),notes=reduction?["DECAY OF STRENGTH −25%"]:[];
+    // Only direct spell impacts use this path; periodic rune damage uses loseHp.
+    if(base>0&&card&&source.team!==target.team){
+      const outgoing=lootHat(source),incoming=lootHat(recipient);
+      if(outgoing?.school===card.school&&outgoing.damage){raw*=1+outgoing.damage;notes.push("HAT DAMAGE +"+Math.round(outgoing.damage*100)+"%");}
+      if(incoming?.reduction){raw*=1-incoming.reduction;notes.push("HAT REDUCTION −"+Math.round(incoming.reduction*100)+"%");}
+    }
     const fieldBoost=environmentDamageMultiplier(card?.school);
     if(base>0&&fieldBoost>1){
       raw*=fieldBoost;
@@ -3562,7 +3570,7 @@
     if(cast.soulDelivered)return;
     cast.soulDelivered=true;
     if(!caster||caster.hp<=0||!cast.ghoulDrained)return;
-    const healed=restoreHp(caster,caster,Math.floor(cast.ghoulDrained*cast.card.leech));
+    const healed=restoreHp(caster,caster,lootHeal(cast.ghoulDrained*cast.card.leech,caster,'siphonHeal'));
     if(healed<=0)return;
     flash(caster,"+"+healed+" HP · SOUL GHOUL","#dbc1ff");
   }
@@ -3572,7 +3580,7 @@
     const c=getUnit(a.source),t=getUnit(a.target);
     a.vampDrained=c&&c.hp>0&&t&&t.hp>0&&t.team!==c.team?
       damage(c,t,a.card.damage,a.card,a):0;
-    a.vampPotentialHeal=a.vampDrained>0?Builds.healAmount(a.card.damage*(a.card.leech||.5),c,a.card.school):0;
+    a.vampPotentialHeal=a.vampDrained>0?lootHeal(a.card.damage*(a.card.leech||.5),c,'siphonHeal'):0;
     recordBattleEvent("Vampire siphons "+a.vampDrained+" actual HP.");
   }
   function applyVampHeal(a){
@@ -3848,9 +3856,9 @@
     if(!c||c.hp<=0||!target||target.hp<=0||target.team===c.team)return false;
     damage(c,target,a.card.damage,a.card,a);paintUI();return true;
   }
-  function spellBurnChance(card){return Math.min(1,(card.burnChance||0)+(card.burnChance>0&&card.school==="fire"&&state.environment?.id==="furnace"?.10:0));}
+  function spellBurnChance(card,caster){if(!(card.burnChance>0))return 0;return Math.min(1,card.burnChance+(card.school==="fire"&&state.environment?.id==="furnace"?.10:0)+(lootHat(caster)?.burn||0));}
   function trySpellBurn(target,card,spell,roll){
-    if((card.kind==="scaldingair"&&!canReceiveDebuff(target))||!canReceiveDebuff(target,"burn")||preventsHitEffects(spell,target)||(roll??Math.random())>=spellBurnChance(card))return;
+    if((card.kind==="scaldingair"&&!canReceiveDebuff(target))||!canReceiveDebuff(target,"burn")||preventsHitEffects(spell,target)||(roll??Math.random())>=spellBurnChance(card,getUnit(spell?.source)||getUnit(spell?.action?.casterId)))return;
     applyPeriodicStatus(target,"burn",card);
   }
   function applyDecayOfStrength(target,boost,school){
@@ -3990,7 +3998,7 @@
     damage(c,target,a.card.damage,a.card,a);
     // Only primary target can burn; fireball must have hit successfully.
     // Burns refresh to three future round ticks and never stack.
-    if(canReceiveDebuff(target,"burn")&&target.hp>0&&!preventsHitEffects(a,target)&&a.runeResult==="success"&&roll<spellBurnChance(a.card)){
+    if(canReceiveDebuff(target,"burn")&&target.hp>0&&!preventsHitEffects(a,target)&&a.runeResult==="success"&&roll<spellBurnChance(a.card,c)){
       if(applyPeriodicStatus(target,"burn",a.card)){
       recordBattleEvent(target.name+" is burned: 50 damage at the start of the next 3 rounds.");
       a.dragonBurned=true;}
@@ -4136,7 +4144,7 @@
       const caster=getUnit(effect.sourceId);
       const drained=loseHp(caster,u,absorbBarrierDamage(u,drain),seed?(effect.sourceCardId||'bulletseed'):'soul',seed?6:null);
       effect.remaining--;
-      const healed=caster?.hp>0?restoreHp(caster,caster,drained):0;
+      const healed=caster?.hp>0?restoreHp(caster,caster,seed?Builds.healAmount(drained,caster,'nature'):lootHeal(drained,caster,'deathHeal')):0;
       if(healed)flash(caster,"+"+healed+" HP",seed?"#a4f5a8":"#ddafe8");
       flash(u,name.toUpperCase()+" −"+drained,seed?"#a4f5a8":"#d79ce7");
       recordBattleEvent(u.name+" loses "+drained+" HP to "+name+(healed?"; "+caster.name+" restores "+healed+" HP":"")+" ("+effect.remaining+" turns remaining).");
@@ -4221,7 +4229,7 @@
     cast.briarHealed=true;
     const target=getUnit(cast.target);
     if(!target||target.hp<=0||healingSuppressed(cast.card.school))return;
-    const amount=restoreHp(caster,target,cast.briarRemoved.length*cast.card.healPerEffect);
+    const amount=restoreHp(caster,target,Builds.healAmount(cast.briarRemoved.length*cast.card.healPerEffect,caster,cast.card.school));
     if(amount<=0)return;
     flash(target,"+"+amount+" HP · BRIAR REMEDY","#ccf9a2");
   }
@@ -4376,7 +4384,7 @@
     if(mark.sourceTeam!==0&&mark.sourceTeam!==1)return false;
     recordBattleEvent(target.name+"'s Grave Mark releases healing to the opposing team.");
     for(const ally of alive(mark.sourceTeam)){
-      const healed=restoreHp(source,ally,mark.value);
+      const healed=restoreHp(source,ally,lootHeal(mark.value,source,'deathHeal'));
       if(healed>0)flash(ally,"+"+healed+" HP · GRAVE MARK","#d5a4fa");
     }
     return true;
@@ -4453,7 +4461,7 @@
     }else if(card.kind==="wintersembrace"){
       applyWintersEmbrace(c,t,card);
     }else if(card.kind==="photosynthesis"){
-      if(!t||t.hp<=0||t.team!==c.team||addStatus(t,"photosynthesis",null,card.passHeal,card.school)===false)return;
+      if(!t||t.hp<=0||t.team!==c.team||addStatus(t,"photosynthesis",null,Builds.healAmount(card.passHeal,c,card.school),card.school)===false)return;
       Object.assign(t.statuses.find(st=>st.kind==="photosynthesis"),{sourceId:c.id,appliedRound:state.round,expiresRound:state.round+card.rounds+1,lastTriggerRound:null});
       flash(t,"PHOTOSYNTHESIS · 4 ROUNDS","#d4e875");
     }else if(card.kind==="killerbees"){

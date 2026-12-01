@@ -72,14 +72,14 @@ function staggerAmount(card){
 }
 const YELVIN_EPIC_CARDS=Object.freeze(['waterprison','undertow','faultlinebulwark','quicksand','chainedjavelin','thundermine','thornwrap','centaur','acidair','windfist','soulghoul','gravekeeper','flamingflamingo','reikel','reflectiveice','yeti']);
 function yelvinDeck(cards,rng=Math.random){
- const counts={"winddome":2,"jack":2,"ronin":2,"darkblast":4,"vampire":2,"soulghoul":2,"turbulence":2,"pressuredrop":2,"phantomcavalry":1,"darkgrounds":1,"windfist":2,"aromatherapy":2},result=[];
+ const counts={"winddome":2,"jack":2,"ronin":2,"darkblast":4,"vampire":2,"soulghoul":2,"turbulence":2,"pressuredrop":2,"darksorcerer":1,"darkgrounds":1,"windfist":2,"aromatherapy":2},result=[];
  for(const [id,count] of Object.entries(counts)){if(!cards.some(c=>c.id===id))throw Error('Missing Yelvin card: '+id);for(let i=0;i<count;i++)result.push(id);}
  return shuffle(result,rng);
 }
 function yelvinMinionDeck(cards,masteries,rng=Math.random){
- const pool=masteries.flatMap(s=>unlockOrder(cards,s)),t1=shuffle(pool.filter(c=>spellTier(cards,c)===1),rng),t2=shuffle(pool.filter(c=>spellTier(cards,c)===2),rng)[0];
- if(!t2||t1.length<6)throw Error('Minion deck catalog incomplete');
- const deck=[t2.id,t2.id,t2.id];for(let i=0;i<21;i++)deck.push(t1[i%t1.length].id);return shuffle(deck,rng);
+ const counts={"manascourge":3,"soul":3,"undead":3,"jack":3,"decaystrength":3,"soulghoul":2,"phantomcavalry":1,"wickedwitch":1,"darkgrounds":1,"darkblast":4},deck=[];
+ for(const [id,count] of Object.entries(counts)){if(!cards.some(c=>c.id===id&&c.school==='dark'))throw Error('Missing minion card: '+id);for(let i=0;i<count;i++)deck.push(id);}
+ return shuffle(deck,rng);
 }
 function affinityDropPool(pool,profile,rng){const own=pool.filter(c=>profile?.masteries?.includes(c.school)),other=pool.filter(c=>!profile?.masteries?.includes(c.school));return own.length&&other.length?(rng()<.8?own:other):pool;}
 function rollYelvinLoot(cards,profile,rng=Math.random){

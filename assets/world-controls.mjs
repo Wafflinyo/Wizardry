@@ -22,7 +22,9 @@ export function doorwayCrossing(inside,x,z,dx,dz,points,bounds){
   if(['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest'].includes(inside)&&Math.hypot(x-q.x,z-q.z)<.78)return q.id;
   if(!inside&&q.id==='tailor'&&Math.hypot(x-q.x,z-q.z)<.95&&(dx+dz)<-.05)return 'tailor';
   if(inside==='forest'&&q.id==='vertoPico'&&Math.hypot(x-q.x,z-q.z)<1.1&&dz>.05)return 'vertoPico';
-  if(inside==='vertoPico'&&q.id==='vertoReturn'&&dz>.05&&Math.hypot(x-q.x,z-q.z)<1.05)return 'vertoReturn';
+  if(inside==='vertoPico'&&q.id==='amuletShop'&&dz<-.05&&Math.hypot(x-q.x,z-q.z)<.9)return 'amuletShop';
+  if(inside==='amuletShop'&&q.id==='amuletExit'&&dz>.05&&Math.hypot(x-q.x,z-q.z)<1.05)return 'amuletExit';
+  if(inside==='vertoPico'&&q.id==='vertoReturn'&&dz<-.05&&Math.hypot(x-q.x,z-q.z)<1.05)return 'vertoReturn';
   if(!inside&&['shop','library'].includes(q.id)&&dz<-.1&&Math.abs(x-q.x)<.85&&z<=q.z-.48&&z>=q.z-.72)return q.id;
   if(['shop','library','tailor'].includes(inside)&&q.id==='exit'&&dz>.1&&Math.abs(x-q.x)<.82&&z>=bounds.z-.20)return 'exit';
   if(inside==='library'&&q.id==='libraryBasement'&&dz<-.1&&Math.abs(x-q.x)<.55&&z<=q.z+.08&&z>=q.z-.3)return q.id;

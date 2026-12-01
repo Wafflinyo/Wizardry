@@ -3153,7 +3153,7 @@
     recordBattleEvent(target.name+"'s Wind Dome blocks "+(spell?.card?.name||"the incoming spell")+" and disperses.");
     return true;
   }
-  function yelvinScale(n){return 1+.25*(Math.max(1,Math.min(4,n||1))-1);}
+  function yelvinScale(n){return (1+.25*(Math.max(1,Math.min(4,n||1))-1))/1.75;}
   function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:22,maxMana:22,yelvinScale:k,hp:Math.round(8000*k),maxHp:Math.round(8000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(360*k),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
   function addStagger(source,target,amount,card,spell=null){
     if(amount<=0||!source||source.team===target.team||target.hp<=0||!target.staggerMax||!card?.stagger||target.staggerBreak)return;
@@ -4984,7 +4984,7 @@
   // Reserve new seats now; activate them only at the next planning boundary.
   function scaleFieldEnemy(u,partySize=1){
     if(!u||u.team!==1||!Builds)return;
-    const level=Math.max(1,Math.min(Builds.MAX_LEVEL,configuredProfile?.level||u.level||1)),budget=Math.min(Builds.baseline(level).points,Object.values(configuredProfile?.skills||{}).reduce((s,n)=>s+n,0)),keys=['hp','mana',...u.masteries];
+    const level=state?.yelvinBoss?1:Math.max(1,Math.min(Builds.MAX_LEVEL,configuredProfile?.level||u.level||1)),budget=Math.min(Builds.baseline(level).points,Object.values(configuredProfile?.skills||{}).reduce((s,n)=>s+n,0)),keys=['hp','mana',...u.masteries];
     u.level=level;u.skills=Object.fromEntries(keys.map(k=>[k,0]));
     for(let i=0;i<budget;i++)u.skills[keys[Math.floor(Math.random()*keys.length)]]++;
     const stats=Builds.stats(u),balance=Builds.fieldEnemyBalance(partySize);u.hp=u.maxHp=Math.max(1,Math.round(stats.hp*balance.hp));u.mana=u.maxMana=stats.mana;u.towerDamageScale=balance.damage;

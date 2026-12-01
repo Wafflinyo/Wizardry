@@ -1,5 +1,6 @@
 import * as T from 'three';
-import {createManorEnemy} from './manor-enemies.mjs?v=6';
+import {createManorEnemy} from './manor-enemies.mjs?v=7';
+import {FANA_LOOK,applyFanaModel} from './fana-3d.mjs?v=1';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {corruptVariant,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.158';
@@ -48,12 +49,12 @@ export async function createBattleRenderer(){
    const copy=m=>{if(!materials.has(m))materials.set(m,m.clone());return materials.get(m)};
    n.material=Array.isArray(n.material)?n.material.map(copy):copy(n.material);
   }});
-  const yelvin=unit.worldLook?.variant==='yelvin',corrupt=unit.corruptWizard||unit.worldLook?.variant==='corrupt',look=yelvin?YELVIN_LOOK:corrupt?{...corruptVariant(unit.worldLook?.corruptStyle).look,...unit.worldLook}:unit.worldLook||randomWizardLook(),fields={};
+  const yelvin=unit.worldLook?.variant==='yelvin',corrupt=unit.corruptWizard||unit.worldLook?.variant==='corrupt',look=unit.worldLook?.variant==='fana'?FANA_LOOK:yelvin?YELVIN_LOOK:corrupt?{...corruptVariant(unit.worldLook?.corruptStyle).look,...unit.worldLook}:unit.worldLook||randomWizardLook(),fields={};
   for(const [k,v] of Object.entries(look))fields[k]={value:v};
   for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};
   const el=k=>fields[k]||(fields[k]={});
   const cfg=configureWizardModel(T,{scene:root},el);
-  for(const field of Object.values(fields))field.oninput?.();if(yelvin)applyYelvinModel(T,root,cfg.staffNode);else if(corrupt)corruptWizardModel(T,root,cfg.staffNode,look.corruptStyle);
+  for(const field of Object.values(fields))field.oninput?.();if(unit.worldLook?.variant==='fana')applyFanaModel(T,root,cfg.staffNode);else if(yelvin)applyYelvinModel(T,root,cfg.staffNode);else if(corrupt)corruptWizardModel(T,root,cfg.staffNode,look.corruptStyle);
   const mixer=new T.AnimationMixer(root);
   const buffer=document.createElement('canvas');buffer.width=buffer.height=224;
   return {root,mixer,buffer,ctx:buffer.getContext('2d'),staff:cfg.staffNode,look,stamp:-Infinity,kind:null,clip:null,action:null,poseKey:null,ground:0};

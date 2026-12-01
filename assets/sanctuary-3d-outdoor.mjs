@@ -2,7 +2,9 @@ import * as T from 'three';
 import {mesh,box,cyl,group,rock,tree,lantern,house,board,batchStatic} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {buildShrine,buildBattleground} from './sanctuary-3d-landmarks.mjs?v=0.355.135';
 import {addConnectingRoad,addEntranceScenery,roadCenter,roadWidth,earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
-export function buildOutdoor(){
+import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
+import {insideField,sceneClearer} from './sanctuary-3d-field.mjs?v=0.355.192';
+export function buildOutdoor(quest=null){
  const root=new T.Group(),colliders=[],points=[];
  // Faceted ground with smoothly varying color rather than floating flat patches.
  const land=new T.PlaneGeometry(104,88,104,88);land.rotateX(-Math.PI/2);
@@ -106,5 +108,21 @@ export function buildOutdoor(){
  }
  addEntranceScenery(root,0,colliders);
  points.push({id:'footExit',label:'Road out of Lupen’s Sanctuary',x:0,z:11.3,r:1.35});
- return {root,colliders,points,bounds:{x:16.0,z:12.0},spawn:[0,9],title:'Lupen’s Sanctuary',tick:tickShrine};
+ const base={root,colliders,points,bounds:{x:16.0,z:12.0},spawn:[0,9],title:'Lupen’s Sanctuary',tick:tickShrine};
+ if(!quest||quest.stage<1||quest.stage>3)return base;
+ const actors=group(root),rogues=[],loot=[],clearer=sceneClearer(root,{center:{value:new T.Vector2()},fade:{value:0}},loot);
+ const clear=(x,z)=>Math.abs(x)<14.8&&Math.abs(z)<10.7&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.55&&Math.abs(z-c.z)<c.d+.55);
+ const anchors=[];for(let z=-9;z<=9;z+=2.8)for(let x=-13;x<=13;x+=3.1)if(clear(x,z)&&Math.hypot(x,z-10)>3)anchors.push([x,z]);
+ for(let i=anchors.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[anchors[i],anchors[j]]=[anchors[j],anchors[i]]}
+ let progress=quest;
+ for(let i=0;i<Math.min(16,quest.target||4,anchors.length);i++){
+  const id='invasion'+i,anchor=anchors[i],model=createShadowling(T),actor=group(actors);actor.add(model.root);actor.position.set(anchor[0],0,anchor[1]);actor.rotation.y=rand()*6.28;model.root.scale.setScalar(.85);
+  const cone=new T.Mesh(new T.CircleGeometry(3.2,28,Math.PI/2-.55,1.1),new T.MeshBasicMaterial({color:0xb960df,opacity:.16,transparent:true,side:T.DoubleSide,depthWrite:false}));cone.rotation.x=Math.PI/2;cone.position.y=.17;actor.add(cone);
+  let kind='Idle',time=0;rogues.push({id,actor,rig:model.root,cone,look:{variant:'shadowling',secondary:['fire','water','earth','wind','ice','lightning','nature'][i%7]},anchor,corrupt:true,goal:null,wait:0,ready:0,mixer:{update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}},play(name){if(name!==kind){kind=name;time=0}}});
+ }
+ const alive=r=>progress.stage<3&&!(progress.kills||[]).includes(r.id);
+ function patrol(r,dt){const p=r.actor.position;r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*3,z=r.anchor[1]+(Math.random()-.5)*3;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=2+Math.random()*3}const dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);if(d>.12){r.actor.rotation.y=Math.atan2(dx,dz);const step=Math.min(d,dt*.75),x=p.x+dx/d*step,z=p.z+dz/d*step;if(clear(x,z)){p.x=x;p.z=z;r.play('Walk')}else{r.goal=null;r.play('Idle')}}else r.play('Idle');r.mixer.update(dt)}
+ function update(dt,p,allow,detect){for(const r of rogues){r.actor.visible=alive(r);r.cone.visible=r.actor.visible;if(!r.actor.visible)continue;patrol(r,dt);const dx=p.x-r.actor.position.x,dz=p.z-r.actor.position.z,d=Math.hypot(dx,dz),dot=(dx*Math.sin(r.actor.rotation.y)+dz*Math.cos(r.actor.rotation.y))/Math.max(d,.001);if(allow&&d<3.2&&(d<.7||dot>.85)){detect(r);return}}}
+ return {...base,actors,rogues,loot,title:'Lupen’s Sanctuary · Shadowling invasion',update,updateQuest(q){progress=q;for(const r of rogues)r.actor.visible=alive(r)},fieldPatrol(dt,center,joined,admit){for(const r of rogues){r.cone.visible=false;r.actor.visible=alive(r)&&!joined.has(r.id);if(!r.actor.visible)continue;patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)&&admit(r))r.actor.visible=false}},prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle(rogue,won,joined){clearer.finish();for(const r of rogues){r.actor.visible=alive(r)&&!(won&&joined.has(r.id));r.cone.visible=r.actor.visible}},dispose(){clearer.finish()}};
+
 }

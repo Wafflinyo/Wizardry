@@ -5,12 +5,14 @@ export const WORLD_MAP_NODES=Object.freeze([
  {id:'forest',label:'Route I · Outskirts',x:0,z:33},
  {id:'lokinRoad',label:'Route II · Withered Woods',x:-59.35,z:39.45},
  {id:'lokinTown',label:'Lokin Sanctuary',x:-79.85,z:105.25,shrine:true},
+ {id:'manorApproach',label:'Fana’s Manor',x:-80.05,z:-12.35},
  {id:'frost',label:'Frost Peak Mountains',kind:'blocked'},
  {id:'kingdom',label:'Lupen Kingdom',kind:'blocked'},
  {id:'verto',label:'Verto Pico',kind:'blocked'}
 ]);
-export const WORLD_MAP_LINKS=Object.freeze([['lupen','forest'],['forest','lokinRoad'],['lokinRoad','lokinTown'],['forest','frost',true],['forest','kingdom',true],['forest','verto',true]]);
+export const WORLD_MAP_LINKS=Object.freeze([['lupen','forest'],['forest','lokinRoad'],['lokinRoad','lokinTown'],['lokinRoad','manorApproach'],['forest','frost',true],['forest','kingdom',true],['forest','verto',true]]);
 export function worldMapZone(inside){
+ if(['manorApproach','manorGround','manorSecond','manorThird'].includes(inside))return 'manorApproach';
  if(['forest','lokinRoad','lokinTown'].includes(inside))return inside;
  if(['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest','shevaHouse','keyHouse'].includes(inside))return 'lokinTown';
  return 'lupen';
@@ -32,10 +34,11 @@ const blockedSpurs=[{path:frostRoad,end:[8.9,23],label:'Frost Peak Mountains',to
 const lupenPaths=[[[0,12],[0,11.5],[-.4,7],[.2,4],[0,1]],[[0,1],[-3.6,1.4],[-6.2,0],[-9,-1.15]],[[0,1],[1.1,-2.6],[3,-5.1]],[[0,1],[4.1,.9],[8,-.6],[12,-1.7]],[[0,1],[3.1,3.4],[6,5.5],[8.5,7.2]],[[0,1],[-1.8,.1],[-2.6,-1.6]]];
 const houses=[[-15,-21,6.2,7.2,'#514347'],[15,-27,7,7,'#3b4959'],[16,-8,8.6,6,'#615345'],[-16,26,7.5,7,'#414a43'],[16,26,7,8,'#4b3f52']];
 const townPaths=[[[0,-39],[0,39]],...houses.map(([x,z,w,d])=>[[0,z+d/2+1.85],[x,z+d/2+1.85]]),[[-11.85,11],[-6,11]]].map(p=>add(p,...townOrigin));
-const dirtPaths=[mainRoad,forestWest,road2Stem,road2South,road2North,frostRoad,kingdomRoad];
+const manorOrigin=[-80.05,-12.35],manorRoad=add([[0,24],[0,10],[0,-8.4]],...manorOrigin);
+const dirtPaths=[mainRoad,forestWest,road2Stem,road2South,road2North,manorRoad,frostRoad,kingdomRoad];
 const stonePaths=[...lupenPaths,...townPaths];
 // Paint the complete road network's edges before any road surfaces. This avoids internal outlines at every intersection.
-const px=x=>495+x*4.25,py=z=>98+z*4.25;
+const px=x=>495+x*4.25,py=z=>182+z*4.25;
 const pt=([x,z])=>px(x).toFixed(1)+','+py(z).toFixed(1);
 const poly=(pts,stroke,width,extra='')=>'<polyline points="'+pts.map(pt).join(' ')+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round" '+extra+'/>';
 // Round the intermediate bends while preserving the precise entrance and junction coordinates.
@@ -51,13 +54,14 @@ function tree(x,z,size,dead){let a=px(x),b=py(z),r=size*4.25;return dead?'<g tra
 function drawMap(current,repaired,position){
  let seed=91;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  // Continuous terrain patches trace each zone boundary rather than drawing nodes.
- let s='<defs><pattern id="mapGrain" width="17" height="19" patternUnits="userSpaceOnUse"><path d="M2 3l2 1M11 13l2-2M6 17l1-1" stroke="#d5cb92" stroke-opacity=".12"/></pattern></defs><rect x="3" y="3" width="886" height="754" rx="10" fill="#354d3d" stroke="#9d946d" stroke-width="2"/><rect x="5" y="5" width="882" height="750" rx="8" fill="url(#mapGrain)"/>';
+ let s='<defs><pattern id="mapGrain" width="17" height="19" patternUnits="userSpaceOnUse"><path d="M2 3l2 1M11 13l2-2M6 17l1-1" stroke="#d5cb92" stroke-opacity=".12"/></pattern></defs><rect x="3" y="3" width="886" height="838" rx="10" fill="#354d3d" stroke="#9d946d" stroke-width="2"/><rect x="5" y="5" width="882" height="834" rx="8" fill="url(#mapGrain)"/>';
  const patch=(p,fill,stroke)=>'<polygon points="'+p.map(pt).join(' ')+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2"/>';
  s+=patch([[-18,-14],[18,-14],[18,13],[10,16],[11,55],[5,56],[-10,54],[-34,47],[-38,25],[-15,18],[-18,12]],'#718460','#465c45');
  s+=patch([[-37,26],[-26,25],[-14,28],[-10,44],[-30,47],[-48,52],[-90,68],[-111,66],[-111,5],[-72,5],[-30,21]],'#5d5f53','#474d43');
+ s+=patch(add([[-19,-24],[19,-24],[19,24],[-19,24]],...manorOrigin),'#5d5147','#4c453c');
  s+=patch(add([[-31,-39],[31,-39],[34,-32],[33,34],[26,40],[-30,40],[-33,28],[-34,-25]],...townOrigin),'#65675b','#424b42');
  // Vegetation follows the road exclusions; the westward woods progressively decay.
- for(let i=0;i<2150;i++){const x=-115+rand()*158,z=-18+rand()*165;if(nearRoad(x,z,[...dirtPaths,...stonePaths],3.0))continue;const inLupen=Math.abs(x)<15.8&&z>-12&&z<12,inTown=Math.abs(x-townOrigin[0])<28&&Math.abs(z-townOrigin[1])<38;if(inLupen||inTown)continue;const dead=x<-15&&z>20; if(rand()<(dead?.52:.2))continue;s+=tree(x,z,.55+rand()*1.25,dead)}
+ for(let i=0;i<2150;i++){const x=-115+rand()*158,z=-39+rand()*186;if(nearRoad(x,z,[...dirtPaths,...stonePaths],3.0))continue;const inLupen=Math.abs(x)<15.8&&z>-12&&z<12,inTown=Math.abs(x-townOrigin[0])<28&&Math.abs(z-townOrigin[1])<38;if(inLupen||inTown||Math.abs(x-manorOrigin[0])<12&&z<manorOrigin[1]-9&&z>manorOrigin[1]-23)continue;const dead=x<-15&&z>20||Math.abs(x-manorOrigin[0])<19&&Math.abs(z-manorOrigin[1])<24; if(rand()<(dead?.52:.2))continue;s+=tree(x,z,.55+rand()*1.25,dead)}
  // Real roads, with blocked extensions shown as faint unfinished tracks.
  // Render every outline, including plazas, in a single background pass.
  const stoneWidth=i=>i===0||i===lupenPaths.length?14:9;
@@ -69,7 +73,7 @@ function drawMap(current,repaired,position){
  s+=circle(0,1,2.48,'#b5b1a0')+circle(townOrigin[0],townOrigin[1]+11,10.55,'#b5b1a0');
  for(const [i,p] of stonePaths.entries())s+=roadStroke(p,'#b5b1a0',stoneWidth(i));
  // Blend paving into dirt at both gates instead of a visible rounded cap.
- s+='<defs><linearGradient id="lupenRoadBlend" gradientUnits="userSpaceOnUse" x1="0" y1="140.5" x2="0" y2="161.75"><stop offset="0" stop-color="#b5b1a0"/><stop offset="1" stop-color="#b39a70"/></linearGradient><linearGradient id="lokinRoadBlend" gradientUnits="userSpaceOnUse" x1="0" y1="371.0625" x2="0" y2="396.5625"><stop offset="0" stop-color="#b39a70"/><stop offset="1" stop-color="#b5b1a0"/></linearGradient></defs>';
+ s+='<defs><linearGradient id="lupenRoadBlend" gradientUnits="userSpaceOnUse" x1="0" y1="224.5" x2="0" y2="245.75"><stop offset="0" stop-color="#b5b1a0"/><stop offset="1" stop-color="#b39a70"/></linearGradient><linearGradient id="lokinRoadBlend" gradientUnits="userSpaceOnUse" x1="0" y1="455.0625" x2="0" y2="480.5625"><stop offset="0" stop-color="#b39a70"/><stop offset="1" stop-color="#b5b1a0"/></linearGradient></defs>';
  s+=roadStroke([[0,10],[roadCenter(15),15]],'url(#lupenRoadBlend)',14);
  s+=roadStroke([[-79.85,64.25],[-79.85,70.25]],'url(#lokinRoadBlend)',14);
  for(const q of blockedSpurs){s+=poly([q.end,q.to],'#baa781',5,'stroke-dasharray="7 7" opacity=".55"');const [x,z]=q.end;s+='<g transform="translate('+px(x)+' '+py(z)+')" stroke="#a83e32" stroke-width="4" stroke-linecap="round"><path d="M-7-7L7 7M7-7L-7 7"/></g>';s+=label(q.to[0],q.to[1]-2,q.label,'map-small','start')+label(q.to[0],q.to[1]+2,'Blocked','map-blocked','start')}
@@ -83,6 +87,10 @@ function drawMap(current,repaired,position){
  s+=roof(cx,cz,12,10,'#3d4149',true)+circle(cx-2.5,cz-4.68,1.8,'#575e64','#383e40')+circle(cx-2.5,cz+4.68,1.8,'#575e64','#383e40')+label(cx,cz+9,'Cathedral','map-small');
  s+=circle(townOrigin[0],townOrigin[1]+11,3.1,'#b1aea0','#686d67',1.5)+circle(townOrigin[0],townOrigin[1]+11,2.2,'#586a66','#767f77')+circle(townOrigin[0],townOrigin[1]+11,.7,'#94988d');
  s+=shrine(townOrigin[0]-7,townOrigin[1]-34,repaired);
+ // Fana’s manor is north of the Route II junction; footprint mirrors the exterior.
+ s+=roof(manorOrigin[0],manorOrigin[1]-16,22,12,'#42303b')+roof(manorOrigin[0]-10,manorOrigin[1]-10.4,3.9,4.5,'#382c36')+roof(manorOrigin[0]+10,manorOrigin[1]-10.4,3.9,4.5,'#382c36');
+ for(const [x,z] of [[-7,-4],[8,5],[-10,12],[6,18],[-12,20]]){s+=tree(manorOrigin[0]+x,manorOrigin[1]+z,1.2,true)+circle(manorOrigin[0]+x,manorOrigin[1]+z,.65,'#e36d30','#a44123');}
+ s+=label(manorOrigin[0],manorOrigin[1]-25,'Fana’s Manor','map-region');
  // Place nameplates on open ground, not over the streets.
  s+=label(-17,-18,'Lupen Sanctuary','map-region','start')+label(4,18,'Route I · Outskirts','map-region','start')+label(-64,30,'Route II · Withered Woods','map-region')+label(townOrigin[0],townOrigin[1]-43,'Lokin Sanctuary','map-region');
  const node=WORLD_MAP_NODES.find(n=>n.id===current);
@@ -99,7 +107,7 @@ export function mountWorldMap(dialog,{onTeleport,onClose}){
  dialog.addEventListener('close',()=>onClose?.());
  function open({inside,shrine=false,repaired=false,escort=false,story=true,position}={}){
  const current=worldMapZone(inside),here=WORLD_MAP_NODES.find(n=>n.id===current);
- title.textContent='World Map';svg.setAttribute('viewBox','0 0 892 760');
+ title.textContent='World Map';svg.setAttribute('viewBox','0 0 892 844');
  svg.innerHTML=drawMap(current,repaired,position);
  status.textContent=shrine?(escort?'Teleportation unavailable while escorting Sheva.':!repaired?'Lokin’s shrine is damaged. Travel there on foot and restore it.':'Select a linked shrine to teleport.'):'Current location: '+here.label;
  dest.replaceChildren();

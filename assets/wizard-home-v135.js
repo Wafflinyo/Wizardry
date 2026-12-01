@@ -416,7 +416,7 @@ function launchTownBattlePreview(){
   if(fieldEncounter||!active||active.id!==storyWizardId)return;
   const party=storyParty;
   let b=null;
-  const entry={zone:source.WizardryWorldPosition?.()?.zone||m.zone||null,portrait:m.portrait,boss:['yelvin','halaGhoul'].includes(m.rogue),partySize:Math.max(1,Math.min(4,Object.keys(party?.data?.members||{}).length||1)),rogue:m.rogue,live:typeof source.WizardryFieldBackdrop==='function'?source.WizardryFieldBackdrop:null,actorFrame:typeof source.WizardryFieldActorFrame==='function'?source.WizardryFieldActorFrame:null,background:typeof m.background==='string'&&m.background.startsWith('data:image/jpeg;base64,')?m.background:'',look:m.look,playerLook:m.playerLook,vitals:readWorldVitals()};
+  const entry={zone:source.WizardryWorldPosition?.()?.zone||m.zone||null,portrait:m.portrait,boss:['yelvin','halaGhoul','fana'].includes(m.rogue),partySize:Math.max(1,Math.min(4,Object.keys(party?.data?.members||{}).length||1)),rogue:m.rogue,live:typeof source.WizardryFieldBackdrop==='function'?source.WizardryFieldBackdrop:null,actorFrame:typeof source.WizardryFieldActorFrame==='function'?source.WizardryFieldActorFrame:null,background:typeof m.background==='string'&&m.background.startsWith('data:image/jpeg;base64,')?m.background:'',look:m.look,playerLook:m.playerLook,vitals:readWorldVitals()};
   if(party){
    try{
     const data=m.remote?await partyRequest('tick',{pos:storyPos()},party):await partyRequest('start',{pos:storyPos(),center:m.center,rogue:m.rogue,look:m.look},party);
@@ -427,7 +427,7 @@ function launchTownBattlePreview(){
     makeStoryBattleSession(party,b,b.host===party.peer);
    }catch(e){try{source.WizardryResumeField?.(false,readWorldVitals())}catch{}return}
   }
-  fieldEncounter=entry;if(entry.boss){entry.bossIntro=true;void api.preloadBattle3D();await (entry.rogue==='halaGhoul'?yelvinDialogue(null,["That door hasn’t been opened in over 50 years! Stay out!"],'Hala Ghoul'):yelvinDialogue(entry.portrait,["You shouldn't have come... Grelus is hunting us down... Lupen Sanctuary will be next...","Aghh! AHHH! Run before it's too late!...","...","It's too late, there's no escaping now..."]));entry.bossIntro=false;if(party&&party!==storyParty){fieldEncounter=null;bossEntering=null;source.WizardryResumeField?.(false,readWorldVitals());return;}}towerLobby=false;api.configureProfile(active);api.startFieldBattle(entry);
+  fieldEncounter=entry;if(entry.boss&&entry.rogue!=='fana'){entry.bossIntro=true;void api.preloadBattle3D();await (entry.rogue==='halaGhoul'?yelvinDialogue(null,["That door hasn’t been opened in over 50 years! Stay out!"],'Hala Ghoul'):yelvinDialogue(entry.portrait,["You shouldn't have come... Grelus is hunting us down... Lupen Sanctuary will be next...","Aghh! AHHH! Run before it's too late!...","...","It's too late, there's no escaping now..."]));entry.bossIntro=false;if(party&&party!==storyParty){fieldEncounter=null;bossEntering=null;source.WizardryResumeField?.(false,readWorldVitals());return;}}towerLobby=false;api.configureProfile(active);api.startFieldBattle(entry);
   if(b&&b.host!==party.peer){api.prepareRemoteField();const latest=party.data?.encounter?.id===b.id?party.data.encounter:b;if(latest.state)api.receiveSnapshot(latest.state);}
   if(b&&b.host===party.peer)handleStoryCombat({...party.data,encounter:party.data?.encounter?.id===b.id?party.data.encounter:b});
   showBattle();if(b?.state?.phase==='finished')showMatchResults(b.state);else if(b&&b.host===party.peer)void pollStoryParty();

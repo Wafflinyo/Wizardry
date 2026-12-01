@@ -1120,7 +1120,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.214").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.215").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -2800,7 +2800,7 @@
   const DEBUFF_SPELLS=new Set(['undertow','ringoffire','waterprison','lightningrod','drowzyflowers','crystalicemirrors','frozentouch','quicksand','manascourge','gunpowder','decaystrength','acidair','boulderweight','thornwrap','electricalcharge','freezing','souldrain','turbulence','static','trap']);
   const ENVIRONMENT_RUNE="environment_rune";
   const DEBUFFS=new Set(['staggered','death_ray','yelvin_growth','ghost_babies',"grave_mark","puppet_curse","undertow","thunder_mine","ring_of_fire","recharge","pressure_drop","cold_storage","blood_debt",ENVIRONMENT_RUNE,"cursed_hold","aromatherapy",'water_prison','lightning_rod','sleep','curse','crystal_ice_mirrors','frozen_touch','quick_sand','mana_scourge','soulless','decay_mark','boulder_weight','burn','poison','frostbite','fear','fear_turn','fissure_disable','stun','frozen','freezing_temps','thorny_wrap','gunpowder_coat','decaying_strength','soul_drain','healing_seed','turbulence','static_shock','electrical_charge','raging_waters','trap']);
-  const BENEFICIAL_RUNES=new Set(["winters_embrace","fountain_youth","petrify","guardian_roots","photosynthesis","lifevine","healing_aura","calming_waters","flow_state","raging_waters",
+  const BENEFICIAL_RUNES=new Set(["yelvin_growth","ghost_babies","winters_embrace","fountain_youth","petrify","guardian_roots","photosynthesis","lifevine","healing_aura","calming_waters","flow_state","raging_waters",
     "electrical_charge","tidal_echo","tailwind","blazing_rage","growth","live_wire","reflective_ice","wind_dome","bubble_shield","sand_warrior","faultline_bulwark","solidity","shield","blade"]);
   // Count actual harmful personal runes only, not environmental fields,
   // protection, beneficial effects or self-sacrifice/retaliation buffs.
@@ -3158,8 +3158,8 @@
     return true;
   }
   function tierOneDeck(schools){const pool=CARDS.filter(c=>schools.includes(c.school)&&Builds.spellTier(CARDS,c)===1);const deck=[];for(const school of schools){const blast=pool.find(c=>c.school===school&&c.cost===1);if(blast)deck.push(blast.id,blast.id,blast.id)}for(let i=0;deck.length<24&&i<pool.length*3;i++){const c=pool[i%pool.length];if(deck.filter(id=>id===c.id).length<3)deck.push(c.id)}while(deck.length<24&&pool.length)deck.push(pool[deck.length%pool.length].id);return Builds.shuffle(deck,Math.random)}
-  function configureHala(u,n){const hp=[4000,6000,8000,10000][Math.max(0,Math.min(3,n-1))];Object.assign(u,{name:'Hala Ghoul',halaBoss:true,worldLook:{variant:'halaGhoul'},hp,maxHp:hp,mana:25,maxMana:25,level:5,masteries:['nature','water'],skills:{hp:0,mana:0,nature:0,water:0},grimoire:tierOneDeck(['nature','water']),halaHits:0,halaGrowth:0,halaWave:0,stagger:0,staggerMax:180+60*(n-1),staggerBreak:false,towerDamageScale:1});startHand(u);forceBossRune(u,{kind:'ghost_babies',school:'arcane',value:0,waiting:false});}
-  function halaDamageInstance(hala){if(alive(1).some(u=>u.ghostBaby))return;const rune=forceBossRune(hala,{kind:'ghost_babies',school:'arcane',value:0,waiting:false});hala.halaHits=(hala.halaHits||0)+1;hala.halaGrowth=hala.halaHits;rune.value=hala.halaHits;flash(hala,'GHOST BABIES ×'+rune.value,'#a5e2dd');if(hala.halaHits<5)return;const count=Math.min(3,Math.max(1,state.fieldPartySize||1));state.units=state.units.filter(u=>!u.ghostBaby);hala.halaWave=(hala.halaWave||0)+1;for(let i=1;i<=count;i++){const key='ghostBaby'+hala.halaWave+'-'+i;const u=makeFieldJoinUnit({team:1,index:i,key,look:{variant:'ghostBaby'}});Object.assign(u,{id:'e'+i+'g'+hala.halaWave,name:'Ghost Baby',ghostBaby:true,hp:1200,maxHp:1200,mana:15,maxMana:15,level:3,masteries:['water'],skills:{hp:0,mana:0,water:0},grimoire:tierOneDeck(['water']),towerDamageScale:1,worldLook:{variant:'ghostBaby'}});startHand(u);state.units.push(u);}rune.waiting=true;recordBattleEvent('Hala Ghoul summons '+count+' Ghost '+(count===1?'Baby':'Babies')+'.');}
+  function configureHala(u,n){const hp=[4000,6000,8000,10000][Math.max(0,Math.min(3,n-1))];Object.assign(u,{name:'Hala Ghoul',halaBoss:true,worldLook:{variant:'halaGhoul'},hp,maxHp:hp,mana:25,maxMana:25,level:5,masteries:['nature','water'],skills:{hp:0,mana:0,nature:0,water:0},grimoire:tierOneDeck(['nature','water']),halaHits:0,halaGrowth:0,halaWave:0,stagger:0,staggerMax:180+60*(n-1),staggerBreak:false,towerDamageScale:1});startHand(u);forceBossRune(u,{kind:'ghost_babies',school:'time',value:0,waiting:false});}
+  function halaDamageInstance(hala){if(alive(1).some(u=>u.ghostBaby))return;const rune=forceBossRune(hala,{kind:'ghost_babies',school:'time',value:0,waiting:false});hala.halaHits=(hala.halaHits||0)+1;hala.halaGrowth=hala.halaHits;rune.value=hala.halaHits;flash(hala,'GHOST BABIES ×'+rune.value,'#a5e2dd');if(hala.halaHits<5)return;const count=Math.min(3,Math.max(1,state.fieldPartySize||1));state.units=state.units.filter(u=>!u.ghostBaby);hala.halaWave=(hala.halaWave||0)+1;for(let i=1;i<=count;i++){const key='ghostBaby'+hala.halaWave+'-'+i;const u=makeFieldJoinUnit({team:1,index:i,key,look:{variant:'ghostBaby'}});Object.assign(u,{id:'e'+i+'g'+hala.halaWave,name:'Ghost Baby',ghostBaby:true,hp:1200,maxHp:1200,mana:15,maxMana:15,level:3,masteries:['water'],skills:{hp:0,mana:0,water:0},grimoire:tierOneDeck(['water']),towerDamageScale:1,worldLook:{variant:'ghostBaby'}});startHand(u);state.units.push(u);}rune.waiting=true;recordBattleEvent('Hala Ghoul summons '+count+' Ghost '+(count===1?'Baby':'Babies')+'.');}
   function yelvinScale(n){return (1+.25*(Math.max(1,Math.min(4,n||1))-1))/1.75;}
   function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:Math.round(35*k),maxMana:Math.round(35*k),yelvinScale:k,hp:Math.round(12000*k),maxHp:Math.round(12000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(180*(1+.5*(Math.max(1,Math.min(4,n||1))-1))),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
   function addStagger(source,target,amount,card,spell=null,points=card?.stagger){
@@ -6335,10 +6335,10 @@
     pathPoly(ctx,[outline[0],outline[1],outline[2],outline[3],[8,-8],[-5,-10],[-11,-4]],"#849096");
     pathPoly(ctx,[outline[4],outline[5],outline[6],outline[7],[-5,10],[8,8]],"#28313a");
     ctx.strokeStyle=color||"#ede5ce";
-    window.WIZARDRY_ELEMENT_TRACE_V45?.drawSymbol(ctx,school,0,0,22);
+    if(school==="time"){ctx.strokeStyle=color||"#f5df9f";ctx.lineWidth=2;ctx.beginPath();ctx.arc(0,-2,8,0,Math.PI*2);ctx.moveTo(0,-8);ctx.lineTo(0,-2);ctx.lineTo(5,0);ctx.stroke()}else window.WIZARDRY_ELEMENT_TRACE_V45?.drawSymbol(ctx,school,0,0,22);
     ctx.restore();
   }
-  const runeColors={water:'#65d9f2',earth:'#d7ba8c',lightning:'#f8df79',nature:'#8ce4a2',wind:'#c8f6ed',dark:'#c5a2ff',fire:'#ffaf81',ice:'#c3f5ff'};
+  const runeColors={time:'#f5df9f',water:'#65d9f2',earth:'#d7ba8c',lightning:'#f8df79',nature:'#8ce4a2',wind:'#c8f6ed',dark:'#c5a2ff',fire:'#ffaf81',ice:'#c3f5ff'};
   function drawZenShards(ctx,x,y,p,school){
     const spread=1-(1-p)**3;
     ctx.save();ctx.translate(x,y);

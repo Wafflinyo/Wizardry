@@ -3,6 +3,8 @@ import {box,cyl,group,house,roof,lantern,rock,batchStatic} from './sanctuary-3d-
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
+import {deadTree,forestGrass} from './sanctuary-3d-routes.mjs?v=0.355.174';
+import {earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.355.248';
 export const VERTO_STORE={x:-14,z:14.4,windowX:-11.8,windowZ:13.45,merchantX:-11.8,merchantZ:11.85};
 export const vertoWalkable=(x,z)=>Math.abs(x)<=30&&z>=-32&&z<=22||Math.abs(x)<=5.5&&z>22&&z<=35;
@@ -10,24 +12,69 @@ export function buildVerto(asset,storageKey){
  const root=new T.Group(),actors=group(root),colliders=[],points=[],rogues=[],loot=[],lamps=[],sea=new T.Group();root.add(sea);
  const solid=(x,z,w,d)=>colliders.push({x,z,w:w/2,d:d/2});
  const hash=(a,b)=>{const x=Math.sin(a*127.1+b*311.7)*43758.5453;return x-Math.floor(x)};
- const water=new T.Mesh(new T.PlaneGeometry(310,235,90,66),new T.MeshStandardMaterial({color:0x315b6c,roughness:.43,metalness:.16,flatShading:true}));water.geometry.rotateX(-Math.PI/2);water.position.set(0,-.84,56);sea.add(water);
- const wave=water.geometry.attributes.position,base=Float32Array.from(wave.array),foam=[];
- const sand=box(root,74,.7,39,0x887c66,0,-.36,-17);sand.userData.fieldKeep=true;
- const shore=box(root,72,.18,5,0xab9577,0,-.48,2.0);
- // Land streets and broad waterfront plaza, individually varied stone paving.
- const paving=group(root);for(let z=-31;z<=0;z+=.92)for(let x=-29;x<=29;x+=1.08){if(Math.abs(x)>4&&Math.abs(z+14)>3.6&&Math.abs(z+3)>3.2&&Math.abs(x+19)>2.4&&Math.abs(x-18)>2.4)continue;const c=[0x777d77,0x8b8c80,0x9c9686,0x6a716d][Math.floor(hash(x,z)*4)];const m=box(paving,1.02,.075,.85,c,x,.014,z);m.rotation.y=(hash(z,x)-.5)*.05;}
+ // GPU-driven tidal waves and moving moonlit highlights, without per-frame geometry uploads.
+ const tide={value:0},waterMat=new T.ShaderMaterial({uniforms:{uTime:tide},vertexShader:`
+ uniform float uTime;varying vec3 vSea;
+ void main(){vec4 w=modelMatrix*vec4(position,1.0);w.y+=.075*sin(w.x*.43+w.z*.52-uTime*1.1)+.042*sin(w.x*.81-w.z*.31+uTime*.84);vSea=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}
+ `,fragmentShader:`
+ uniform float uTime;varying vec3 vSea;
+ void main(){
+ vec2 p=vSea.xz;float t=uTime;
+ float a=p.x*.58+p.y*.83-t*1.2,b=p.x*1.75-p.y*.44+t*.82,c=p.x*.28+p.y*2.6-t*1.65;
+ float flow=sin(a)*.52+sin(b)*.28+sin(c)*.20;
+ float fine=sin(p.x*4.6+p.y*2.9+t*1.55+sin(a)*1.8);
+ vec3 n=normalize(vec3(-(.18*cos(a)+.12*cos(b)+.035*fine),1.,-(.25*cos(a)-.08*cos(b)+.12*cos(c))));
+ vec3 v=normalize(cameraPosition-vSea),l=normalize(vec3(-.25,.78,.57)),h=normalize(v+l);
+ float spec=pow(max(dot(n,h),0.),46.);
+ float fresnel=pow(1.-max(dot(n,v),0.),3.);
+ float shallows=1.-smoothstep(2.,16.,abs(p.y-2.));vec3 color=mix(vec3(.012,.042,.083),vec3(.025,.105,.125),shallows*.65);
+ color+=vec3(.012,.033,.043)*(flow+.65);
+ color+=vec3(.22,.42,.55)*spec*.75+vec3(.045,.08,.13)*fresnel;
+ float ribbon=pow(max(0.,sin(a+sin(b)*.55)),12.)*smoothstep(.1,.75,sin(p.x*.24-p.y*.36+t*.43));
+ color+=vec3(.04,.10,.14)*ribbon;
+ float coast=exp(-abs(p.y-2.75-.36*sin(p.x*.47+t*.65)-.23*sin(t*.85)) * 2.9)*smoothstep(-.25,.5,sin(p.x*1.2+t*.65));
+ color+=vec3(.12,.25,.27)*coast;
+ float dist=length(cameraPosition-vSea);color=mix(color,vec3(.008,.012,.023),smoothstep(55.,125.,dist));
+ gl_FragColor=vec4(color,1.);
+ #include <tonemapping_fragment>
+ #include <colorspace_fragment>
+ }`});
+ const water=new T.Mesh(new T.PlaneGeometry(310,235,100,80),waterMat);water.geometry.rotateX(-Math.PI/2);water.position.set(0,-.84,56);sea.add(water);
+ const sand=group(root);sand.userData.fieldGround=true;
+ box(sand,74,.68,39,0x494238,0,-.38,-17);
+ const earth=new T.PlaneGeometry(74,39,74,39);earth.rotateX(-Math.PI/2);earth.translate(0,-.013,-17);const ec=[],ep=earth.attributes.position;
+ for(let i=0;i<ep.count;i++){const x=ep.getX(i),z=ep.getZ(i),c=forestGrass(x,z,.91).lerp(new T.Color(0x74634a),.20+.12*Math.sin(x*.4+z*.53));ec.push(c.r,c.g,c.b);}
+ earth.setAttribute('color',new T.Float32BufferAttribute(ec,3));sand.add(new T.Mesh(earth,earthMaterial(earth)));
+ const shore=box(root,72,.18,5,0x75664f,0,-.48,2.0);
+ // Coherent road network with staggered, worn paving; bare soil between streets is withered ground.
+ const street=(x,z,margin=0)=>Math.abs(x)<4.0+margin||Math.abs(z+14)<3.4+margin||Math.abs(z+3)<3.0+margin||Math.abs(x+19)<2.1+margin||Math.abs(x-18)<2.1+margin;
+ const paving=group(root);for(let j=0;j<35;j++){const z=-31+j*.92;for(let i=0;i<55;i++){const x=-29+i*1.08+(j%2)*.48;if(!street(x,z))continue;const c=[0x777970,0x696e68,0x8d8779,0x62675e][Math.floor(hash(x,z)*4)];const m=box(paving,1.055,.06,.895,c,x,.017,z);m.rotation.y=(hash(z,x)-.5)*.025;}}
  batchStatic(paving);
- // Connected boardwalks occupy the whole waterfront half, with open sea beyond.
- const dock=group(root),railings=group(root);for(let z=.35;z<=22;z+=.55){for(let x=-29.5;x<=29.5;x+=5.9){box(dock,5.82,.20,.51,[0x6c5040,0x7b5d45,0x88684b,0x735440][Math.floor(hash(x,z)*4)],x+2.8,-.10,z);}}
- for(let z=22.35;z<=35;z+=.55)for(let x=-5.4;x<5.5;x+=3.6)box(dock,3.55,.21,.51,[0x72543b,0x8d6b4c,0x806044][Math.floor(hash(x,z)*3)],x+1.75,-.105,z);
- for(let x=-29;x<=29;x+=4.2)for(const z of [1,10,21.5])cyl(dock,.23,.28,1.9,0x4f392e,x,-.77,z,7);
- for(let z=23;z<=35;z+=3.5)for(const x of [-5.25,5.25])cyl(dock,.22,.28,2.1,0x503b2c,x,-.70,z,7);
- for(const z of [22,35])for(let x=z===35?-5:-29;x<=(z===35?5:29);x+=2.5){if(z===22&&Math.abs(x)<6)continue;const pole=cyl(railings,.13,.17,1.03,0x74543d,x,.45,z,7);if(x+2.5<(z===35?5:29)&&!(z===22&&Math.abs(x+2.5)<6))box(railings,2.5,.09,.11,0x8c6c4c,x+1.25,.78,z);}
- batchStatic(dock);
- for(let i=0;i<24;i++){const z=24+hash(i,7)*30,x=-38+hash(i,8)*76;const m=box(sea,1.0+hash(i,9)*3,.012,.065,0x92b2b4,x,-.73,z);foam.push({m,x,z,phase:i*.68});}
- function cottage(x,z,w,d,wall,top){const h=house(root,x,z,w,d,2.7+hash(x,z)*.9,wall,top);if(h)h.userData.fieldProp=true;solid(x,z,w+.6,d+.6);}
+ // Staggered, grain-textured planks over a continuous timber subdeck. No repeated grid seams or gaps to water.
+ const dock=group(root),railings=group(root),pilings=group(root);
+ box(dock,60,.18,22,0x42332b,0,-.135,11);
+ box(dock,11,.18,13,0x42332b,0,-.135,28.5);
+ const grainCanvas=document.createElement('canvas');grainCanvas.width=256;grainCanvas.height=64;const grain=grainCanvas.getContext('2d');grain.fillStyle='#e6d6bd';grain.fillRect(0,0,256,64);
+ for(let i=0;i<70;i++){const z=hash(i,35)*64;grain.strokeStyle=i%3?'rgba(72,42,23,.14)':'rgba(255,240,210,.19)';grain.lineWidth=.4+hash(i,36);grain.beginPath();grain.moveTo(0,z);grain.bezierCurveTo(70,z+hash(i,37)*5-2.5,170,z+hash(i,38)*4-2,256,z+hash(i,39)*3-1.5);grain.stroke();}
+ const texture=new T.CanvasTexture(grainCanvas);texture.colorSpace=T.SRGBColorSpace;const plankMat=new T.MeshStandardMaterial({color:0xffffff,map:texture,roughness:.86,flatShading:true});
+ const boards=[],tones=[0x79583d,0x826045,0x6e5039,0x8a674a,0x76563e,0x805c41,0x73553f];
+ function boardRows(x0,x1,z0,z1){const rows=Math.ceil((z1-z0)/.46),depth=(z1-z0)/rows;for(let row=0;row<rows;row++){const z=z0+(row+.5)*depth,off=hash(row,Math.round(z0)+41)*3.3;let x=x0-off,i=0;while(x<x1){const len=3.1+hash(row,i+Math.round(z0)*11)*2.3,lo=Math.max(x,x0),hi=Math.min(x+len,x1);if(hi-lo>.025)boards.push({x:(lo+hi)/2,z,w:hi-lo-.013,d:depth-.012,c:tones[Math.floor(hash(row,i+z0)*tones.length)]});x+=len;i++;}}}
+ boardRows(-30,30,0,22);boardRows(-5.5,5.5,22,35);
+ const planks=new T.InstancedMesh(new T.BoxGeometry(1,.095,1),plankMat,boards.length),matrix=new T.Matrix4(),quat=new T.Quaternion(),scale=new T.Vector3();
+ boards.forEach((o,i)=>{planks.setMatrixAt(i,matrix.compose(new T.Vector3(o.x,-.0475,o.z),quat,scale.set(o.w,1,o.d)));planks.setColorAt(i,new T.Color(o.c));});planks.instanceMatrix.needsUpdate=true;planks.instanceColor.needsUpdate=true;planks.userData.ownedTexture=texture;dock.add(planks);
+ // Load-bearing beams sit below the planks. Exposed pilings have substantial tops rather than floating nubs.
+ for(const z of [1,10.8,21.6])box(dock,60,.28,.28,0x4e3829,0,-.35,z);
+ for(const x of [-4.8,4.8])box(dock,.30,.29,13,0x4e3829,x,-.35,28.5);
+ for(const z of [1,10.8,21.6])for(let x=-28;x<=28;x+=7)cyl(dock,.23,.28,1.45,0x4e382b,x,-.81,z,8);
+ for(const x of [-4.8,4.8])for(const z of [25,30,34])cyl(dock,.23,.28,1.45,0x4e382b,x,-.81,z,8);
+ for(const [x,z] of [[-27,3],[-8,3],[8,3],[27,3],[-27,18],[-8,18],[8,18],[27,18],[-3.9,26],[3.9,32]]){const g=group(pilings,x,0,z);g.userData.fieldProp=true;cyl(g,.22,.27,1.86,0x60432d,0,-.43,0,8);cyl(g,.27,.27,.12,0x9a744e,0,.53,0,8);for(const y of [.10,.19])cyl(g,.24,.24,.055,0xa48c65,0,y,0,8);batchStatic(g);solid(x,z,.55,.55);}
+ // Continuous wooden railings on water-facing edges only, with no rail across the pier entrance.
+ function rail(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),n=Math.ceil(L/2.8),step=L/n;for(let i=0;i<n;i++){const x=x1+dx*i/n,z=z1+dz*i/n,g=group(railings,x,0,z);g.rotation.y=Math.atan2(dx,dz);g.userData.fieldProp=true;box(g,.18,1.12,.18,0x674930,0,.52,0);box(g,.25,.10,.25,0x9e7850,0,1.10,0);for(const y of [.43,.86])box(g,.12,.12,step+.08,0x8a6847,0,y,step/2);batchStatic(g);}box(railings,.18,1.12,.18,0x674930,x2,.52,z2);}
+ rail(-29.85,.12,-29.85,21.88);rail(29.85,.12,29.85,21.88);rail(-29.85,21.88,-5.5,21.88);rail(5.5,21.88,29.85,21.88);rail(-5.38,22,-5.38,34.88);rail(5.38,22,5.38,34.88);rail(-5.38,34.88,5.38,34.88);
+ function cottage(x,z,w,d,wall,top,yaw=0){const g=group(root,x,0,z);g.rotation.y=yaw;g.userData.fieldProp=true;house(g,0,0,w,d,2.7+hash(x,z)*.65,wall,top);const turned=Math.abs(Math.sin(yaw))>.5;solid(x,z,(turned?d:w)+.85,(turned?w:d)+.85);return g;}
  for(const [x,z,w,d] of [[-14,-25,6,6],[-24,-20,5,6],[-13,-7,6,6],[-24,-6,5,6],[13,-25,7,6],[24,-20,5,6],[13,-7,6,5],[24,-6,5,6]])cottage(x,z,w,d,0x9b8871,0x515b5e);
- for(const [x,z,w,d] of [[-24,7,6,5],[-24,16,6,6],[12,6,6,5],[24,7,6,5],[14,16,6,6],[24,16,5,5]]){cottage(x,z,w,d,0x927454,0x5b4b43);for(let i=0;i<3;i++){cyl(root,.32,.36,.74,0x725235,x-w/2-1,.37,z-1+i*.7,8);}}
+ // Three varied fishing cottages, leaving the waterfront plaza and amulet storefront open.
+ for(const [x,z,w,d,yaw,wall,top] of [[-24,9,5.5,5,Math.PI/2,0x987c59,0x605041],[23,7,6,5,-Math.PI/2,0x907359,0x4f5558],[17,16,5.5,4.8,Math.PI,0xa28a66,0x63513f]]){const g=cottage(x,z,w,d,wall,top,yaw);for(let i=0;i<2;i++){const barrel=cyl(g,.28,.33,.68,0x725235,-w/2+.55,.34,d/2+.8+i*.65,8);}}
  // Amulet shop has a true open window, interior counter and visible merchant.
  const store=group(root,-14,0,10);const wall=0x81654b,wood=0x4e3930;
  box(store,8,.18,7,0x674e3a,0,.09,0);box(store,8,3.4,.25,wall,0,1.7,-3.5);for(const x of [-4,4])box(store,.25,3.4,7,wall,x,1.7,0);
@@ -37,16 +84,25 @@ export function buildVerto(asset,storageKey){
  box(store,2.2,.95,.55,0x61442f,2.2,.48,2.63);roof(store,8.7,7.65,1.65,3.4,0x494f57);
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 51px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,82);const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,2.95,3.68);sign.userData.ownedTexture=tex;store.add(sign);store.userData.fieldProp=true;solid(-14,10,8.3,7.3);
  points.push({id:'amuletShop',label:'Amulet Store',x:VERTO_STORE.x,z:VERTO_STORE.z,r:1.5,door:true});points.push({id:'vertoReturn',label:'Road to Lupen',x:0,z:-31,r:1.45,door:true});
- // Fishing gear, net racks, boats and crates on the pier.
- for(const [x,z] of [[-8,6],[8,6],[-9,19],[9,19],[-4,28],[4,28],[-6,-14],[6,-14]]){const l=lantern(root,x,z);lamps.push(l);solid(x,z,.45,.45);}
- for(const [x,z] of [[-19,18],[18,19],[8,12],[-6,17],[3,30],[-4,32]]){for(let i=0;i<3;i++)box(root,.62,.55,.62,0x74573f,x+i*.62,.275,z);solid(x+.6,z,2,.65);for(let i=0;i<2;i++){const net=box(root,.07,1.65,.08,0x6c5137,x+i*.8,.825,z-.65);}for(let j=0;j<6;j++){const line=box(root,.035,1.25,.025,0xb3a484,x+.1+j*.12,.85,z-.64);line.rotation.z=.35;}}
- for(const [x,z] of [[-10,29],[11,29],[29,27],[-30,27]]){const boat=group(root,x,-.52,z);boat.rotation.y=hash(x,z)*2;const hull=box(boat,1.4,.43,3.8,0x6f4b35,0,0,0);for(const sign of [-1,1]){const bow=box(boat,1.02,.40,.85,0x725039,0,0,sign*2.03);bow.rotation.y=sign*.14;box(boat,.14,.34,3.6,0x92714c,sign*.65,.23,0);}for(let i=0;i<3;i++)box(boat,1.15,.1,.28,0x9b7954,0,.30,-1+i);}
+ // Ordered lights along street shoulders, dock promenades and the pier, spaced for darkness.
+ const lampPositions=[[-4.9,-26],[4.9,-18],[-4.9,-8],[4.9,-1],[-19,-15.8],[19,-15.8],[-25,-2.5],[25,-2.5],[-20,3],[0,3],[20,3],[-23,19],[-10,19],[10,19],[23,19],[-4.35,28],[4.35,33]];
+ for(const [x,z] of lampPositions){if(colliders.some(c=>Math.abs(c.x-x)<c.w+.65&&Math.abs(c.z-z)<c.d+.65))continue;const l=lantern(root,x,z);l.userData.fieldProp=true;lamps.push(l);const glow=l.children.find(n=>n.isMesh&&n.material?.blending===T.AdditiveBlending);if(glow){glow.position.y=.12;glow.scale.set(1.7,1.7,1);glow.renderOrder=2;}solid(x,z,.68,.68);}
+ // Batched dry grass blades on corrupted soil, with scattered bare trees and rocks from the Lokin route.
+ const grassVerts=[],grassColors=[],grassMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true});
+ const empty=(x,z,pad)=>!street(x,z,pad)&&!colliders.some(c=>Math.abs(c.x-x)<c.w+pad&&Math.abs(c.z-z)<c.d+pad);
+ for(let i=0;i<2900;i++){const x=-29+hash(i,70)*58,z=-31+hash(i,71)*29;if(!empty(x,z,.24)||hash(i,72)<.24)continue;const c=new T.Color([0x70664b,0x877653,0x514e3f,0x66634e][i%4]);for(let j=0;j<4;j++){const a=hash(i,j+80)*6.283,h=.10+hash(i,j+90)*.29,w=.025+hash(i,j+100)*.024,dx=Math.cos(a),dz=Math.sin(a);grassVerts.push(x-dz*w,.005,z+dx*w,x+dz*w,.005,z-dx*w,x+dx*h*.33,h,z+dz*h*.33);for(let k=0;k<3;k++)grassColors.push(c.r,c.g,c.b);}}
+ const grassGeo=new T.BufferGeometry();grassGeo.setAttribute('position',new T.Float32BufferAttribute(grassVerts,3));grassGeo.setAttribute('color',new T.Float32BufferAttribute(grassColors,3));grassGeo.computeVertexNormals();const grass=new T.Mesh(grassGeo,grassMat);root.add(grass);
+ const treeSpots=[];for(let i=0;i<300&&treeSpots.length<32;i++){const x=-29+hash(i,110)*58,z=-31+hash(i,111)*28;if(!empty(x,z,1.25)||treeSpots.some(([a,b])=>Math.hypot(a-x,b-z)<3.2)||Math.hypot(x,z+28)<5)continue;const size=.55+hash(i,112)*.58,g=deadTree(root,x,z,size,i+600);g.userData.fieldProp=true;batchStatic(g);treeSpots.push([x,z]);solid(x,z,.85*size,.85*size);}
+ for(let i=0;i<56;i++){const x=-28+hash(i,120)*56,z=-30+hash(i,121)*28;if(empty(x,z,.50)){const m=rock(root,x,z,.15+hash(i,122)*.23);m.userData.fieldProp=true;}}
+ // Fishing props at the edges; leave spacious unobstructed pedestrian lanes.
+ for(const [x,z] of [[-26,15],[25,13],[-19,20],[18,20]]){const g=group(root,x,0,z);g.userData.fieldProp=true;for(let i=0;i<2;i++)box(g,.68,.57,.66,0x74573f,i*.72,.285,0);for(const xx of [0,1.1])box(g,.07,1.48,.08,0x6c5137,xx,.74,-.65);for(let j=0;j<8;j++){const line=box(g,.023,1.22,.025,0x9f927b,.08+j*.14,.79,-.64);line.rotation.z=.25;}batchStatic(g);solid(x+.5,z,1.9,1.45);}
+ const boats=[];for(const [x,z] of [[-10,29],[11,29],[29,27],[-30,27]]){const boat=group(sea,x,-.52,z),yaw=hash(x,z)*2;boat.rotation.y=yaw;box(boat,1.4,.43,3.8,0x6f4b35,0,0,0);for(const sign of [-1,1]){const bow=box(boat,1.02,.40,.85,0x725039,0,0,sign*2.03);bow.rotation.y=sign*.14;box(boat,.14,.34,3.6,0x92714c,sign*.65,.23,0);}for(let i=0;i<3;i++)box(boat,1.15,.1,.28,0x9b7954,0,.30,-1+i);batchStatic(boat);boats.push({boat,x,z,yaw,phase:hash(x,z)*6.28});}
  // Reuse the native card-battle enemy rigs and patrol/visibility contracts.
  const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot,{fullArena:true,exclude:[actors,sea,dock,paving,sand,shore]});
  const read=id=>Number(localStorage.getItem(storageKey+'.'+id))||0;
  const clear=(x,z)=>vertoWalkable(x,z)&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.45&&Math.abs(z-c.z)<c.d+.45);
  const sight=(a,b)=>{for(let i=1;i<12;i++)if(!clear(a.x+(b.x-a.x)*i/12,a.z+(b.z-a.z)*i/12))return false;return true};
- function spawnEnemy(i,anchor,shadow){let rig,model,mixer,play,look;const actor=group(actors);actor.position.set(anchor[0],0,anchor[1]);actor.rotation.y=i*1.7;const id=shadow?'shadowling'+i:'corrupt'+i;
+ function spawnEnemy(i,anchor,shadow){if(!clear(...anchor)){const initial=anchor;outer:for(let r=.5;r<=6;r+=.5)for(let a=0;a<16;a++){const q=[initial[0]+r*Math.cos(a*Math.PI/8),initial[1]+r*Math.sin(a*Math.PI/8)];if(clear(...q)){anchor=q;break outer;}}}let rig,model,mixer,play,look;const actor=group(actors);actor.position.set(anchor[0],0,anchor[1]);actor.rotation.y=i*1.7;const id=shadow?'shadowling'+i:'corrupt'+i;
   if(shadow){model=createShadowling(T);rig=model.root;rig.scale.setScalar(.9);let kind='Idle',time=0;mixer={update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}};play=k=>{if(k!==kind){kind=k;time=0}};look={variant:'shadowling',level:7};}
   else{rig=asset.scene.clone(true);rig.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});look={...CORRUPT_VARIANTS[i%CORRUPT_VARIANTS.length].look,level:7};const fields=Object.fromEntries(Object.entries(look).map(([k,value])=>[k,{value}]));for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();corruptWizardModel(T,rig,cfg.staffNode,look.corruptStyle);mixer=new T.AnimationMixer(rig);let current=null,kind='';play=k=>{if(kind===k)return;const clip=T.AnimationClip.findByName(asset.animations,k)||T.AnimationClip.findByName(asset.animations,'Idle');const next=mixer.clipAction(clip).reset().play();if(current)current.crossFadeTo(next,.18,false);current=next;kind=k};}
   actor.add(rig);const cone=new T.Mesh(new T.CircleGeometry(4.1,28,Math.PI/2-.55,1.1),new T.MeshBasicMaterial({color:0xbc69df,opacity:.15,transparent:true,side:T.DoubleSide,depthWrite:false}));cone.rotation.x=Math.PI/2;cone.position.y=.17;actor.add(cone);play('Idle');rogues.push({id,actor,rig,model,mixer,play,look,anchor,cone,corrupt:true,ready:read(id),wait:0,goal:null});}
@@ -54,5 +110,5 @@ export function buildVerto(asset,storageKey){
  function patrol(r,dt){const p=r.actor.position;r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*7,z=r.anchor[1]+(Math.random()-.5)*7;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=3+Math.random()*4;}const dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let moving=false;if(d>.12){const step=Math.min(d,dt*.9),x=p.x+dx/d*step,z=p.z+dz/d*step;if(clear(x,z)){p.x=x;p.z=z;r.actor.rotation.y=Math.atan2(dx,dz);moving=true;}else r.goal=null;}r.play(moving?'Walk':'Idle');r.mixer.update(dt);}
  function update(dt,p,allow,detect){for(const r of rogues){r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;if(!r.actor.visible)continue;patrol(r,dt);const dx=p.x-r.actor.position.x,dz=p.z-r.actor.position.z,d=Math.hypot(dx,dz);if(allow&&d<4.1&&(d<.7||(dx*Math.sin(r.actor.rotation.y)+dz*Math.cos(r.actor.rotation.y))/Math.max(.01,d)>.85)&&sight(r.actor.position,p)){detect(r);return;}}}
  function restore(keys,won){clearer.finish();actors.visible=true;for(const r of rogues){if(keys.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;if(won){r.ready=Date.now()+60000;localStorage.setItem(storageKey+'.'+r.id,String(r.ready));}}r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;}}
- let lastWave=0;return {root,actors,colliders,points,rogues,loot,bounds:{x:30,z:35},walkBounds:vertoWalkable,spawn:[0,-28],title:'Verto Pico · Fallen Harbor',tick(t){if(t-lastWave>.1){lastWave=t;for(let i=0;i<wave.count;i++)wave.setY(i,base[i*3+1]+Math.sin(base[i*3]*.16+t*.9+base[i*3+2]*.23)*.10);wave.needsUpdate=true;}for(const {m,x,z,phase} of foam){m.position.x=x+Math.sin(t*.4+phase)*.8;m.position.z=z+Math.sin(t*.7+phase)*.35;}},update,fieldPatrol(dt,c,joined,admit){for(const r of rogues){r.cone.visible=false;r.actor.visible=!joined.has(r.id)&&Date.now()>=r.ready;if(!r.actor.visible)continue;patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,c)&&admit(r))r.actor.visible=false;}},prepareBattle(c,camera,slots){clearer.begin(c,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle(r,won,joined){restore(joined||new Set([r.id]),won)},beginSpectate(c){clearer.begin(c);clearer.fade(1)},endSpectate(keys,won){restore(keys,won)},dispose(){clearer.finish();for(const r of rogues)r.mixer.stopAllAction();}};
+ return {root,actors,colliders,points,rogues,loot,bounds:{x:30,z:35},walkBounds:vertoWalkable,spawn:[0,-28],title:'Verto Pico · Fallen Harbor',tick(t){tide.value=t;for(const {boat,x,z,yaw,phase} of boats){boat.position.set(x+.13*Math.sin(t*.6+phase),-.52+.07*Math.sin(t*1.1+phase),z+.17*Math.cos(t*.55+phase));boat.rotation.set(.025*Math.sin(t*.9+phase),yaw+.025*Math.sin(t*.4+phase),.035*Math.cos(t*1.1+phase));}},update,fieldPatrol(dt,c,joined,admit){for(const r of rogues){r.cone.visible=false;r.actor.visible=!joined.has(r.id)&&Date.now()>=r.ready;if(!r.actor.visible)continue;patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,c)&&admit(r))r.actor.visible=false;}},prepareBattle(c,camera,slots){clearer.begin(c,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle(r,won,joined){restore(joined||new Set([r.id]),won)},beginSpectate(c){clearer.begin(c);clearer.fade(1)},endSpectate(keys,won){restore(keys,won)},dispose(){clearer.finish();waterMat.dispose();plankMat.dispose();texture.dispose();grassMat.dispose();for(const r of rogues)r.mixer.stopAllAction();}};
 }

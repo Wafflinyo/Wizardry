@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {buildVerto,VERTO_STORE} from './sanctuary-3d-verto.mjs?v=0.355.250';
 import {createBossEntrance} from './boss-entrance.mjs?v=0.355.248';
-import {MANOR_ZONES,buildManor} from './sanctuary-3d-manor.mjs?v=0.355.257';
+import {MANOR_ZONES,buildManor} from './sanctuary-3d-manor.mjs?v=0.355.258';
 import {mountWorldMap} from './world-map.mjs?v=0.355.250';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.249';
@@ -16,7 +16,7 @@ import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.249';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.248';
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.215';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.257';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.258';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.253';
 import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.248';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';

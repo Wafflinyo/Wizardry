@@ -83,7 +83,7 @@ function normalize(raw){const d=raw&&typeof raw==='object'?raw:{};return {versio
 function storageKey(owner,id){return 'wizardry.sanctuary.preview.v1.'+encodeURIComponent(owner)+'.'+encodeURIComponent(id);}
 function open(storage,owner,profile,library={}){const key=storageKey(owner,profile?.id||'standalone');let data=normalize(),notice='';try{data=normalize(JSON.parse(storage.getItem(key)||'null'));}catch{notice='Preview storage unavailable. Changes stay in memory.';}return {storage,key,data,profile:profile||null,library,page:data.current==='sanctuary'?'hub':'destination',travel:null,arrivalMethod:'travel',category:'all',selected:'',shopMode:'',shopMessage:'',notice};}
 function persist(ctx,next){ctx.data=normalize(next);try{ctx.storage.setItem(ctx.key,JSON.stringify(ctx.data));ctx.notice='Preview inventory saved on this device.';}catch{ctx.notice='Preview storage unavailable. Changes stay in memory.';}}
-function potionUnlockLevel(id){return ['health','mana'].includes(id)?1:5}
+function potionUnlockLevel(id){return ['health','mana'].includes(id)?1:id==='strength'?8:5}
 function potionUnlocked(ctx,id){return !ctx.profile||ctx.profile.level>=potionUnlockLevel(id)}
 function grantBossLoot(ctx,loot,gold){
  if(!Number.isSafeInteger(gold)||gold<0||!Array.isArray(loot))throw Error('Invalid boss reward');

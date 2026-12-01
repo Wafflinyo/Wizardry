@@ -460,7 +460,7 @@
     if(u.hand.length>=MAX_HAND_SIZE)return null;
     const id=u.drawPile.shift();
     if(id)u.hand.push(id);
-    if(!u.testerDeck)recycleDeck(u);
+    recycleDeck(u);
     return id||null;
   }
   function startHand(u,includeNewest=false){
@@ -1121,7 +1121,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.222").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.223").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -5067,8 +5067,8 @@
     state.plans={};state.sequence=[];state.queueAt=0;state.animation=null;
     // Draw ONE new card per round for every living wizard (if room).
     // Skipping a turn with five cards never causes a six-card hand.
-    for(const u of state.units)if(u.hp>0&&!u.dummy)drawCard(u);
     admitFieldJoins();
+    for(const u of state.units)if(u.hp>0&&!u.dummy){recycleDeck(u);if(u.hand.length<MAX_HAND_SIZE)drawCard(u);}
     halaRoundStart();
     state.phase="planning";state.planningSide=window.WizardrySession?.active?(state.units.find(u=>u.peerId===window.WizardrySession.peerId)?.team||0):0;
     nearestAvailableCaster();
@@ -6696,8 +6696,8 @@
       else if(card.id==="arrows")window.WIZARDRY_FLAMING_ARROWS_V80?.drawPortrait(c,width,height);
       else window.WIZARDRY_CARD_ART_V70?.draw(card.id,c,width,height);
   }
-  function drawCardArts(){
-    const cards=[...(ui.hand?.children||[]),...(document.querySelectorAll?.("[data-binder-art]")||[])];
+  function drawCardArts(container=null){
+    const cards=container?.querySelectorAll?[...container.querySelectorAll("[data-binder-art]")]:[...(ui.hand?.children||[]),...(document.querySelectorAll?.("[data-binder-art]")||[])];
     for(const b of cards){
       if(b.hidden)continue;
       const card=BY_ID[b.dataset.card];

@@ -105,7 +105,7 @@ export function buildForest(asset,storageKey){
  }
  function update(dt,player,allow,detect,time,spectating=null){
   points.length=0;points.push(...routePoints);points.push({id:'forestReturn',label:'Return to Lupen’s Sanctuary',x:0,z:-21,r:1.4,door:true});
-  for(const l of loot){if(!Number.isFinite(l.x)&&Date.now()>=l.ready&&!l.pending)chooseLoot(l);l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);if(l.g.visible){l.model.position.y=.27+.045*Math.sin(time*2.4);l.model.rotation.y=time*.38;l.ring.scale.setScalar(1+.08*Math.sin(time*3));l.halo.material.opacity=.55+.12*Math.sin(time*2.7);l.sparkles.forEach((s,i)=>{const a=time*.85+i*Math.PI/2;s.position.set(Math.cos(a)*.32,.25+.14*Math.sin(time*2+i),Math.sin(a)*.32)});points.push({id:l.id,label:l.label,x:l.x,z:l.z,r:1.35,loot:l})}}
+  for(const l of loot){if(!Number.isFinite(l.x)&&Date.now()>=l.ready&&!l.pending)chooseLoot(l);l.g.visible=!l.pending&&Date.now()>=l.ready&&Number.isFinite(l.x);if(l.g.visible){l.model.position.y=.27+.045*Math.sin(time*2.4);l.model.rotation.y=time*.38;l.ring.scale.setScalar(1+.08*Math.sin(time*3));l.halo.material.opacity=.55+.12*Math.sin(time*2.7);l.sparkles.forEach((s,i)=>{const a=time*.85+i*Math.PI/2;s.position.set(Math.cos(a)*.32,.25+.14*Math.sin(time*2+i),Math.sin(a)*.32)});points.push({id:l.id,label:l.label,x:l.x,z:l.z,r:2.0,loot:l})}}
   for(const r of rogues){if(spectating?.has(r.id))continue;r.actor.visible=Date.now()>=r.ready;if(!r.actor.visible)continue;
    const p=r.actor.position;r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*8,z=r.anchor[1]+(Math.random()-.5)*8;r.goal=clear(x,z,r)?[x,z]:r.anchor;r.wait=3+Math.random()*4}
    const dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let walking=false;

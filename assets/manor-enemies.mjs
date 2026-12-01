@@ -66,7 +66,7 @@ export function createManorEnemy(T,variant){
   boulder(torso,0,0,0,.55,.49,.36);boulder(body,0,.80,0,.36,.26,.29);boulder(head,0,0,0,.33,.29,.31);boulder(torso,0,-.34,-.04,.38,.26,.29);
   // The torso retains the same flowing surface as the limbs; no separate bright chest orb.
   for(const s of [-1,1]){
-   // Narrow angular red eyes recessed beneath heavy stone brows.
+   // Narrow angular red eyes with dark sockets, without eyebrows.
    const socketMat=new T.MeshStandardMaterial({color:0x2f211e,roughness:1,flatShading:true,side:T.DoubleSide});
    const eyeMat=new T.MeshBasicMaterial({color:0xff101c,side:T.DoubleSide,toneMapped:false});
    const edgeMat=new T.MeshBasicMaterial({color:0xff5555,side:T.DoubleSide,toneMapped:false});
@@ -78,7 +78,7 @@ export function createManorEnemy(T,variant){
    wedge([[.047,-.018],[.211,.066],[.193,-.024]],.349,.009,eyeMat);
    // Small hot inner highlight, not a cartoon outline.
    wedge([[.078,-.009],[.188,.046],[.177,.027]],.358,.002,edgeMat);
-   wedge([[.021,.015],[.235,.112],[.218,.164],[.016,.052]],.235,.102,socketMat);
+
    boulder(head,s*.22,-.16,.10,.145,.12,.14);
    const shoulder=group(torso,s*.45,.27,0),elbow=group(shoulder,s*.11,-.37,0),wrist=group(elbow,s*.06,-.34,.018);
    boulder(shoulder,s*.12,-.06,0,.31,.29,.29);boulder(elbow,0,0,0,.165,.15,.16);boulder(elbow,s*.035,-.17,0,.235,.25,.235);boulder(wrist,0,-.12,.025,.27,.20,.25);arms.push({shoulder,elbow,wrist});

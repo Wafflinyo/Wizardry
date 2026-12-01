@@ -1120,7 +1120,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.215").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.217").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -2023,6 +2023,7 @@
     if(state.units.some(u=>u.hp>0&&(window.WizardrySession?.active?u.isHuman:u.id===state.humanByTeam[u.team])&&
       !requiresRest(u)&&!state.plans[u.id]))return;
     autoFill(0);autoFill(1);
+    rollHalaFear();
     const plans=turnOrder().map(u=>state.plans[u.id]).filter(Boolean),order=[...plans.filter(p=>p.potion),...plans.filter(p=>!p.potion)];
     planUndo.clear();
     state.plans=Object.freeze(Object.fromEntries(Object.entries(state.plans)
@@ -2635,6 +2636,7 @@
       const action=state.sequence[state.queueAt++],c=getUnit(action.casterId),card=BY_ID[action.cardId];
       if(checkBattleEnd())return;
       if(!c||c.hp<=0)continue;
+      if(c.halaFearRound===state.round){c.halaFearRound=null;c.passedRound=state.round;flash(c,'FEAR · TURN SKIPPED','#d4c0eb');recordBattleEvent(c.name+' loses this turn to Hala Ghoul’s Fear.');state.skipCue={source:c.id,remaining:900,reason:'hala_fear'};paintUI();return;}
       if(c.staggerBreak){flash(c,"STAGGER · SKIPPED","#d5a8ff");recordBattleEvent(c.name+" loses an action to stagger.");continue;}
       if(petrified(c)){c.passedRound=state.round;flash(c,"PETRIFIED · SKIP","#c4b5a4");recordBattleEvent(c.name+" cannot act while petrified.");continue;}
       if(action.potion){
@@ -3056,6 +3058,7 @@
     const [status]=u.statuses.splice(at,1);
     if(kind==='recharge')u.rechargeRound=null;
     if(kind==='ghost_babies'){u.halaHits=0;u.halaGrowth=0;}
+    if(kind==='decay_mark'&&status.halaDecaySource){const hala=getUnit(status.halaDecaySource);if(hala?.halaBoss&&hala.halaDecayTargetId===u.id){hala.halaDecayTargetId=null;hala.halaDecayDue=state.round+3+Math.floor(Math.random()*3);}}
     if(kind==='yelvin_growth'){u.yelvinGrowth=0;u.yelvinDarkCasts=0;}
     if(kind==="lifevine"){
       const partner=getUnit(status.partnerId);
@@ -3158,7 +3161,32 @@
     return true;
   }
   function tierOneDeck(schools){const pool=CARDS.filter(c=>schools.includes(c.school)&&Builds.spellTier(CARDS,c)===1);const deck=[];for(const school of schools){const blast=pool.find(c=>c.school===school&&c.cost===1);if(blast)deck.push(blast.id,blast.id,blast.id)}for(let i=0;deck.length<24&&i<pool.length*3;i++){const c=pool[i%pool.length];if(deck.filter(id=>id===c.id).length<3)deck.push(c.id)}while(deck.length<24&&pool.length)deck.push(pool[deck.length%pool.length].id);return Builds.shuffle(deck,Math.random)}
-  function configureHala(u,n){const hp=[4000,6000,8000,10000][Math.max(0,Math.min(3,n-1))];Object.assign(u,{name:'Hala Ghoul',halaBoss:true,worldLook:{variant:'halaGhoul'},hp,maxHp:hp,mana:25,maxMana:25,level:5,masteries:['nature','water'],skills:{hp:0,mana:0,nature:0,water:0},grimoire:tierOneDeck(['nature','water']),halaHits:0,halaGrowth:0,halaWave:0,stagger:0,staggerMax:180+60*(n-1),staggerBreak:false,towerDamageScale:1});startHand(u);forceBossRune(u,{kind:'ghost_babies',school:'time',value:0,waiting:false});}
+  function configureHala(u,n){const hp=[4000,6000,8000,10000][Math.max(0,Math.min(3,n-1))];Object.assign(u,{name:'Hala Ghoul',halaBoss:true,worldLook:{variant:'halaGhoul'},hp,maxHp:hp,mana:25,maxMana:25,level:5,masteries:['nature','water'],skills:{hp:0,mana:0,nature:0,water:0},grimoire:tierOneDeck(['nature','water']),halaHits:0,halaGrowth:0,halaWave:0,halaDecayDue:state.round+2+Math.floor(Math.random()*3),halaDecayTargetId:null,stagger:0,staggerMax:180+60*(n-1),staggerBreak:false,towerDamageScale:1});startHand(u);forceBossRune(u,{kind:'ghost_babies',school:'time',value:0,waiting:false});}
+  // The boss uses the same single-use Decay of Strength rune as normal spells.
+  function halaRoundStart(){
+    const hala=state.units.find(u=>u.halaBoss&&u.hp>0);if(!hala)return;
+    if(hala.halaDecayTargetId){
+      const marked=getUnit(hala.halaDecayTargetId);
+      if(marked?.hp>0&&marked.statuses.some(s=>s.kind==='decay_mark'&&s.halaDecaySource===hala.id))return;
+      hala.halaDecayTargetId=null;hala.halaDecayDue=state.round+2+Math.floor(Math.random()*3);
+    }
+    if(state.round<hala.halaDecayDue)return;
+    // Respect the ordinary rune cap and avoid overwriting another spell's mark.
+    const candidates=alive(0).filter(u=>!u.statuses.some(s=>s.kind==='decay_mark')&&canReceiveDebuff(u,'decay_mark'));
+    if(!candidates.length)return;
+    const target=candidates[Math.floor(Math.random()*candidates.length)];
+    applyDecayOfStrength(target,.20,'dark');
+    const mark=target.statuses.find(s=>s.kind==='decay_mark');if(!mark)return;
+    mark.halaDecaySource=hala.id;hala.halaDecayTargetId=target.id;
+    recordBattleEvent('Hala Ghoul inflicts Decay of Strength on '+target.name+'.');
+  }
+  function rollHalaFear(){
+    const hala=state.units.find(u=>u.halaBoss&&u.hp>0);if(!hala)return;
+    for(const u of alive(0)){
+      if(u.halaFearRolledRound===state.round)continue;
+      u.halaFearRolledRound=state.round;u.halaFearRound=Math.random()<.20?state.round:null;
+    }
+  }
   function halaDamageInstance(hala){if(alive(1).some(u=>u.ghostBaby))return;const rune=forceBossRune(hala,{kind:'ghost_babies',school:'time',value:0,waiting:false});hala.halaHits=(hala.halaHits||0)+1;hala.halaGrowth=hala.halaHits;rune.value=hala.halaHits;flash(hala,'GHOST BABIES ×'+rune.value,'#a5e2dd');if(hala.halaHits<5)return;const count=Math.min(3,Math.max(1,state.fieldPartySize||1));state.units=state.units.filter(u=>!u.ghostBaby);hala.halaWave=(hala.halaWave||0)+1;for(let i=1;i<=count;i++){const key='ghostBaby'+hala.halaWave+'-'+i;const u=makeFieldJoinUnit({team:1,index:i,key,look:{variant:'ghostBaby'}});Object.assign(u,{id:'e'+i+'g'+hala.halaWave,name:'Ghost Baby',ghostBaby:true,hp:1200,maxHp:1200,mana:15,maxMana:15,level:3,masteries:['water'],skills:{hp:0,mana:0,water:0},grimoire:tierOneDeck(['water']),towerDamageScale:1,worldLook:{variant:'ghostBaby'}});startHand(u);state.units.push(u);}rune.waiting=true;recordBattleEvent('Hala Ghoul summons '+count+' Ghost '+(count===1?'Baby':'Babies')+'.');}
   function yelvinScale(n){return (1+.25*(Math.max(1,Math.min(4,n||1))-1))/1.75;}
   function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:Math.round(35*k),maxMana:Math.round(35*k),yelvinScale:k,hp:Math.round(12000*k),maxHp:Math.round(12000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(180*(1+.5*(Math.max(1,Math.min(4,n||1))-1))),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
@@ -5038,6 +5066,7 @@
     // Skipping a turn with five cards never causes a six-card hand.
     for(const u of state.units)if(u.hp>0&&!u.dummy)drawCard(u);
     admitFieldJoins();
+    halaRoundStart();
     state.phase="planning";state.planningSide=window.WizardrySession?.active?(state.units.find(u=>u.peerId===window.WizardrySession.peerId)?.team||0):0;
     nearestAvailableCaster();
     recordBattleEvent("Choose a spell and target.");
@@ -5163,7 +5192,7 @@
       history.lastMarkup=logMarkup;
       history.innerHTML=logMarkup||"<li>No actions yet.</li>";
     }
-    if(state.skipCue)ui.hint.textContent=(getUnit(state.skipCue.source)?.name||"Wizard")+(state.skipCue.reason==="lightning_field"?" · Shocked by Lightning Field":" · Skip");
+    if(state.skipCue)ui.hint.textContent=(getUnit(state.skipCue.source)?.name||"Wizard")+(state.skipCue.reason==="lightning_field"?" · Shocked by Lightning Field":state.skipCue.reason==='hala_fear'?" · Fear — turn skipped":" · Skip");
     else if(!planning&&state.animation?.stage==="raising")ui.hint.textContent=getUnit(state.animation.source)?.name+" raises their staff toward the center...";
     ui.handTitle.textContent=(c?c.name:"Your wizard")+" · "+(c?.hand?.length||0)+"/5";
     ui.mana.textContent=(c?c.mana:0)+" / "+(c?.maxMana||MAX_MANA)+" MANA";

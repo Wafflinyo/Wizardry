@@ -56,14 +56,44 @@ export function ringFade(ring,amount){if(ring)ring.traverse(n=>{if(n.isMesh)n.ma
 // Only objects close enough to an encounter need individual batches. All distant
 // woodland remains combined into the ordinary low-draw-call scenery batches.
 export function fieldProp(parent,x,z){const g=new T.Group();g.userData.fieldProp=true;g.userData.fieldX=x;g.userData.fieldZ=z;parent.add(g);return g}
-export function sceneClearer(root,grassUniforms,loot){
+export function sceneClearer(root,grassUniforms,loot,options={}){
  let selected=[],center=null;
  function finish(){for(const item of selected){item.root.visible=item.visible;for(const m of item.meshes){m.mesh.material=m.original;for(const c of m.clones)c.dispose()}}selected=[];center=null;grassUniforms.fade.value=0}
  function begin(at,camera=null,slots=[]){finish();center=at.clone();center.fieldYaw=at.fieldYaw;center.fieldDepth=at.fieldDepth;const origin=fieldOrigin(at);grassUniforms.center.value.set(origin.x,origin.z);root.updateMatrixWorld(true);
-  camera?.updateMatrixWorld(true);const targets=slots.map(v=>{const floor=v.clone().project(camera),head=v.clone().add(new T.Vector3(0,2.6,0)).project(camera);return {x:floor.x,y0:floor.y-.08,y1:head.y+.08}});const projectsOverSlot=b=>{if(!camera)return false;let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){const q=new T.Vector3(x,y,z).project(camera);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)}return targets.some(t=>x1>=t.x-.105&&x0<=t.x+.105&&y1>=t.y0&&y0<=t.y1)};
-  const candidates=[];root.traverse(n=>{if(n.userData.fieldProp)candidates.push(n)});
-  for(const g of candidates){const bounds=new T.Box3().setFromObject(g);if(bounds.isEmpty())continue;const x=T.MathUtils.clamp(origin.x,bounds.min.x,bounds.max.x),z=T.MathUtils.clamp(origin.z,bounds.min.z,bounds.max.z);if(!insideField(x,z,at,.05)&&!projectsOverSlot(bounds))continue;
-   const item={root:g,visible:g.visible,meshes:[]};g.traverse(n=>{if(!n.isMesh)return;const original=n.material,clones=(Array.isArray(original)?original:[original]).map(m=>{const c=m.clone();c.transparent=true;c.depthWrite=false;return c});item.meshes.push({mesh:n,original,clones,opacity:clones.map(m=>m.opacity)});n.material=Array.isArray(original)?clones:clones[0]});selected.push(item)
+  camera?.updateMatrixWorld(true);
+  const targets=camera?slots.map(v=>{const floor=v.clone().project(camera),head=v.clone().add(new T.Vector3(0,2.6,0)).project(camera);return {x:floor.x,y0:floor.y-.08,y1:head.y+.08}}):[];
+  const projectBounds=b=>{let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;for(const x of [b.min.x,b.max.x])for(const y of [b.min.y,b.max.y])for(const z of [b.min.z,b.max.z]){const q=new T.Vector3(x,y,z).project(camera);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x);y0=Math.min(y0,q.y);y1=Math.max(y1,q.y)}return {x0,x1,y0,y1}};
+  // Test the rotated elliptical footprint against each object's world bounding box.
+  // Clamping to its center alone misses long platforms and diagonal wall sections.
+  const yaw=at.fieldYaw??WORLD_CAMERA_YAW,co=Math.cos(yaw),si=Math.sin(yaw),depth=at.fieldDepth||1,rx=FIELD_RX+.12,rz=FIELD_RZ+.12;
+  const local=(x,z)=>[(co*(x-origin.x)-si*(z-origin.z))/rx,(si*(x-origin.x)+co*(z-origin.z))/(rz*depth)];
+  function overlapsGround(b){
+   if(origin.x>=b.min.x&&origin.x<=b.max.x&&origin.z>=b.min.z&&origin.z<=b.max.z)return true;
+   const corners=[[b.min.x,b.min.z],[b.max.x,b.min.z],[b.max.x,b.max.z],[b.min.x,b.max.z]].map(p=>local(...p));
+   for(let i=0;i<4;i++){const a=corners[i],q=corners[(i+1)%4],dx=q[0]-a[0],dz=q[1]-a[1],t=T.MathUtils.clamp(-(a[0]*dx+a[1]*dz)/Math.max(1e-10,dx*dx+dz*dz),0,1);if((a[0]+dx*t)**2+(a[1]+dz*t)**2<=1)return true;}return false;
+  }
+  // Interior battles also clear foreground props projected across any part of the ring,
+  // not only props directly in front of occupied character slots.
+  let arenaScreen=null;
+  if(camera&&options.fullArena){
+   const coords=[];for(let i=0;i<96;i++){const a=i*Math.PI/48,x=Math.cos(a)*rx,z=Math.sin(a)*rz*depth;const q=new T.Vector3(origin.x+x*co+z*si,FIELD_MARK_Y,origin.z-x*si+z*co).project(camera);coords.push(q);}
+   arenaScreen={x0:Math.min(...coords.map(q=>q.x)),x1:Math.max(...coords.map(q=>q.x)),y0:Math.min(...coords.map(q=>q.y)),y1:Math.max(...coords.map(q=>q.y))};
+  }
+  function projectsOverField(b){if(!camera)return false;const q=projectBounds(b);
+   if(targets.some(t=>q.x1>=t.x-.105&&q.x0<=t.x+.105&&q.y1>=t.y0&&q.y0<=t.y1))return true;
+   if(!arenaScreen)return false;
+   // Test against the projected ellipse rather than erasing objects in its empty corners.
+   const mx=(arenaScreen.x0+arenaScreen.x1)*.5,my=(arenaScreen.y0+arenaScreen.y1)*.5,dx=Math.max(.001,(arenaScreen.x1-arenaScreen.x0)*.5),dy=Math.max(.001,(arenaScreen.y1-arenaScreen.y0)*.5);
+   return ((T.MathUtils.clamp(mx,q.x0,q.x1)-mx)/dx)**2+((T.MathUtils.clamp(my,q.y0,q.y1)-my)/dy)**2<=1;
+  }
+  const skip=new Set(options.exclude||[]),candidates=[];
+  function visit(n){if(skip.has(n)||n.userData.fieldGround||!n.visible)return;if(n.userData.fieldProp){candidates.push(n);return;}if(options.fullArena&&(n.isMesh||n.isPoints||n.isLine||n.isSprite)){candidates.push(n);return;}for(const child of n.children)visit(child);}
+  visit(root);
+  for(const g of candidates){const bounds=new T.Box3().setFromObject(g);if(bounds.isEmpty())continue;
+   // Preserve the original walkable stone/ground beneath the decal, but not elevated platforms.
+   if(options.fullArena&&bounds.max.y<=FIELD_MARK_Y-.012)continue;
+   if(!overlapsGround(bounds)&&!projectsOverField(bounds))continue;
+   const item={root:g,visible:g.visible,meshes:[]};g.traverse(n=>{if(!(n.isMesh||n.isPoints||n.isLine||n.isSprite)||!n.material)return;const original=n.material,clones=(Array.isArray(original)?original:[original]).map(m=>{const c=m.clone();c.transparent=true;c.depthWrite=false;return c});item.meshes.push({mesh:n,original,clones,opacity:clones.map(m=>m.opacity)});n.material=Array.isArray(original)?clones:clones[0]});selected.push(item);
   }
  }
  function fade(amount){const alpha=1-T.MathUtils.clamp(amount,0,1);grassUniforms.fade.value=1-alpha;for(const item of selected){item.root.visible=item.visible&&alpha>.005;for(const m of item.meshes)for(let i=0;i<m.clones.length;i++)m.clones[i].opacity=m.opacity[i]*alpha}}

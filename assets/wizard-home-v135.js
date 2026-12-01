@@ -274,7 +274,7 @@ function launchTownBattlePreview(){
  const storyFrame=()=>el('story3dFrame')?.contentWindow;
  function questKey(){return 'wizardry.lost-contact.'+encodeURIComponent(storyOwner)+'.'+storyWizardId}
  const invasionTargets=[4,6,8,12];
- window.WizardryHalaKey=action=>{if(!active||active.id!==storyWizardId||townBattlePreview)return false;const key=questKey()+'.halaKey';if(action==='has')return stored(key,false)===true;if(action==='collect'){localStorage.setItem(key,'true');return true}return false};
+ window.WizardryHalaKey=action=>{if(!active||active.id!==storyWizardId||townBattlePreview)return false;const key=questKey()+'.halaKey';if(action==='has')return stored(key,false)===true;if(action==='collect'){if(stored(key,false)===true)return false;const c=inventoryContext();if(!c)return false;window.WizardrySanctuary.grantBossLoot(c,[{kind:'item',id:'oldCathedralKey',qty:1}],0);localStorage.setItem(key,'true');return true}return false};
  function shevaKey(){return questKey()+'.sheva'}
  function shevaStage(){return Number(stored(shevaKey(),0))||0}
  window.WizardryReadShevaQuest=()=>active?.id===storyWizardId?{title:'Find Sheva',stage:shevaStage(),xp:150,gold:200,steps:[{label:'Find Sheva in Lokin Town',done:shevaStage()>=2},{label:'Escort Sheva on foot to Saloz by the teleportation shrine',done:shevaStage()>=3},{label:'Quest Complete',done:shevaStage()>=3}]}:null;

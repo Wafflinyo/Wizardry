@@ -6,7 +6,10 @@ export const BOSS_INTRO_LINES={
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)};
 export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,onDone,preview=false}){
  const isFana=id==='fana',rig=npc.rig,actor=npc.actor,lines=BOSS_INTRO_LINES[id];
- const find=name=>rig.getObjectByName(name)||rig.getObjectByName(name.replace('_',''));
+ // GLTF names are "Hand -1" / "Hand 1", not Wrist. GLTFLoader sanitizes spaces.
+ const normalize=s=>s.toLowerCase().replace(/[^a-z0-9-]/g,'');
+ const byName=new Map();rig.traverse(n=>byName.set(normalize(n.name),n));
+ const find=name=>byName.get(normalize(name.replace(/^Wrist/,'Hand')))||byName.get(normalize(name));
  const names=['Pelvis','Spine','Head',...[-1,1].flatMap(s=>['Hip','Knee','Ankle','Shoulder','Elbow','Wrist'].map(n=>n+'_'+s))];
  const bones=new Map(names.map(n=>[n,find(n)]).filter(([,b])=>b));
  npc.play('Idle');npc.mixer.update(0);
@@ -35,9 +38,14 @@ export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,
   restorePose();actor.position.copy(origin);actor.rotation.y=isFana?Math.PI*(1-ease(line<1?0:line===1?time/.78:1)):0;
   if(isFana){
    angle('Spine',.025*Math.sin(total*3),line===3?-.12*ease(time/.3):0);angle('Head',0,line===1?.10*Math.sin(Math.PI*ease(time/.8)):0);
-   if(line===3){const up=ease(time/.30),relax=ending?ease((time-2.4)/.7):0,k=up*(1-.25*relax);rig.updateWorldMatrix(true,true);
-    const shoulder=bones.get('Shoulder_-1');if(shoulder){const target=shoulder.parent.localToWorld(shoulder.position.clone().add(new T.Vector3(-.32,.46,.32)));aimArm(-1,target,k);}
-    angle('Wrist_-1',-.24*k,0,-.15*k);
+   if(line===3){const wind=ease(time/.17),up=ease((time-.17)/.23),k=wind;rig.updateWorldMatrix(true,true);
+    // Free hand rises above shoulder level, staff arm sweeps outward with it.
+    for(const s of [-1,1]){const shoulder=bones.get('Shoulder_'+s);if(!shoulder)continue;
+     const offset=new T.Vector3(s*(s===1?.25:.33),s===1?-.08+.46*up:-.12+.34*up,.12+.07*up);
+     const target=shoulder.parent.localToWorld(shoulder.position.clone().add(offset));aimArm(s,target,k);
+     angle('Wrist_'+s,-.15*k,0,s*.18*k);
+    }
+    angle('Spine',-.12*up,0,-.055*up);angle('Head',-.09*up);
    }
   }else{
    const reveal=line===3?ease(time/.62):0,stand=ending?ease((time-2.3)/.65):0,kneel=1-stand;
@@ -53,9 +61,17 @@ export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,
    rig.updateWorldMatrix(true,true);
    if(head)for(const s of [-1,1]){
     // Hands cover both sides of the face until the final line reveals it.
-    const cover=head.localToWorld(new T.Vector3(s*.113,.145,.235));
-    const lower=head.localToWorld(new T.Vector3(s*.33,-.38,.06));
-    aimArm(s,cover.lerp(lower,reveal),kneel*(1-.65*reveal));angle('Wrist_'+s,-.22*(1-reveal),0,s*.12*(1-reveal));
+    const cover=head.localToWorld(new T.Vector3(s*.075,.060,.244));
+    const lower=head.localToWorld(new T.Vector3(s*.37,-.40,.08));
+    aimArm(s,cover.lerp(lower,reveal),kneel);
+    // The fingers point upward along the face, palms turned toward the cheeks.
+    const hand=bones.get('Wrist_'+s);if(hand?.parent){
+     rig.updateWorldMatrix(true,true);
+     const headQ=head.getWorldQuaternion(new T.Quaternion());
+     const handQ=headQ.multiply(new T.Quaternion().setFromEuler(new T.Euler(0,0,s*Math.PI*.94)));
+     const local=hand.parent.getWorldQuaternion(new T.Quaternion()).invert().multiply(handQ);
+     hand.quaternion.slerp(local,(1-reveal)*kneel);
+    }
    }
   }
   rig.updateWorldMatrix(true,true);
@@ -63,18 +79,18 @@ export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,
  function shot(){
   const a=aspect(),face=head?head.localToWorld(new T.Vector3(0,.16,0)):origin.clone().add(new T.Vector3(0,1.65,0));
   const final=line===3,close=final&&!isFana?ease(time/.72):0;
-  const span=isFana?(final?1.28:1.53):(1.27-.79*close);
+  const span=isFana?(final?1.62:1.80):(1.27-.79*close);
   const half=Math.max(span,(isFana?.83:.38)/Math.max(.45,a));
-  const target=isFana?origin.clone().add(new T.Vector3(0,1.28,0)):face.clone().lerp(origin.clone().add(new T.Vector3(0,.92,0)),(1-close)*.57);
-  const dest=isFana?origin.clone().add(new T.Vector3(.48,1.75,5.8)):face.clone().add(new T.Vector3(.13,.18,3.5));
+  const target=isFana?origin.clone().add(new T.Vector3(0,1.65,0)):face.clone().lerp(origin.clone().add(new T.Vector3(0,.92,0)),(1-close)*.57);
+  const dest=isFana?origin.clone().add(new T.Vector3(.32,1.67,3.75)):face.clone().add(new T.Vector3(.13,.18,3.5));
   const blend=ease(total/1.25);
   camera.position.copy(cameraStart).lerp(dest,blend);
-  const sh=final?Math.max(0,1-time/.68)*(isFana?.10:.045):0;
-  camera.position.x+=Math.sin(time*75)*sh;camera.position.y+=Math.cos(time*91)*sh*.65;
-  const old=cameraQ.clone();camera.lookAt(target);camera.quaternion.copy(old.slerp(camera.quaternion.clone(),blend));
+  const sh=final?(isFana?ease(time/.16)*Math.max(0,1-(time-.35)/1.15)*.28:Math.max(0,1-time/.68)*.045):0;
+  camera.position.x+=Math.sin(time*39)*sh;camera.position.y+=Math.cos(time*53)*sh*.65;
+  const old=cameraQ.clone();camera.lookAt(target);camera.quaternion.copy(old.slerp(camera.quaternion.clone(),blend));if(sh)camera.rotateZ(Math.sin(time*32)*sh*.22);
   camera.left=T.MathUtils.lerp(frustum[0],-half*a,blend);camera.right=T.MathUtils.lerp(frustum[1],half*a,blend);camera.top=T.MathUtils.lerp(frustum[2],half,blend);camera.bottom=T.MathUtils.lerp(frustum[3],-half,blend);camera.zoom=1;camera.updateProjectionMatrix();
  }
- function next(){if(finished||ending||line<0||(line===3&&time<.95)||(line===1&&isFana&&time<.78))return;if(line<lines.length-1){line++;time=0;onLine(lines[line],line,false);}else{ending=true;time=Math.max(time,2.05);onLine(lines[line],line,true);}}
+ function next(){if(finished||ending||line<0||(line===3&&time<1.55)||(line===1&&isFana&&time<.78))return;if(line<lines.length-1){line++;time=0;onLine(lines[line],line,false);}else{ending=true;time=Math.max(time,2.05);onLine(lines[line],line,true);}}
  function complete(){
   if(finished)return;finished=true;restorePose();actor.rotation.y=0;if(staff)staff.visible=staffWas;player.visible=playerWas;camera.zoom=originalZoom;npc.mixer.update(0);onDone();
  }

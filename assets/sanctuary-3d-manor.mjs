@@ -3,7 +3,7 @@ import {sceneClearer,insideField,fieldGrassMaterial,fieldProp} from './sanctuary
 import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial,FOREST_OFFSET} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {rock,batchStatic,lantern} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createManorEnemy} from './manor-enemies.mjs?v=2';
+import {createManorEnemy} from './manor-enemies.mjs?v=3';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.159';
 import {FANA_LOOK,applyFanaModel} from './fana-3d.mjs?v=1';
 export const MANOR_ZONES=['manorApproach','manorGround','manorSecond','manorThird'];

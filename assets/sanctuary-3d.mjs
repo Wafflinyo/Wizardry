@@ -4,17 +4,17 @@ import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.215';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.223';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.224';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.215';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.223';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.224';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.183';
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.215';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.223';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.224';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.215';
-import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.223';
+import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.224';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const isHouse=id=>['shevaHouse','keyHouse'].includes(id);
 const isChapel=id=>['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest'].includes(id);
@@ -40,7 +40,7 @@ function fieldCameraFrame(vw,vh,zoom=0){
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
-import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.223';
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.224';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
@@ -176,7 +176,7 @@ try{
  const circle=createFieldRing(scene,new T.Vector3());ringFade(circle,1);circle.visible=false;
  let observed=null,joinPending=false,joinRetry=0,partyHudAt=0,partyLeader=null;
  window.WizardryWorldPosition=()=>({zone:inside||'sanctuary',x:player.position.x,z:player.position.z,yaw:player.rotation.y,walking:lastWalking,running:lastRunning,cutscene:!!(cinematic||uiStory?.open),hp:worldVitals?.hp,mana:worldVitals?.mana});
- window.WizardryPartyUpdate=data=>{partyPeers=data?.members||{};window.WizardryChapelPartySize=Math.max(1,Object.keys(partyPeers).length);partyBattle=data?.encounter||null;partySelf=data?.peer||'';partyLeader=data?.leader||null;partyCode=data?.inviteCode||data?.room||'';if(performance.now()-partyHudAt>350||!data){partyHudAt=performance.now();try{window.WizardryPartyHud.draw(el('worldPartyHud'),data,window.WizardryPartyPortrait,p=>parent.WizardryStoryStats?.(p))}catch(e){console.warn('Party HUD',e)}}const connected=!!partyCode,waiting=!!data?.waitingForFriends,group=connected&&!waiting;el('storyPartyStatus').textContent=waiting?'Open · Friends can join from their Friends List.':group?'Party '+Object.keys(partyPeers).length+'/4 · '+partyCode:'Private · Play solo or open your party to friends.';el('partyCreate').hidden=connected;el('partyJoin').hidden=group;el('partyCode').parentElement.hidden=group;el('partyCopy').hidden=!group;el('partyLeave').hidden=!group;el('partyPrivacy').disabled=connected&&data.leader!==partySelf;el('partyPrivacy').value=data?.open?'open':'private';el('partyFind').hidden=group;if(group)el('partyFriends').replaceChildren();};
+ window.WizardryPartyUpdate=data=>{partyPeers=Object.fromEntries(Object.entries(data?.members||{}).map(([id,m])=>[id,m.pos?.zone==='chapelBasement'&&m.pos.x>16?{...m,pos:{...m.pos,zone:'chapelRest',x:m.pos.x-22}}:m]));window.WizardryChapelPartySize=Math.max(1,Object.keys(partyPeers).length);partyBattle=data?.encounter||null;partySelf=data?.peer||'';partyLeader=data?.leader||null;partyCode=data?.inviteCode||data?.room||'';if(performance.now()-partyHudAt>350||!data){partyHudAt=performance.now();try{window.WizardryPartyHud.draw(el('worldPartyHud'),data,window.WizardryPartyPortrait,p=>parent.WizardryStoryStats?.(p))}catch(e){console.warn('Party HUD',e)}}const connected=!!partyCode,waiting=!!data?.waitingForFriends,group=connected&&!waiting;el('storyPartyStatus').textContent=waiting?'Open · Friends can join from their Friends List.':group?'Party '+Object.keys(partyPeers).length+'/4 · '+partyCode:'Private · Play solo or open your party to friends.';el('partyCreate').hidden=connected;el('partyJoin').hidden=group;el('partyCode').parentElement.hidden=group;el('partyCopy').hidden=!group;el('partyLeave').hidden=!group;el('partyPrivacy').disabled=connected&&data.leader!==partySelf;el('partyPrivacy').value=data?.open?'open':'private';el('partyFind').hidden=group;if(group)el('partyFriends').replaceChildren();};
  if(story&&!battlePreview){el('storyPartyPanel').hidden=false;for(const [id,command] of [['partyCreate','create'],['partyJoin','join'],['partyLeave','leave']])el(id).onclick=async()=>{try{el('storyPartyStatus').textContent='Connecting…';await parent.WizardryStoryPartyCommand(command,el('partyCode').value.trim(),el('partyPrivacy').value==='open');}catch(e){el('storyPartyStatus').textContent=e.message}};el('partyCopy').onclick=async()=>{try{await navigator.clipboard.writeText(partyCode);el('storyPartyStatus').textContent='Party code copied.'}catch{el('storyPartyStatus').textContent=partyCode}};}
  const portraitImages=new Map(),portraitScene=new T.Scene();portraitScene.background=new T.Color(0x293c48);portraitScene.add(new T.HemisphereLight(0xe2efff,0x817264,2.4));const portraitLight=new T.DirectionalLight(0xffe6c5,2.5);portraitLight.position.set(-3,4,5);portraitScene.add(portraitLight);
  window.WizardryPartyPortrait=(id,look)=>{

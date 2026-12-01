@@ -13,33 +13,44 @@ function fieldOrigin(center){const a=center.fieldYaw??WORLD_CAMERA_YAW,d=FIELD_Z
 // A ground decal, not a raised arena wall. The footprint remains exactly
 // the same as insideField, while the visible mark looks weathered into soil.
 export const FIELD_MARK_Y=.074;
-function markNoise(i,salt=0){const v=Math.sin(i*127.1+salt*311.7)*43758.5453;return v-Math.floor(v)}
+// Match the exact ray-projected battle slots on both sides.
+export const MAGIC_SLOT_PIXELS=[[[290,365],[185,440],[185,520],[290,595]],[[710,365],[815,440],[815,520],[710,595]]];
+export function magicFieldLayout(){
+ const slot=([x,y])=>[(x-500)*.019,(y-365)*.019/newSin-FIELD_Z];
+ const sides=MAGIC_SLOT_PIXELS.map(side=>side.map(slot));
+ const z=(sides[0][0][1]+sides[0][3][1])/2;
+ const hex=[[0,z-1.9],[1.85,z-.95],[1.85,z+.95],[0,z+1.9],[-1.85,z+.95],[-1.85,z-.95]];
+ const paths=[{points:hex,closed:true}];
+ for(let team=0;team<2;team++){const side=sides[team],targets=team?[0,1,2,3]:[0,5,4,3];paths.push({points:side,closed:false});
+  side.forEach((p,k)=>{paths.push({points:[p,hex[targets[k]]],closed:false});paths.push({points:Array.from({length:48},(_,j)=>[p[0]+.53*Math.cos(j*Math.PI/24),p[1]+.53*Math.sin(j*Math.PI/24)]),closed:true});});
+ }
+ return {sides,hex,paths};
+}
 export function createFieldRing(parent,center){
  const root=new T.Group(),origin=fieldOrigin(center);root.position.set(origin.x,FIELD_MARK_Y,origin.z);root.rotation.y=center.fieldYaw??WORLD_CAMERA_YAW;root.scale.z=center.fieldDepth||1;parent.add(root);
- const n=320,vertices=[],colors=[],indices=[];
- // Feathered dark scuff, narrow ochre trace, and eroded outer shoulder.
- // Alpha is per-vertex so actual dirt texture, grass and stones show through.
- const bands=[[-.34,0x5b4830,0],[-.19,0x6a5334,.24],[-.10,0xa8834f,.42],[-.045,0xf0d7a3,.94],[.065,0xe0c089,.85],[.15,0x977247,.30],[.25,0x5b4830,0]];
- const palette=bands.map(b=>new T.Color(b[1]));
- for(let i=0;i<=n;i++){
-  const k=i%n,a=k/n*Math.PI*2,cs=Math.cos(a),sn=Math.sin(a);
-  const wobble=.045*Math.sin(a*19+.6)+.025*Math.sin(a*47)+.035*(markNoise(k,3)-.5);
-  const wear=.72+.18*(.5+.5*Math.sin(a*13+1.7))+.10*markNoise(k,7);
-  const gap=markNoise(Math.floor(k/3),9)<.15?.62:1;
-  for(let j=0;j<bands.length;j++){
-   const [off,,alpha]=bands[j],c=palette[j],r=off+wobble;
-   vertices.push((FIELD_RX+r)*cs,0,(FIELD_RZ+r)*sn);
-   const grain=.88+.12*markNoise(k,11+j);
-   colors.push(c.r*grain,c.g*grain,c.b*grain,alpha*wear*(j===3||j===4?gap:1));
+ const {paths}=magicFieldLayout(),perimeter=[{points:Array.from({length:160},(_,j)=>[FIELD_RX*Math.cos(j*Math.PI/80),FIELD_RZ*Math.sin(j*Math.PI/80)]),closed:true}];
+ // Same amber/gold/white palette as the tracing glyph; feathered additive halo.
+ function layer(lines,bands,strength,order,additive){
+  const vertices=[],colors=[],indices=[];
+  const palette=bands.map(([width,col,alpha])=>[width,new T.Color(col),alpha]);
+  for(const {points,closed} of lines){
+   const count=points.length+(closed?1:0),base=vertices.length/3;
+   for(let j=0;j<count;j++){
+    const k=j%points.length,p=points[k],prev=points[closed?(k+points.length-1)%points.length:Math.max(0,k-1)],next=points[closed?(k+1)%points.length:Math.min(points.length-1,k+1)];
+    const dx=next[0]-prev[0],dz=next[1]-prev[1],len=Math.hypot(dx,dz)||1;
+    for(const [width,rgb,alpha] of palette){vertices.push(p[0]-dz/len*width,0,p[1]+dx/len*width);colors.push(rgb.r,rgb.g,rgb.b,alpha);}
+   }
+   for(let j=0;j<count-1;j++)for(let k=0;k<bands.length-1;k++){const a=base+j*bands.length+k,b=a+bands.length;indices.push(a,b,a+1,a+1,b,b+1);}
   }
+  const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,4));geo.setIndex(indices);
+  const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:0,blending:additive?T.AdditiveBlending:T.NormalBlending,toneMapped:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
+  const mark=new T.Mesh(geo,material);mark.name='Magical battlefield rune';mark.userData.baseOpacity=strength;mark.renderOrder=order;root.add(mark);
  }
- for(let i=0;i<n;i++)for(let j=0;j<bands.length-1;j++){
-  const a=i*bands.length+j,b=a+bands.length;indices.push(a,b,a+1,a+1,b,b+1);
- }
- const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.setAttribute('color',new T.Float32BufferAttribute(colors,4));geo.setIndex(indices);geo.computeVertexNormals();
- const material=new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide,transparent:true,opacity:0,toneMapped:false,depthTest:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-2});
- const mark=new T.Mesh(geo,material);mark.name='Weathered battlefield ground marking';mark.userData.baseOpacity=1;mark.renderOrder=4;root.add(mark);
- return root
+ const halo=[[-.34,0xff9b31,0],[-.18,0xffb34b,.10],[-.07,0xffc45b,.48],[0,0xffd779,.65],[.07,0xffc45b,.48],[.18,0xffb34b,.10],[.34,0xff9b31,0]];
+ const core=[[-.052,0xffc45b,0],[-.025,0xffd779,.96],[0,0xfff9de,1],[.025,0xffd779,.96],[.052,0xffc45b,0]];
+ layer(perimeter,halo,.55,3,true);layer(perimeter,core,.8,4,false);
+ layer(paths,halo,1,5,true);layer(paths,core,1,6,false);
+ return root;
 }
 export function ringFade(ring,amount){if(ring)ring.traverse(n=>{if(n.isMesh)n.material.opacity=n.userData.baseOpacity*amount})}
 // Only objects close enough to an encounter need individual batches. All distant

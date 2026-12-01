@@ -94,7 +94,7 @@ function basement(){
  box(bed,1.92,.22,2.96,0x795539,0,.35,0);box(bed,1.98,.87,.16,0x805c40,0,.67,-1.43);box(bed,1.85,.13,.20,0xb08a61,0,1.11,-1.43);
  box(bed,1.78,.23,2.71,0xd8cdb6,0,.575,0);box(bed,1.80,.115,1.70,0x6588a6,0,.738,.42);box(bed,1.82,.12,.22,0xb8c5cc,0,.75,-.48);
  box(bed,1.44,.17,.55,0xf0e5d0,0,.765,-.94);box(bed,1.83,.40,.15,0x79583b,0,.48,1.42);
- obstacle(c,-2.65,-1.22,1.0,1.52);interact(c,'wakeBed','Recovery Bed',-1.31,-1.20,1.12);
+ obstacle(c,-2.65,-1.22,1.0,1.52);interact(c,'wakeBed','Rest',-1.31,-1.20,1.12);Object.assign(c.points.at(-1),{bed:{x:-2.65,z:-1.22,y:.88,foot:1.06}});
  const night=table(p,-.95,-2.64,.68,.68,.69);potion(night,-.18,.69,-.10,0xb94e55);potion(night,.15,.69,-.12,0x5d93c4);candle(night,.15,.69,.19);obstacle(c,-.95,-2.64,.40,.40);
  // Dresser, folded linen, wash basin and medical supplies.
  const dresser=group(p,1.70,0,-3.45);box(dresser,2.05,1.02,.70,0x77563e,0,.51,0);box(dresser,2.18,.12,.81,0xa9855e,0,1.07,0);for(let i=0;i<3;i++){box(dresser,1.89,.25,.08,0x96704b,0,.23+i*.29,.39);box(dresser,.20,.055,.09,brass,0,.23+i*.29,.46)}for(let i=0;i<3;i++)if(i!==1)potion(dresser,-.75+i*.36,1.13,.10,[0x6f9dc9,0xc16b66,0x78a981][i]);box(dresser,.61,.16,.39,0xd8d0b9,.63,1.21,-.04);obstacle(c,1.7,-3.45,1.1,.42);

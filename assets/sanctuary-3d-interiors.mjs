@@ -79,7 +79,7 @@ function library(){
  for(const x of [-2.25,1.55]){const t=table(p,x,-.95,1.85,1.15,.91);openBook(t,-.43,.91,.06);book(t,.33,.91,.16,0x78506c);scroll(t,.54,.91,-.23);candle(t,-.72,.91,-.31);obstacle(c,x,-.95,1.0,.65);
   for(const s of [-1,1]){box(p,1.32,.13,.32,wood,x,.44,-.95+s*.91);for(const a of [-1,1])box(p,.13,.44,.13,wood,x+a*.51,.22,-.95+s*.91);obstacle(c,x,-.95+s*.91,.68,.18)}
  }
- const desk=table(p,0,-3.16,1.70,.78,1.02);openBook(desk,0,1.02,0);mesh(desk,new T.OctahedronGeometry(.16),0x92cfe7,.56,1.18,-.15,true);obstacle(c,0,-3.16,.92,.45);interact(c,'books','Library Spell Catalog',0,-2.17,1.15);
+ const desk=table(p,0,-3.16,1.70,.78,1.02);openBook(desk,0,1.02,0);mesh(desk,new T.OctahedronGeometry(.16),0x92cfe7,.56,1.18,-.15,true);obstacle(c,0,-3.16,.92,.45);
  const nook=table(p,-4.38,3.10,1.12,.88,.83);book(nook,-.23,.83,.11);potion(nook,.28,.83,-.13,0x73a8c2);obstacle(c,-4.38,3.1,.63,.50);rug(p,-4.0,3.05,2.20,2.0,0x485d78);
  stairsDown(p,hole);obstacle(c,4.45,1.75,.89,1.33);interact(c,'libraryBasement','Stairway Down to Basement',4.45,3.65,1.04,true);
  for(const x of [-4.6,4.6]){const b=box(p,.8,1.35,.05,0x466480,x,2.55,-5.12);box(p,.83,.085,.075,brass,x,1.90,-5.08);const mark=box(p,.26,.26,.07,brass,x,2.62,-5.07);mark.rotation.z=Math.PI/4}

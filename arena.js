@@ -1844,6 +1844,95 @@
     }
     return choices.sort((a,b)=>b.score-a.score)[0];
   }
+  // Fana evaluates visible combat state and her own hand; no access to opponents' queued plans or hidden cards.
+  function fanaChoice(u,cards){
+    const enemies=alive(1-u.team),round=state.round;
+    const status=(t,k)=>t.statuses?.find(s=>s.kind===k&&(s.remaining==null||s.remaining>0)&&(s.expiresRound==null||round<s.expiresRound));
+    const ward=t=>!!status(t,"wind_dome"),immune=t=>petrified(t);
+    const burn=t=>status(t,"burn"),coat=t=>status(t,"gunpowder_coat");
+    const usableCoat=t=>{const c=coat(t);return c&&(c.triggers||0)<3&&c.lastTriggerRound!==round?c:null;};
+    const fireCards=u.hand.map(id=>BY_ID[id]).filter(c=>c?.school==="fire"&&c.damage>0);
+    const fireFollow=(mana,exclude)=>fireCards.filter(c=>c.id!==exclude&&effectiveSpellCost(u,c)<=mana);
+    const accuracy=c=>Math.max(0,Math.min(1,(c.accuracy??1)+(status(u,"tailwind")?.value||0)-(status(u,"static_shock")?.value||0)-(status(u,"turbulence")?.value||0)-thornAccuracyPenalty(u)-boulderPenalty(u)+environmentAccuracyBonus(c)));
+    const multiplier=c=>Builds.multiplier(u,c.school)*(u.towerDamageScale??1)*(c.school==="fire"&&status(u,"blazing_rage")?1.25:1);
+    const neighbors=t=>{const row=enemies.slice().sort((a,b)=>a.y-b.y||a.x-b.x),i=row.indexOf(t);return [row[i-1],row[i+1]].filter(Boolean);};
+    const barrier=t=>["sand_warrior","bubble_shield","faultline_bulwark"].reduce((sum,k)=>sum+Math.max(0,status(t,k)?.value||0),0);
+    const threat=t=>Math.min(1,(t.mana||0)/7);
+    const hitScore=(c,t,base,prob=1)=>{
+      if(immune(t))return 0;
+      if(ward(t))return prob*70; // stripping one ward can open a later attack.
+      const raw=base*multiplier(c),reflected=status(t,"reflective_ice")?raw*.5:0,shield=Math.min(barrier(t),raw-reflected),hpDamage=Math.max(0,raw-reflected-shield);
+      let value=Math.min(t.hp,hpDamage)+shield*.58-reflected*.65;
+      const mark=c.school==="fire"&&usableCoat(t);
+      if(mark&&hpDamage>0){const bonus=mark.value||150;value+=Math.min(Math.max(0,t.hp-hpDamage),bonus)+80+(mark.expiresRound-round<=1?80:25);}
+      if(hpDamage>=t.hp&&hpDamage>0)value+=300+100*threat(t);
+      else if(hpDamage>0)value+=45*(1-t.hp/Math.max(1,t.maxHp))+35*threat(t);
+      if(c.burnChance&&hpDamage>0&&hpDamage<t.hp&&canReceiveDebuff(t,"burn")&&!burn(t))value+=c.burnChance*Math.min(t.hp-hpDamage,(c.burnDamage||50)*(c.burnTurns||3))*.8;
+      return value*prob;
+    };
+    const choices=[];
+    for(const card of cards){
+      const cost=effectiveSpellCost(u,card),chance=accuracy(card),remaining=u.mana-cost,follow=fireFollow(remaining+2,card.id);
+      if(chance<=0)continue;
+      for(const target of card.target==="all_enemies"?[null]:card.target==="ally"?[u]:enemies){
+        let score=0,priority=0;
+        const rune=(k)=>target&&!immune(target)&&!ward(target)&&!status(target,k)&&canReceiveDebuff(target,k);
+        switch(card.id){
+          case "gunpowderkiss":
+            if(!rune("gunpowder_coat")||!follow.length||target.hp<200)continue;
+            score=180+Math.min(2,follow.length)*85+Math.min(100,target.hp*.06)+25*threat(target);
+            break;
+          case "rage":
+            if(!rune("blazing_rage")||!follow.length)continue;
+            score=95+Math.max(...follow.map(c=>c.damage*(c.target==="all_enemies"?enemies.length:1)))*.25;
+            if(enemies.some(t=>usableCoat(t)))score-=100;
+            break;
+          case "ringoffire":
+            if(!rune("ring_of_fire")||target.hp<200)continue;
+            score=70+(target.masteries?.includes("nature")?165:0)+(target.masteries?.includes("water")?145:0)+(target.hp<target.maxHp*.65?60:0);
+            if(!target.masteries?.some(e=>e==="nature"||e==="water"))score-=50;
+            break;
+          case "static":
+            if(!rune("static_shock")||target.hp<100)continue;
+            score=135+170*threat(target)+(enemies.length===1?70:0);
+            break;
+          case "flamingflamingo":
+            score=enemies.reduce((sum,t)=>sum+hitScore(card,t,card.damage),0);
+            if(enemies.some(t=>usableCoat(t)&&!ward(t)&&!immune(t)))priority+=120;
+            break;
+          case "dragon":
+            score=hitScore(card,target,card.damage)+dragonSplashTargets(target,u).reduce((sum,t)=>sum+hitScore(card,t,150),0);
+            if([target,...dragonSplashTargets(target,u)].some(t=>usableCoat(t)&&!ward(t)&&!immune(t)))priority+=120;
+            break;
+          case "lightningball":{
+            score=hitScore(card,target,card.damage);
+            const others=enemies.filter(t=>t!==target),n=others.length;
+            for(let i=0;i<n;i++){const probability=Array.from({length:i+1},(_,j)=>Math.max(0,.7-j*.1)).reduce((a,b)=>a*b,1);score+=others.reduce((sum,t)=>sum+hitScore(card,t,card.damage*Math.pow(.9,i+1)),0)/n*probability;}
+            break;}
+          default:{
+            if(!target||immune(target))continue;
+            const base=card.damage+(card.id==="shortcircuit"?Math.min(card.maxManaBonus||150,(target.mana||0)*(card.manaDamage||10)):0);
+            score=hitScore(card,target,base);
+            if(!ward(target)){
+              if(card.school==="fire"&&usableCoat(target)&&base>barrier(target))priority+=160+(coat(target).expiresRound-round<=1?80:0);
+              if(card.id==="backdraft"&&burn(target)){
+                const adj=neighbors(target),eligible=adj.filter(t=>!immune(t)&&canReceiveDebuff(t,"burn")&&(!burn(t)||Boolean(burn(t).extreme)===Boolean(burn(target).extreme)&&burn(t).remaining<=1));
+                if(eligible.length){const spread=(burn(target).extreme?500:150)*eligible.length/adj.length;score+=spread*.9;priority+=230;}
+              }
+              if(card.id==="chainedjavelin"&&target.hp>base*multiplier(card))score+=Math.min(2,target.mana||0)*(remaining<5?110:65);
+              if(card.id==="thundermine"&&rune("thunder_mine")&&target.hp>base*multiplier(card))score+=220*threat(target)+50;
+            }
+          }
+        }
+        if(score<=0)continue;
+        const economy=cost*(remaining<3?24:13),comboReserve=remaining<2&&u.hp>u.maxHp*.25?30:0;
+        choices.push({card,target,score:score*chance+priority*chance-economy-comboReserve});
+      }
+    }
+    choices.sort((a,b)=>b.score-a.score||a.card.cost-b.card.cost);
+    // A deliberate skip can refill mana for a meaningful attack, rather than waste a situational rune.
+    return choices[0]?.score>(u.mana<4?125:55)?choices[0]:null;
+  }
   function autoPlan(u){
     if(requiresRest(u))return null;
     const opponents=alive(1-u.team);
@@ -1868,7 +1957,12 @@
       (card.kind!=="cursedhold"||(canReceiveDebuff(u,"cursed_hold")&&!activeCursedHold(u)))&&
       (!(choosesRune(card)||card.kind==="claritystrike")||allies.some(ally=>zenRunes(ally).length)));
     if(!affordable.length)return null;
-    const choice=u.towerRole?towerChoice(u,affordable):null;
+    const fana=u.worldLook?.variant==="fana"&&u.team===1;
+    const choice=fana?fanaChoice(u,affordable):u.towerRole?towerChoice(u,affordable):null;
+    if(fana&&!choice){
+      if(u.hand.length===MAX_HAND_SIZE){const situational=affordable.find(c=>["ringoffire","static","gunpowderkiss","rage"].includes(c.id));if(situational)discardFromHand(u,situational.id);}
+      return null;
+    }
     if(u.towerRole&&!choice){
       // Free a slot when the hand is full of situational spells.
       if(u.hand.length===MAX_HAND_SIZE)discardFromHand(u,affordable[0].id);

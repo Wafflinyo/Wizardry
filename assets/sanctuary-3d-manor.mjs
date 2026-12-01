@@ -3,7 +3,7 @@ import {sceneClearer,insideField,fieldGrassMaterial,fieldProp} from './sanctuary
 import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial,FOREST_OFFSET} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {rock,batchStatic,lantern} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createManorEnemy} from './manor-enemies.mjs?v=1';
+import {createManorEnemy} from './manor-enemies.mjs?v=2';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.159';
 import {FANA_LOOK,applyFanaModel} from './fana-3d.mjs?v=1';
 export const MANOR_ZONES=['manorApproach','manorGround','manorSecond','manorThird'];
@@ -19,19 +19,30 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
  function rod(p,a,q,r,c){const A=new T.Vector3(...a),B=new T.Vector3(...q),v=B.clone().sub(A),o=mesh(p,new T.CylinderGeometry(r,r*.75,v.length(),5),c,0,0,0);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
  let seed=974;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
  const clear=(x,z)=>Math.abs(x)<bounds.x-.35&&Math.abs(z)<bounds.z-.35&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.32&&Math.abs(z-c.z)<c.d+.32);
- const lamp=(x,y,z,p=decor)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);for(const [i,c] of [[0,0xff6d1c],[1,0xffd35a]]){const m=mesh(g,new T.ConeGeometry(i?.11:.18,i?.45:.65,5),c,0,.25+i*.02,0,0xff5900,1.2);m.rotation.z=i?.15:-.12;}flames.push(g);return g};
+ const flameMaterials=[mat(0xbf2913,0xe52b08,.85),mat(0xff671c,0xff4c09,1.2),mat(0xffb333,0xff980b,1.55),mat(0xffe7a5,0xffbd36,1.45)];
+ function flameShape(w,h,lean,phase){const verts=[],idx=[],rings=[[0,.48],[.17,1],[.43,.72],[.69,.44],[.9,.18],[1,.012]],sides=7;
+  for(let j=0;j<rings.length;j++){const [v,r]=rings[j];for(let i=0;i<sides;i++){const a=i*2*Math.PI/sides;const q=r*(1+.16*Math.sin(a*3+phase+j*1.4));verts.push(Math.cos(a)*w*q+lean*v*v,h*v,Math.sin(a)*w*q*.82);}}
+  for(let j=0;j<rings.length-1;j++)for(let i=0;i<sides;i++){const a=j*sides+i,b=j*sides+(i+1)%sides,d=a+sides,e=b+sides;idx.push(a,b,d,b,e,d)}
+  const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(idx);g.computeVertexNormals();return g;
+ }
+ function makeFlame(p,x,y,z,scale=1,phase=0){const root=new T.Group();root.position.set(x,y,z);root.scale.setScalar(scale);p.add(root);const tongue=new T.Group();root.add(tongue);
+  for(const [i,w,h,dx,dz,lean] of [[0,.24,.87,0,0,-.07],[1,.19,.73,.015,.013,.09],[2,.125,.5,-.026,.025,-.06],[3,.063,.29,.01,.04,.035],[1,.087,.54,.17,-.025,.17],[2,.067,.43,-.15,-.02,-.13]]){const o=new T.Mesh(flameShape(w,h,lean,phase+i),flameMaterials[i]);o.position.set(dx,0,dz);tongue.add(o);}
+  flames.push(tongue);return root;
+ }
+ const lamp=(x,y,z,p=decor)=>makeFlame(p,x,y,z,.70,flames.length*.7);
  function tree(x,z,s,burning,index){
   const holder=fieldProp(decor,x,z),g=deadTree(holder,x,z,s,index+1800);batchStatic(g);
   if(burning){
    // Fire wraps the existing trunk and branches, leaving the original tree silhouette.
    const fire=new T.Group();g.add(fire);
-   for(let i=0;i<8;i++){
-    const angle=i*2.399,y=.4+(i%4)*.72,rad=.17+(i%3)*.07;
-    const tongue=new T.Group();tongue.position.set(Math.cos(angle)*rad,y,Math.sin(angle)*rad);fire.add(tongue);
-    const outer=mesh(tongue,new T.ConeGeometry(.21,.93,5),0xf04a16,0,.25,0,0xff4d10,1.05);outer.rotation.z=(i%2?1:-1)*.24;
-    const inner=mesh(tongue,new T.ConeGeometry(.125,.55,5),0xffc652,0,.14,.04,0xff9c27,1.45);inner.rotation.z=outer.rotation.z;
-    flames.push(tongue);
+   for(let i=0;i<7;i++){
+    const angle=i*2.399,y=.18+(i%4)*.78,rad=.18+(i%3)*.08;
+    const f=makeFlame(fire,Math.cos(angle)*rad,y,Math.sin(angle)*rad,1.05+(i%3)*.16,index+i);
+    f.rotation.z=Math.sin(angle)*.32;f.rotation.y=angle;
    }
+   // Small drifting dark smoke wisps above each burning trunk.
+   const smoke=new T.Group();fire.add(smoke);for(let i=0;i<5;i++){const o=mesh(smoke,new T.IcosahedronGeometry(.22,0),0x53413c,0,0,0);o.material= new T.MeshStandardMaterial({color:0x514342,transparent:true,opacity:.19,depthWrite:false,flatShading:true});}
+   fires.push({smoke,index});
    const embers=new Float32Array(24*3),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(embers,3));const sparks=new T.Points(geo,new T.PointsMaterial({color:0xffb54b,size:.085,transparent:true,opacity:.85,depthWrite:false,blending:T.AdditiveBlending}));sparks.frustumCulled=false;fire.add(sparks);fires.push({geo,index});
    const glow=new T.Mesh(new T.CircleGeometry(1.15,16),new T.MeshBasicMaterial({color:0xd24d16,transparent:true,opacity:.16,depthWrite:false,side:T.DoubleSide}));glow.rotation.x=-Math.PI/2;glow.position.y=.022;holder.add(glow);glow.position.x=x;glow.position.z=z;
   }
@@ -102,9 +113,25 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
    for(const s of [-1,1]){wallX(s*10,-14,14,[[-8,-5],[5,8]]);doorway(s*10,-6.5,true);doorway(s*10,6.5,true);}
   }
   if(ground){
-   // Mirrored parenthesis stairs, rising from both sides toward the upper landing.
-   for(const sign of [-1,1]){for(let i=0;i<15;i++){const t=i/14,x=sign*(3.0+3.5*Math.sin(Math.PI*t)),z=-1.3-8.2*t,y=.14+i*.19;const step=b(2.45,.22, .95,x,y,z,0x92816d);step.rotation.y=sign*Math.atan2(3.5*Math.PI*Math.cos(Math.PI*t),8.2);if(i%2===0){const railX=x+sign*1.15;b(.11,.9,.11,railX,y+.55,z,0x9f7950);if(i>0){const p=i-2,u=p/14;rod(decor,[sign*(4.15+3.5*Math.sin(Math.PI*u)),.14+p*.19+1,z+8.2*(t-u)],[railX,y+1,z],.065,0x805738)}}}points.push({id:'manorSecond',label:'Ascend curved staircase',x:sign*3,z:-2,r:1.25,door:true});}
-   b(8,.25,2.8,0,2.85,-10.4,0x8e7661);
+   // Two straight parallel flights with solid risers, a central gap and continuous handrails.
+   const n=15,run=.51,rise=.19,top=2.85;
+   for(const sign of [-1,1]){
+    const x=sign*3.85;
+    for(let i=0;i<n;i++){const z=-1.25-i*run,h=(i+1)*rise;
+     b(2.75,h,run+.025,x,h/2,z,0x77695b);
+     b(2.85,.065,run+.055,x,h+.0325,z,0xb09a80);
+     b(2.87,.065,.065,x,h-.015,z+run/2,0x8a7562);
+    }
+    for(const edge of [-1,1]){
+     const rx=x+edge*1.35;
+     for(let i=0;i<n;i+=2){const z=-1.25-i*run,h=(i+1)*rise;b(.095,.76,.095,rx,h+.38,z,0x9d7950);b(.15,.08,.15,rx,h+.06,z,0xb29368);}
+     rod(decor,[rx,.99,-.99],[rx,top+.80,-8.65],.065,0x9b7049);
+     b(.18,1.02,.18,rx,.51,-.87,0x795a40);b(.22,.13,.22,rx,1.08,-.87,0xb7945d);
+    }
+    // Each flight ends at its own landing; the central gap remains open.
+    b(2.85,top,1.6,x,top/2,-9.25,0x77695b);b(2.95,.09,1.65,x,top+.045,-9.25,0xb09a80);
+    points.push({id:'manorSecond',label:'Go upstairs',x,z:-9.18,r:1.15,door:true});
+   }
    // East wing: grand dining hall with banquet table, two rows of chairs and fireplace.
    rug(17,0,10,22,0x63343a);table(17,0,3.4,13);for(const s of [-1,1])for(let z=-5;z<=5;z+=2)chair(17+s*2.5,z,s);chair(17,-7.5,-1);chair(17,7.5,1);hearth(17,-12.7);
    for(let z=-5;z<=5;z+=2){cyl(.25,.25,.045,15.9,1.13,z,0xc7b9a0);cyl(.25,.25,.045,18.1,1.13,z,0xc7b9a0);cyl(.075,.1,.22,16.4,1.23,z,0xb28b58);cyl(.075,.1,.22,17.6,1.23,z,0xb28b58);}
@@ -131,6 +158,8 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
    const rig=asset.scene.clone(true),mats=new Map();rig.traverse(n=>{if(n.isMesh){const cp=m=>{if(!mats.has(m))mats.set(m,m.clone());return mats.get(m)};n.material=Array.isArray(n.material)?n.material.map(cp):cp(n.material)}});const fields=Object.fromEntries(Object.entries(FANA_LOOK).map(([k,value])=>[k,{value}]));for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();const fana=applyFanaModel(T,rig,cfg.staffNode);rig.position.set(0,0,-5.4);actors.add(rig);const mixer=new T.AnimationMixer(rig);mixer.clipAction(T.AnimationClip.findByName(asset.animations,'Idle')).play();root.userData.fana={fana,mixer};points.push({id:'fana',label:'Fana',x:0,z:-5.4,r:1.8});
   }
  }
+ // The player walks on the individual solid treads instead of through them.
+ function floorHeight(x,z){if(!ground||Math.abs(Math.abs(x)-3.85)>1.43)return 0;if(z>-.995||z<-10.08)return 0;if(z<=-8.645)return 2.94;return Math.min(2.85,Math.max(.19,(Math.floor((-.995-z)/.51)+1)*.19))+.065;}
  const clearer=sceneClearer(root,uniforms,loot);
  const anchors=exterior?[[-2.5,16],[3.2,7],[-3.5,-2]]:ground?[[-15,5],[15,8],[0,2]]:second?[[-17,-1],[17,3],[0,4]]:[];
  for(const [i,anchor] of anchors.entries()){const variant=exterior?'magmaGolem':'lightningSpirit',eid=(exterior?'magma':ground?'spiritG':second?'spiritS':'spiritT')+i,model=createManorEnemy(T,variant),actor=new T.Group();actor.add(model.root);actors.add(actor);actor.position.set(anchor[0],0,anchor[1]);const cone=new T.Mesh(new T.CircleGeometry(4,24,Math.PI/2-.55,1.1),new T.MeshBasicMaterial({color:exterior?0xff7b34:0x63b9ff,transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}));cone.rotation.x=Math.PI/2;cone.position.y=.09;actor.add(cone);let kind='Idle',time=0,ready=0;try{ready=Number(localStorage.getItem(storageKey+'.'+eid))||0}catch{}rogues.push({id:eid,actor,rig:model.root,model,cone,look:{variant,level:(exterior?4:2)+i%3},anchor,ready,goal:null,wait:0,play(k){if(k!==kind){kind=k;time=0}},mixer:{update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}}});}
@@ -138,5 +167,5 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
  function sight(a,b){for(const c of colliders){for(let i=1;i<12;i++){const t=i/12;if(Math.abs(a.x+(b.x-a.x)*t-c.x)<c.w&&Math.abs(a.z+(b.z-a.z)*t-c.z)<c.d)return false;}}return true;}
  function update(dt,p,allow,detect){for(const r of rogues){r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;if(!r.actor.visible)continue;patrol(r,dt);const dx=p.x-r.actor.position.x,dz=p.z-r.actor.position.z,d=Math.hypot(dx,dz);if(allow&&d<4&&sight(r.actor.position,p)&&(d<.75||(dx*Math.sin(r.actor.rotation.y)+dz*Math.cos(r.actor.rotation.y))/Math.max(.01,d)>.85)){detect(r);return}}}
  function restore(rogue,won,joined=new Set([rogue.id])){clearer.finish();for(const r of rogues){if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;if(won){r.ready=Date.now()+60000;try{localStorage.setItem(storageKey+'.'+r.id,String(r.ready))}catch{}}}r.actor.visible=Date.now()>=r.ready;r.cone.visible=true}}
- let last=0;return {root,actors,colliders,points,rogues,loot,bounds,spawn,title:exterior?'Fana’s Manor · Scorched Approach':ground?'Fana’s Manor · Entrance Hall':second?'Fana’s Manor · Second Floor':'Fana’s Manor · Third Floor',walkBounds:(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z&&(!third||z<=-1||Math.abs(x)<3.1),tick(t){for(const [i,f] of flames.entries())f.scale.y=1+.22*Math.sin(t*8+i*1.7);for(const {geo,index} of fires){const p=geo.getAttribute('position');for(let i=0;i<p.count;i++){const u=(t*.55+i*.137+index*.17)%1,a=i*2.399+t*.7;p.setXYZ(i,Math.cos(a)*(.15+u*.5),.3+u*4.5,Math.sin(a)*(.15+u*.5));}p.needsUpdate=true;}const q=root.userData.fana;if(q){q.mixer.update(Math.min(.05,Math.max(0,t-last)));q.fana.update(t)}last=t},update,fieldPatrol(dt,center,joined,admit){for(const r of rogues){r.cone.visible=false;r.actor.visible=Date.now()>=r.ready&&!joined.has(r.id);if(r.actor.visible){patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)&&admit(r))r.actor.visible=false}}},prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle:restore,beginSpectate(c){clearer.begin(c);clearer.fade(1)},endSpectate(keys,won){if(rogues.length)restore(rogues[0],won,keys);else clearer.finish()},dispose(){clearer.finish();root.userData.fana?.mixer.stopAllAction();for(const m of materials.values())m.dispose()}};
+ let last=0;return {root,actors,colliders,points,rogues,loot,bounds,spawn,floorHeight,title:exterior?'Fana’s Manor · Scorched Approach':ground?'Fana’s Manor · Entrance Hall':second?'Fana’s Manor · Second Floor':'Fana’s Manor · Third Floor',walkBounds:(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z&&(!third||z<=-1||Math.abs(x)<3.1),tick(t){for(const [i,f] of flames.entries()){const pulse=Math.sin(t*9+i*1.7)*.12+Math.sin(t*17+i*.9)*.08;f.scale.set(1-pulse*.35,1+pulse,1-pulse*.3);f.rotation.z=.12*Math.sin(t*5.3+i);f.rotation.x=.07*Math.cos(t*7+i);}for(const {geo,smoke,index} of fires){if(smoke){smoke.children.forEach((o,i)=>{const u=(t*.27+i/5+index*.12)%1;o.position.set(.35*Math.sin(u*4+index),3.1+u*2.9,.28*Math.cos(u*5+index));o.scale.setScalar(.8+u*2.5);o.material.opacity=.18*Math.sin(Math.PI*u);});continue;}const p=geo.getAttribute('position');for(let i=0;i<p.count;i++){const u=(t*.55+i*.137+index*.17)%1,a=i*2.399+t*.7;p.setXYZ(i,Math.cos(a)*(.15+u*.5),.3+u*4.5,Math.sin(a)*(.15+u*.5));}p.needsUpdate=true;}const q=root.userData.fana;if(q){q.mixer.update(Math.min(.05,Math.max(0,t-last)));q.fana.update(t)}last=t},update,fieldPatrol(dt,center,joined,admit){for(const r of rogues){r.cone.visible=false;r.actor.visible=Date.now()>=r.ready&&!joined.has(r.id);if(r.actor.visible){patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)&&admit(r))r.actor.visible=false}}},prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle:restore,beginSpectate(c){clearer.begin(c);clearer.fade(1)},endSpectate(keys,won){if(rogues.length)restore(rogues[0],won,keys);else clearer.finish()},dispose(){clearer.finish();root.userData.fana?.mixer.stopAllAction();for(const m of materials.values())m.dispose()}};
 }

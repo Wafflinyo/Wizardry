@@ -12,7 +12,7 @@ export const WORLD_MAP_NODES=Object.freeze([
 ]);
 export const WORLD_MAP_LINKS=Object.freeze([['lupen','forest'],['forest','lokinRoad'],['lokinRoad','lokinTown'],['lokinRoad','manorApproach'],['forest','frost',true],['forest','kingdom',true],['forest','verto',true]]);
 export function worldMapZone(inside){
- if(inside==='vertoPico')return 'verto';
+ if(['vertoPico','amuletShop'].includes(inside))return 'verto';
  if(['manorApproach','manorGround','manorSecond','manorThird'].includes(inside))return 'manorApproach';
  if(['forest','lokinRoad','lokinTown'].includes(inside))return inside;
  if(['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest','shevaHouse','keyHouse'].includes(inside))return 'lokinTown';

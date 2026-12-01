@@ -20,7 +20,7 @@ export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,
  actor.rotation.y=isFana?Math.PI:0;
  if(!isFana&&staff)staff.visible=false;
  // Play in a separate overlay with camera controls disabled; no second renderer.
- let line=-1,time=0,total=0,ending=false,finished=false,fadeSent=false;
+ let line=-1,time=0,total=0,ending=false,endingTime=0,finished=false,fadeSent=false;
  const head=bones.get('Head'),pelvis=bones.get('Pelvis'),spine=bones.get('Spine');
  const angle=(n,x=0,y=0,z=0)=>{const b=bones.get(n);if(b)b.quaternion.multiply(new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'XYZ')))};
  function restorePose(){for(const [b,s] of baseline){b.position.copy(s.p);b.quaternion.copy(s.q)}}
@@ -48,7 +48,7 @@ export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,
     angle('Spine',-.12*up,0,-.055*up);angle('Head',-.09*up);
    }
   }else{
-   const reveal=line===3?ease(time/.62):0,stand=ending?ease((time-2.3)/.65):0,kneel=1-stand;
+   const reveal=line===3?ease(time/.62):0,stand=ending?ease((endingTime-.32)/.34):0,kneel=1-stand;
    if(pelvis)pelvis.position.y=baseline.get(pelvis).p.y-.44*kneel;
    // Knees on the stone floor, shins folded behind him.
    for(const s of [-1,1]){const hip=bones.get('Hip_'+s),knee=bones.get('Knee_'+s),ankle=bones.get('Ankle_'+s);
@@ -90,18 +90,18 @@ export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,
   const old=cameraQ.clone();camera.lookAt(target);camera.quaternion.copy(old.slerp(camera.quaternion.clone(),blend));if(sh)camera.rotateZ(Math.sin(time*32)*sh*.22);
   camera.left=T.MathUtils.lerp(frustum[0],-half*a,blend);camera.right=T.MathUtils.lerp(frustum[1],half*a,blend);camera.top=T.MathUtils.lerp(frustum[2],half,blend);camera.bottom=T.MathUtils.lerp(frustum[3],-half,blend);camera.zoom=1;camera.updateProjectionMatrix();
  }
- function next(){if(finished||ending||line<0||(line===3&&time<1.55)||(line===1&&isFana&&time<.78))return;if(line<lines.length-1){line++;time=0;onLine(lines[line],line,false);}else{ending=true;time=Math.max(time,2.05);onLine(lines[line],line,true);}}
+ function next(){if(finished||ending||line<0||(line===3&&time<1.55)||(line===1&&isFana&&time<.78))return;if(line<lines.length-1){line++;time=0;onLine(lines[line],line,false);}else{ending=true;endingTime=0;onLine(lines[line],line,true);}}
  function complete(){
   if(finished)return;finished=true;restorePose();actor.rotation.y=0;if(staff)staff.visible=staffWas;player.visible=playerWas;camera.zoom=originalZoom;npc.mixer.update(0);onDone();
  }
  function tick(dt){
-  if(finished)return;total+=dt;time+=dt;
+  if(finished)return;total+=dt;time+=dt;if(ending)endingTime+=dt;
   if(line<0&&total>=1.25){line=0;time=0;onLine(lines[line],line,false);}
   // Preview has automatic playback as well as manual advance; story waits for Continue.
   if(preview&&!ending&&line>=0&&time>[5.0,3.2,1.5,3.5][line])next();
   pose();shot();
-  if(ending&&time>=2.25&&!fadeSent){fadeSent=true;onFade();}
-  if(ending&&time>=2.78)complete();
+  if(ending&&endingTime>=.08&&!fadeSent){fadeSent=true;onFade();}
+  if(ending&&endingTime>=.66)complete();
  }
  function stop(){restorePose();actor.rotation.y=originalYaw;if(staff)staff.visible=staffWas;player.visible=playerWas;finished=true;}
  player.visible=false;pose();return {tick,next,stop,get finished(){return finished}};

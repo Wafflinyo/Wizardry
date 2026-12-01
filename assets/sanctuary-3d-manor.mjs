@@ -25,6 +25,11 @@ export function carpetLayout(rugs,holes=[]){
    if(left)rect(border,x1,x1+w,z1,z2);if(right)rect(border,x2-w,x2,z1,z2);
    if(front)rect(border,x1+(left?w:0),x2-(right?w:0),z1,z1+d);
    if(back)rect(border,x1+(left?w:0),x2-(right?w:0),z2-d,z2);
+   // Bridge the inner corner of an L-shaped or T-shaped carpet outline.
+   if(!left&&!front&&!occupied(i-1,j-1))rect(border,x1,x1+w,z1,z1+d);
+   if(!right&&!front&&!occupied(i+1,j-1))rect(border,x2-w,x2,z1,z1+d);
+   if(!left&&!back&&!occupied(i-1,j+1))rect(border,x1,x1+w,z2-d,z2);
+   if(!right&&!back&&!occupied(i+1,j+1))rect(border,x2-w,x2,z2-d,z2);
   }
   return {color:group[group.length-1].color,surface,border};
  });

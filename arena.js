@@ -1948,7 +1948,7 @@
     const order=turnOrder(round).map(t=>t.id),before=t=>order.indexOf(u.id)<order.indexOf(t.id);
     const accuracy=c=>grovelandGuarantees(c)?1:Math.max(0,Math.min(1,(c.accuracy??1)+(status(u,"tailwind")?.value||0)-(status(u,"static_shock")?.value||0)-(status(u,"turbulence")?.value||0)-thornAccuracyPenalty(u)-boulderPenalty(u)+environmentAccuracyBonus(c)+(lootHat(u)?.accuracy||0)));
     const power=c=>Builds.multiplier(u,c.school)*(u.towerDamageScale??1)*environmentDamageMultiplier(c.school)*(yelvin&&c.school==="dark"?1+.05*(u.yelvinGrowth||0):1);
-    const hand=u.hand.map(id=>BY_ID[id]).filter(Boolean),follow=(school,cost,exclude)=>hand.filter(c=>c.damage>0&&c.school===school&&c.id!==exclude&&effectiveSpellCost(u,c)<=u.mana-cost+2);
+    const hand=u.hand.map(id=>BY_ID[id]).filter(Boolean),follow=(school,cost,exclude)=>hand.filter(c=>c.damage>0&&(!school||c.school===school)&&c.id!==exclude&&effectiveSpellCost(u,c)<=u.mana-cost+2);
     const alliedAttack=(school,cost)=>allies.some(a=>a!==u&&(!school||a.masteries?.includes(school))&&a.mana>=cost);
     const canFollow=(school,cost,exclude)=>follow(school,cost,exclude).length>0||alliedAttack(school,3);
     const periodic=(t,k,amount,turns)=>fresh(t,k)?Math.min(t.hp,amount*turns)*.75:0;
@@ -2047,7 +2047,7 @@
             if(enemies.length>1&&!(t&&c.damage*power(c)>=t.hp))score-=145;
           }
           if(c.id==="lightningball"&&enemies.length>1)score+=enemies.filter(v=>v!==t&&!blocked(v)).reduce((n,v)=>n+Math.min(v.hp,c.damage*.9*power(c))*.7/Math.max(1,enemies.length-1),0);
-        }else if(c.kind==="tidalexchange"&&!healingSuppressed(c.school)){
+        }else if(c.kind==="tidalexchange"){
           score=Math.min(c.manaRestore||4,Math.max(0,t.maxMana-t.mana+(t===u?cost:0)))*85;
         }else if(["rage","growth","livewire","ragingwaters","tailwind"].includes(c.kind)){
           const key=RUNE_CAST_KINDS[c.kind],school=c.kind==="tailwind"?null:c.school;

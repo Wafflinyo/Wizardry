@@ -43,18 +43,26 @@ const MAX_COPIES=4;
 const GRIMOIRE_LEVELS=Object.freeze([2,5,8,10,15,21]);
 function spellTier(cards,card){const i=SPELL_TIERS[card.school]?.findIndex(t=>t.includes(card.id))??-1;return i<0?4:i+1;}
 function levelTier(level){return Math.max(1,Math.min(4,Math.ceil(level/5)));}
-// Fixed stagger per damaging cast per target; delayed-only spells stagger on impact.
+// Per-target stagger on a successful damaging cast, not each animation hit.
 const STAGGER_WEIGHT={earth:.16,lightning:.145,ice:.115,wind:.105,fire:.09,water:.085,dark:.075,nature:.065};
-const STAGGER_OVERRIDES={rockblast:16,shockblast:14,iceblast:10,windblast:9,blazingembers:8,waterblast:7,darkblast:7,solarblast:6,
- bender:85,cyclops:105,meteorshower:65,earthquake:90,rogginbowler:90,sentinelfissure:95,landray:60,tectoniccrush:100,giantarmadillo:95,quicksilver:75,
- volt:48,thunder:80,electriceel:70,zeus:120,thunderbirds:90,thundergoddrums:70,chainedjavelin:55,shortcircuit:55,electrodisc:48,lightningball:45,stormlizard:65,
- yeti:72,bear:65,heizmann:85,mammothiceshard:105,frostboundcolossus:80,doublepick:60,glacierlance:65,shatterpoint:48,
- windfist:65,ronin:48,wind:55,wynzor:88,windrazor:72,vacuumburst:65,galegriffin:76,skyserpent:85,pressuredrop:42,razorang:35,
- crabgiant:35,octo:52,whale:48,poseidon:75,hydrocannon:62,croc:72,shark:55,hydroserpent:45,ripcurrent:45,
- infernotitan:88,dragon:65,burningpheonix:85,kamikaze:60,hellhound:45,volcaniceruption:45,sunfire:60,
- stampede:64,centaur:50,tree:55,venustrap:38,killerbees:25,bulletseed:18,
- reaper:80,abyssaldevourer:75,phantomcavalry:48,soulharvest:42,soulghoul:26,undead:35,jack:28,wickedwitch:32,darksorcerer:34,
- static:18,soul:10,waterprison:12,acidair:10,quicksand:25,thornwrap:12,gunpowderkiss:15,ringoffire:8,guardianroots:12,faultlinebulwark:26,cursedhold:30,crystalicemirrors:20,reflectiveice:20};
+const STAGGER_OVERRIDES=Object.freeze({
+ // water
+ waterblast:7,crabgiant:28,hydrocannon:36,octo:44,ripcurrent:20,waterprison:12,undertow:26,shark:48,croc:68,whale:34,hydroserpent:38,poseidon:85,
+ // earth
+ rockblast:16,scorpion:52,bender:76,landray:62,giantarmadillo:60,boulderweight:0,quicksilver:64,rogginbowler:90,kineticsand:88,cyclops:105,faultlinebulwark:28,quicksand:25,earthquake:75,tectoniccrush:120,sentinelfissure:95,meteorshower:90,
+ // lightning
+ shockblast:14,volt:48,electrodisc:54,static:18,magneticpulse:24,shortcircuit:60,lightningball:45,chainedjavelin:55,electriceel:75,thundermine:30,thunder:92,thunderbirds:90,stormlizard:115,thundergoddrums:72,zeus:150,
+ // nature
+ solarblast:6,bulletseed:16,thornyhug:16,killerbees:24,bloom:10,venustrap:34,guardianroots:12,thornwrap:12,centaur:44,stampede:36,tree:60,
+ // wind
+ windblast:9,razorang:40,scaldingair:16,pressuredrop:42,ronin:48,wind:30,acidair:10,vacuumburst:55,windfist:65,sticksandstones:36,windrazor:72,galegriffin:70,skyserpent:92,wynzor:100,
+ // dark
+ darkblast:7,undead:25,soul:10,jack:26,blooddebt:26,cursedhold:30,wickedwitch:35,soulghoul:30,gravekeeper:34,shadowpuppeteer:38,vampire:42,soulharvest:45,abyssaldevourer:58,phantomcavalry:35,darksorcerer:40,reaper:82,
+ // fire
+ blazingembers:8,devil:24,arrows:14,gunpowderkiss:15,flamewheel:24,backdraft:22,ringoffire:8,grillmaster:45,flashover:42,flamingflamingo:30,kamikaze:58,reikel:65,dragon:70,hellhound:43,sunfire:70,volcaniceruption:48,infernotitan:90,burningpheonix:110,
+ // ice
+ iceblast:10,totallyrad:40,penguins:36,shatterpoint:48,doublepick:55,glacierlance:50,frosty:52,reflectiveice:20,yeti:72,bear:78,crystalicemirrors:20,mammothiceshard:95,blizzard:22,frostboundcolossus:68,heizmann:100,
+});
 function staggerAmount(card){
  if(Object.hasOwn(STAGGER_OVERRIDES,card.id))return STAGGER_OVERRIDES[card.id];
  const hitTotal=(card.id==='penguins'||card.id==='ronin')?(card.damage||0)*3:(card.hitDamage||0)*(card.hits||1);

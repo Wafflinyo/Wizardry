@@ -7,58 +7,81 @@ export function createManorEnemy(T,variant){
  const group=(p,x=0,y=0,z=0)=>{const g=new T.Group();g.position.set(x,y,z);p.add(g);return g};
  const stone=(p,x,y,z,sx,sy,sz,m=red)=>{const o=add(p,new T.DodecahedronGeometry(1,0),m,x,y,z);o.scale.set(sx,sy,sz);return o};
  const rod=(p,a,b,r,m)=>{const A=new T.Vector3(...a),B=new T.Vector3(...b),d=B.clone().sub(A),o=add(p,new T.CylinderGeometry(r,r,d.length(),5),m);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o};
- // Exposed molten seams between separate angular plates rather than painted stripes on a single rock.
- const moltenTime={value:0},rocks=[];
- // Rich red volcanic boulders with broad irregular channels of liquid magma.
- // The river outline stays fixed while heat slowly travels downward through it.
- for(const m of [red,red2,crust]){
-  m.onBeforeCompile=shader=>{shader.uniforms.moltenTime=moltenTime;
-   shader.vertexShader='varying vec3 vMolten;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvMolten=position;');
-   shader.fragmentShader='uniform float moltenTime; varying vec3 vMolten;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
-    vec3 p=normalize(vMolten+vec3(.0001)); float y=p.y;
-    float theta=atan(p.z,p.x);
-    float bend=.58*sin(y*3.9+theta*2.0)+.24*sin(y*8.2-theta*3.0);
-    float channel=abs(sin(2.5*theta+bend+.45*y));
-    float pool=1.0-smoothstep(.10,.42,channel);
-    float hotCore=1.0-smoothstep(.04,.15,channel);
-    float travel=.5+.5*sin(y*9.0+moltenTime*2.0+sin(theta*3.0)*.8);
-    vec3 rockTint=mix(vec3(.19,.018,.012),vec3(.47,.047,.018),.5+.5*sin(p.x*5.0+p.z*4.0+y*3.0));
-    vec3 liquid=mix(vec3(.9,.055,.004),vec3(1.0,.31,.018),pool);
-    liquid=mix(liquid,vec3(1.0,.66,.08),hotCore*(.45+.55*travel));
-    diffuseColor.rgb=mix(rockTint,liquid,pool*.96);
-    `).replace('#include <emissivemap_fragment>',`#include <emissivemap_fragment>
-    totalEmissiveRadiance=vec3(.10,.007,.002)+liquid*pool*(.46+.42*travel);
-    `);
-  };
-  m.customProgramCacheKey=()=> 'manor-magma-channels-v4';
- }
+ // Actual interlocking molten and volcanic rock surfaces, no custom shader.
+ const rocks=[],flowTemplates=[];
+ const flowMat=new T.MeshStandardMaterial({vertexColors:true,emissive:0xff4208,emissiveIntensity:.47,roughness:.43,flatShading:true,side:T.DoubleSide});
+ const rockMat=new T.MeshStandardMaterial({vertexColors:true,roughness:.9,flatShading:true,side:T.DoubleSide});
+ const coalColors=[0x55170e,0x7b2415,0x96351c,0x3d1410,0xad3c1e].map(x=>new T.Color(x));
+ const flowColors=[0xbd2106,0xff5007,0xffa021,0xffd45a].map(x=>new T.Color(x));
  let seed=19;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
+ function makeRockTemplate(phase){
+  const rockPos=[],rockCol=[],lavaPos=[],lavaCol=[],flowData=[];
+  const rows=12,sectors=5,tau=Math.PI*2;
+  // Irregular angular shape and wide, branching-looking channels running from crown to base.
+  function vertex(row,sector,u){
+   const lat=Math.PI*row/rows,center=sector*tau/sectors+phase+.24*Math.sin(lat*3.1+sector*1.7+phase)+.09*Math.sin(lat*7.2+sector);
+   const next=(sector+1)*tau/sectors+phase+.24*Math.sin(lat*3.1+(sector+1)%sectors*1.7+phase)+.09*Math.sin(lat*7.2+(sector+1)%sectors);
+   const theta=center+(next-center)*u;
+   const radius=1+.072*Math.sin(theta*3+lat*4+phase)+.045*Math.cos(theta*5-lat*6);
+   return [Math.sin(lat)*Math.cos(theta)*radius,Math.cos(lat)*radius,Math.sin(lat)*Math.sin(theta)*radius];
+  }
+  const width=(row,sector)=>.42+.11*Math.sin(row*.92+sector*2.1+phase)+.065*Math.cos(row*1.7-sector);
+  function emit(list,col,points,colors,flows){for(let j=0;j<3;j++){list.push(...points[j]);const q=colors[j];col.push(q.r,q.g,q.b);if(flows)flowData.push(flows[j]);}}
+  for(let row=0;row<rows;row++)for(let sector=0;sector<sectors;sector++){
+   // Molten strips occupy about 40–55% of each section; varied widths create thick lava flows.
+   const w0=width(row,sector),w1=width(row+1,sector);
+   const bounds0=[0,w0*.19,w0*.50,w0*.82,w0,Math.min(.94,(w0+1)*.5),1];
+   const bounds1=[0,w1*.19,w1*.50,w1*.82,w1,Math.min(.94,(w1+1)*.5),1];
+   for(let k=0;k<6;k++){
+    const points=[vertex(row,sector,bounds0[k]),vertex(row+1,sector,bounds1[k]),vertex(row+1,sector,bounds1[k+1]),vertex(row,sector,bounds0[k+1])];
+    for(const ids of [[0,1,2],[0,2,3]]){
+     if(k<4){
+      const band=[0,1,3,1,0],a=band[k],b=band[k+1],colors=[flowColors[a],flowColors[a],flowColors[b],flowColors[b]];
+      emit(lavaPos,lavaCol,ids.map(i=>points[i]),ids.map(i=>colors[i]),ids.map(i=>({y:points[i][1],band:i<2?a:b,phase:sector*1.7+phase})));
+     }else{
+      const shade=coalColors[Math.floor(rand()*coalColors.length)];emit(rockPos,rockCol,ids.map(i=>points[i]),[shade,shade,shade]);
+     }
+    }
+   }
+  }
+  function geometry(pos,col){const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pos,3));g.setAttribute('color',new T.Float32BufferAttribute(col,3));g.computeVertexNormals();return g;}
+  return {rock:geometry(rockPos,rockCol),lava:geometry(lavaPos,lavaCol),flowData};
+ }
  function boulder(p,x,y,z,sx,sy,sz){
-  const g=group(p,x,y,z);g.scale.set(sx,sy,sz);rocks.push(g);
-  const base=new T.IcosahedronGeometry(1,1).toNonIndexed(),pos=base.getAttribute('position'),v=[],materials=[];
-  // Separate each triangular facet slightly so the red/orange core shows through actual fissures.
-  for(let i=0;i<pos.count;i+=3){const a=new T.Vector3().fromBufferAttribute(pos,i),b=new T.Vector3().fromBufferAttribute(pos,i+1),c=new T.Vector3().fromBufferAttribute(pos,i+2),center=a.clone().add(b).add(c).multiplyScalar(1/3),shrink=.95+rand()*.025;for(const q of [a,b,c]){q.lerp(center,1-shrink).multiplyScalar(1.018);v.push(q.x,q.y,q.z)}materials.push(rand()<.22?2:rand()<.55?0:1);}
-  const surface=new T.BufferGeometry();surface.setAttribute('position',new T.Float32BufferAttribute(v,3));surface.computeVertexNormals();for(let i=0;i<materials.length;i++)surface.addGroup(i*3,3,materials[i]);
-  // Merge same-color facets into three draw ranges (one draw per rock material).
-  const sorted=[];for(let k=0;k<3;k++)for(let i=0;i<materials.length;i++)if(materials[i]===k)sorted.push(...v.slice(i*9,i*9+9));
-  surface.setAttribute('position',new T.Float32BufferAttribute(sorted,3));surface.computeVertexNormals();surface.clearGroups();let offset=0;for(let k=0;k<3;k++){const count=materials.filter(m=>m===k).length*3;surface.addGroup(offset,count,k);offset+=count}
-  add(g,new T.IcosahedronGeometry(.984,1),lava);add(g,surface,[red,red2,crust]);base.dispose();return g;
+  const g=group(p,x,y,z);g.scale.set(sx,sy,sz);
+  const index=rocks.length%4;if(!flowTemplates[index])flowTemplates[index]=makeRockTemplate(index*.93);
+  const template=flowTemplates[index];
+  add(g,template.rock,rockMat);add(g,template.lava,flowMat);
+  g.rotation.y=index*.49;rocks.push(g);return g;
+ }
+ let lastFlow=-Infinity;
+ function updateMolten(t){
+  if(Math.abs(t-lastFlow)<.065)return;lastFlow=t;
+  for(const template of flowTemplates){if(!template)continue;const a=template.lava.getAttribute('color');for(let i=0;i<a.count;i++){
+   const q=template.flowData[i],pulse=Math.pow(.5+.5*Math.sin(q.y*9+t*2.7+q.phase),3),base=flowColors[q.band],bright=flowColors[Math.min(3,q.band+1)],v=.25+.65*pulse;
+   a.setXYZ(i,base.r+(bright.r-base.r)*v,base.g+(bright.g-base.g)*v,base.b+(bright.b-base.b)*v);
+  }a.needsUpdate=true;}
  }
  const arms=[],legs=[],head=group(body,0,magma?1.97:1.05,0),torso=group(body,0,magma?1.33:.73,0);
  let tail=null;const debris=group(root);debris.visible=false;const pieces=[];
  if(magma){
-  boulder(torso,0,0,0,.52,.55,.37);boulder(body,0,.80,0,.37,.25,.29);boulder(head,0,0,0,.34,.31,.30);
+  boulder(torso,0,0,0,.52,.55,.37);boulder(body,0,.80,0,.37,.25,.29);const skull=boulder(head,0,0,0,.37,.34,.32);
   // The torso retains the same flowing surface as the limbs; no separate bright chest orb.
   for(const s of [-1,1]){
-   // Deep charcoal socket behind a sharp inward-slanting red eye.
-   const eyeSocket=new T.MeshBasicMaterial({color:0x260609,side:T.DoubleSide});
-   const eyeRed=new T.MeshBasicMaterial({color:0xff1828,side:T.DoubleSide,toneMapped:false});
-   const eyeCenter=new T.MeshBasicMaterial({color:0xff5960,side:T.DoubleSide,toneMapped:false});
-   const eye=(verts,z,material)=>{const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts.flatMap(([x,y])=>[s*x,y,z]),3));g.computeVertexNormals();return add(head,g,material)};
-   eye([[.039,-.015],[.238,.096],[.207,-.033]],.302,eyeSocket);
-   eye([[.064,-.004],[.218,.070],[.190,-.017]],.312,eyeRed);
-   eye([[.081,.000],[.199,.058],[.182,.041]],.314,eyeCenter);
-   boulder(head,s*.20,-.13,.12,.15,.13,.15);
+   // Sculpted dark brow and wedge sockets are proud of the molten surface.
+   const socketMat=new T.MeshStandardMaterial({color:0x25090a,roughness:1,flatShading:true,side:T.DoubleSide});
+   const eyeMat=new T.MeshBasicMaterial({color:0xff101c,side:T.DoubleSide,toneMapped:false});
+   const edgeMat=new T.MeshBasicMaterial({color:0xff5555,side:T.DoubleSide,toneMapped:false});
+   function wedge(vertices,z,depth,material){
+    const shape=new T.Shape();vertices.forEach(([x,y],i)=>i?shape.lineTo(s*x,y):shape.moveTo(s*x,y));shape.closePath();
+    const geo=new T.ExtrudeGeometry(shape,{depth,bevelEnabled:false});return add(head,geo,material,0,0,z);
+   }
+   wedge([[.015,-.066],[.275,.127],[.259,-.057]],.276,.085,socketMat);
+   wedge([[.043,-.041],[.245,.099],[.224,-.039]],.363,.012,eyeMat);
+   wedge([[.055,-.033],[.229,.084],[.220,.061]],.377,.004,edgeMat);
+   // Heavy angled brow ridge, extending into the skull rather than hovering.
+   wedge([[.014,-.015],[.277,.154],[.262,.203],[.008,.043]],.258,.082,socketMat);
+   boulder(head,s*.22,-.16,.10,.145,.12,.14);
    const shoulder=group(torso,s*.45,.27,0),elbow=group(shoulder,s*.11,-.37,0),wrist=group(elbow,s*.06,-.34,.018);
    boulder(shoulder,s*.10,-.08,0,.27,.30,.27);stone(elbow,0,0,0,.17,.15,.17,lava);boulder(elbow,s*.035,-.17,0,.22,.24,.22);boulder(wrist,0,-.12,.025,.25,.20,.25);arms.push({shoulder,elbow,wrist});
    const hip=group(body,s*.23,.79,0),knee=group(hip,0,-.34,0),ankle=group(knee,0,-.32,0),toe=group(ankle,0,-.035,.15);
@@ -109,7 +132,7 @@ export function createManorEnemy(T,variant){
  }
  function pose(kind,t){
   const walk=kind==='Walk'||kind==='Run',cast=kind==='Cast',defeat=kind==='Defeat',p=clamp(t/(durations[kind]||1)),cycle=t/(durations[kind]||1)*Math.PI*2,breath=Math.sin(t*3.4);
-  moltenTime.value=t;body.visible=true;debris.visible=false;
+  if(magma)updateMolten(t);body.visible=true;debris.visible=false;
   body.position.set(0,magma?breath*.012:.16+breath*.065,0);body.rotation.set(0,0,0);torso.rotation.set(0,0,0);head.rotation.set(0,0,0);
   for(const [i,a] of arms.entries()){const s=i?1:-1;a.shoulder.rotation.set(.045*Math.sin(t*2.5+i),0,s*(magma?.04:.13+.065*Math.sin(t*3+i)));a.elbow.rotation.set(magma?-.14:-.22+.11*Math.sin(t*3.1+i),0,s*.04);a.wrist.rotation.set(.07*Math.sin(t*3.7+i),0,0)}
   for(const l of legs){l.hip.rotation.set(0,0,0);l.knee.rotation.set(0,0,0);l.ankle.rotation.set(0,0,0);l.toe.rotation.set(0,0,0)}

@@ -70,6 +70,7 @@ const items=[
 ['strength','Strength Potion','potions',1,'potion','+15% next damaging spell.'],
 ['robe','Thornmaw’s Vestments','gear',2,'robe','Example robe: +200 HP, +3% Nature mastery. Bonuses are not active.']
 ].map(([id,name,type,rarity,icon,desc])=>({id,name,type,rarity,icon,desc}));
+items.push(...[["calmWatersHat","Calm Waters Hat","water","+100 max HP, +3 max mana"],["flamingHat","Flaming Hat","fire","+10% fire damage, +5 percentage points burn chance"],["blessingsHat","Blessings Hat","nature","+150 max HP, +5% healing"],["stoneCap","Stone Cap","earth","+100 max HP, 5% spell damage reduction"],["voltHat","Volt Hat","lightning","+10% lightning damage, +2 max mana"],["turbineHat","Turbine Hat","wind","+50 max HP, +1 max mana, +5% wind damage"],["iglooHat","Igloo Hat","ice","+2 max mana, +5% ice damage, 3% spell damage reduction"],["darkHood","Dark Hood","dark","+125 max HP, +1 max mana, +5% dark healing"]].map(([id,name,school,desc])=>({id,name,school,type:'gear',rarity:3,icon:'hat',desc})));
 const potionStock=[
  {id:'health',effect:'Restores 250 HP',price:75,ingredients:{huliburRoot:1,redRooSap:1}},
  {id:'majorHealth',effect:'Restores 500 HP',price:150,ingredients:{huliburRoot:2,redRooSap:2,caballLeaves:1}},

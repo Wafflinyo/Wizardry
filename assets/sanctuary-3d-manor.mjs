@@ -7,6 +7,28 @@ import {createManorEnemy} from './manor-enemies.mjs?v=7';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.159';
 import {FANA_LOOK,applyFanaModel} from './fana-3d.mjs?v=1';
 export const MANOR_ZONES=['manorApproach','manorGround','manorSecond','manorThird'];
+// Union connected rectangular carpets, including touching edges, and emit trim only along exposed edges.
+export function carpetLayout(rugs,holes=[]){
+ const groups=[],eps=1e-6;
+ const connected=(a,b)=>{const x=Math.min(a.x2,b.x2)-Math.max(a.x1,b.x1),z=Math.min(a.z2,b.z2)-Math.max(a.z1,b.z1);return x>=-eps&&z>=-eps&&(x>eps||z>eps);};
+ for(const r of rugs){const touching=groups.filter(g=>g.some(q=>connected(q,r)));const group=[r,...touching.flat()];for(const g of touching)groups.splice(groups.indexOf(g),1);groups.push(group);}
+ const inside=(r,x,z)=>x>r.x1-eps&&x<r.x2+eps&&z>r.z1-eps&&z<r.z2+eps;
+ return groups.map(group=>{
+  const xs=[...new Set([...group,...holes].flatMap(r=>[r.x1,r.x2]))].sort((a,b)=>a-b),zs=[...new Set([...group,...holes].flatMap(r=>[r.z1,r.z2]))].sort((a,b)=>a-b);
+  const occupied=(i,j)=>i>=0&&j>=0&&i<xs.length-1&&j<zs.length-1&&group.some(r=>inside(r,(xs[i]+xs[i+1])/2,(zs[j]+zs[j+1])/2))&&!holes.some(r=>inside(r,(xs[i]+xs[i+1])/2,(zs[j]+zs[j+1])/2));
+  const surface=[],border=[];
+  const rect=(list,x1,x2,z1,z2)=>{if(x2-x1>eps&&z2-z1>eps)list.push([x1,x2,z1,z2]);};
+  for(let i=0;i<xs.length-1;i++)for(let j=0;j<zs.length-1;j++){
+   if(!occupied(i,j))continue;const x1=xs[i],x2=xs[i+1],z1=zs[j],z2=zs[j+1],w=Math.min(.11,(x2-x1)/2),d=Math.min(.11,(z2-z1)/2);
+   const left=!occupied(i-1,j),right=!occupied(i+1,j),front=!occupied(i,j-1),back=!occupied(i,j+1);
+   rect(surface,x1,x2,z1,z2);
+   if(left)rect(border,x1,x1+w,z1,z2);if(right)rect(border,x2-w,x2,z1,z2);
+   if(front)rect(border,x1+(left?w:0),x2-(right?w:0),z1,z1+d);
+   if(back)rect(border,x1+(left?w:0),x2-(right?w:0),z2-d,z2);
+  }
+  return {color:group[group.length-1].color,surface,border};
+ });
+}
 export function buildManor(asset,id,storageKey='wizardry.manor.test'){
  const root=new T.Group(),actors=new T.Group(),decor=new T.Group();root.add(decor,actors);
  const exterior=id==='manorApproach',ground=id==='manorGround',second=id==='manorSecond',third=id==='manorThird';
@@ -18,7 +40,8 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
  function cyl(r1,r2,h,x,y,z,c,p=decor,n=10){return mesh(p,new T.CylinderGeometry(r1,r2,h,n),c,x,y,z)}
  function rod(p,a,q,r,c){const A=new T.Vector3(...a),B=new T.Vector3(...q),v=B.clone().sub(A),o=mesh(p,new T.CylinderGeometry(r,r*.75,v.length(),5),c,0,0,0);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
  let seed=974;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- const stairOpenings=second?[-3.85,3.85].map(x=>({x1:x-1.47,x2:x+1.47,z1:-8.45,z2:-.95})):[];
+ const ladderOpening={x1:-.94,x2:.94,z1:10.35,z2:12.35};
+ const stairOpenings=second?[-3.85,3.85].map(x=>({x1:x-1.47,x2:x+1.47,z1:-8.45,z2:-.95})):third?[ladderOpening]:[];
  const overStairVoid=(x,z,margin=.22)=>stairOpenings.some(o=>x>o.x1-margin&&x<o.x2+margin&&z>o.z1-margin&&z<o.z2+margin);
  const clear=(x,z)=>!overStairVoid(x,z)&&Math.abs(x)<bounds.x-.35&&Math.abs(z)<bounds.z-.35&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.32&&Math.abs(z-c.z)<c.d+.32);
  const flameMaterials=[mat(0xbf2913,0xe52b08,.85),mat(0xff671c,0xff4c09,1.2),mat(0xffb333,0xff980b,1.55),mat(0xffe7a5,0xffbd36,1.45)];
@@ -108,7 +131,13 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
   }
   const planks=new T.InstancedMesh(new T.BoxGeometry(1,.028,1),boardMat,boards.length),matrix=new T.Matrix4(),q=new T.Quaternion(),scale=new T.Vector3();
   planks.name='StaggeredMahoganyBoards';boards.forEach((o,i)=>{planks.setMatrixAt(i,matrix.compose(new T.Vector3(o.x,.006,o.z),q,scale.set(o.w,1,o.d)));planks.setColorAt(i,new T.Color(o.color));});planks.instanceMatrix.needsUpdate=true;planks.instanceColor.needsUpdate=true;planks.userData.ownedTexture=grainTexture;floor.add(planks);root.userData.mahoganyMaterial=boardMat;
-  function rug(x,z,w,d,col=0x67313a){b(w,.012,d,x,.038,z,col);for(const s of [-1,1]){b(.11,.012,d,x+s*(w/2-.18),.048,z,0xa1804d);b(w,.012,.11,x,.048,z+s*(d/2-.18),0xa1804d)}}
+  const rugs=[];
+  function rug(x,z,w,d,col=0x67313a){rugs.push({x1:x-w/2,x2:x+w/2,z1:z-d/2,z2:z+d/2,color:col});}
+  function buildCarpets(){
+   const carpet=new T.Group();carpet.name='SeamlessManorCarpets';carpet.userData.fieldGround=true;decor.add(carpet);
+   function surface(rectangles,y,color,name){if(!rectangles.length)return;const vertices=[];for(const [x1,x2,z1,z2] of rectangles)vertices.push(x1,y,z1,x1,y,z2,x2,y,z2,x1,y,z1,x2,y,z2,x2,y,z1);const geo=new T.BufferGeometry();geo.setAttribute('position',new T.Float32BufferAttribute(vertices,3));geo.computeVertexNormals();const m=new T.Mesh(geo,mat(color));m.name=name;carpet.add(m);}
+   for(const g of carpetLayout(rugs,stairOpenings)){surface(g.surface,.038,g.color,'ContinuousCarpet');surface(g.border,.044,0xa1804d,'PerimeterGoldTrim');}
+  }
   function wall(x,z,w,d,h=1.55){b(w,h,d,x,h/2,z,0x493b43,true);b(w+.04,.13,d+.04,x,h+.035,z,0x8a6a53);b(w+.04,.19,d+.04,x,.12,z,0x755b4d);}
   function wallX(x,z1,z2,doors=[]){let cur=z1;for(const [a,b] of doors){if(a>cur)wall(x,(cur+a)/2,.28,a-cur);cur=b}if(cur<z2)wall(x,(cur+z2)/2,.28,z2-cur);}
   function wallZ(z,x1,x2,doors=[]){let cur=x1;for(const [a,b] of doors){if(a>cur)wall((cur+a)/2,z,a-cur,.28);cur=b}if(cur<x2)wall((cur+x2)/2,z,x2-cur,.28);}
@@ -123,7 +152,7 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
   function hearth(x,z){b(3.2,2.6,.8,x,1.3,z,0x827168,true);b(2.15,1.45,.87,x,.73,z+.12,0x2c2527);b(3.6,.23,1.1,x,2.4,z,0xa18a70);for(const s of [-1,1])b(.35,1.7,.95,x+s*1.25,.85,z+.12,0x9a8067);for(const s of [-.6,0,.6])lamp(x+s,.28,z+.63);}
   function coffin(x,z){const shape=new T.Shape();shape.moveTo(-.38,1.5);shape.lineTo(.38,1.5);shape.lineTo(.86,.83);shape.lineTo(.52,-1.48);shape.lineTo(-.52,-1.48);shape.lineTo(-.86,.83);shape.closePath();const geo=new T.ExtrudeGeometry(shape,{depth:.48,bevelEnabled:false});geo.rotateX(-Math.PI/2);mesh(decor,geo,0x3a282b,x,.16,z);const lid=new T.ExtrudeGeometry(shape,{depth:.10,bevelEnabled:false});lid.rotateX(-Math.PI/2);mesh(decor,lid,0x6c4142,x,.66,z);b(.12,.035,1.28,x,.79,z,0xb5945a);b(.71,.035,.11,x,.79,z-.34,0xb5945a);colliders.push({x,z,w:.87,d:1.5});}
   if(third){wall(-6.2,-14,7.6,.28,4.9);wall(6.2,-14,7.6,.28,4.9);wall(0,-14,4.8,.28,.48);colliders.push({x:0,z:-14,w:2.4,d:.14});}else wallZ(-14,-half,half);wallX(-half,-14,14);wallX(half,-14,14);wallZ(14,-half,half,[[-1.65,1.65]]);
-  rug(0,2,second?4.2:5.6,20);
+  if(third)rug(0,.9,5.6,17.8,0x68333e);else rug(0,2,second?4.2:5.6,20);
   for(const x of [-half+3,-half+8,half-8,half-3]){if(Math.abs(x)<2)continue;plaque(x,-13.65,0x74534c);sconce(x+1.5,-13.5);}
   if(!third){
    // Each wing is connected to the entrance hall by a full walk-through arch.
@@ -187,7 +216,10 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
     points.push({id:sign<0?'manorGroundReturnLeft':'manorGroundReturnRight',label:'Descend stairs',x,z:-8.85,r:1.12,door:true});
    }
    // Actual wooden ladder, with two rails and evenly spaced rungs.
-   for(const x of [-.53,.53])b(.14,3.8,.16,x,1.9,10.8,0x9c754d);for(let i=0;i<10;i++)b(1.18,.12,.17,0,.25+i*.35,10.8,0x9c754d);b(2.3,.18,1.3,0,3.77,10.85,0x514136);points.push({id:'manorThird',label:'Climb ladder',x:0,z:10,r:1.3,door:true});
+   for(const x of [-.53,.53])b(.14,3.8,.16,x,1.9,10.8,0x8a5135);for(let i=0;i<11;i++)b(1.18,.12,.17,0,.25+i*.32,10.8,0xa6754c);
+   // The upper hatch is open above the ladder, with matching trim rather than a solid cap.
+   for(const x of [-1.02,1.02])b(.16,.18,2.16,x,3.77,11.35,0x713529);for(const z of [10.27,12.43])b(2.2,.18,.16,0,3.77,z,0x713529);
+   points.push({id:'manorThird',label:'Climb ladder',x:0,z:10,r:1.15,door:true});
   }else{
    // Third floor is deliberately peaceful: a narrow hallway opens into Fana's private room.
    wallX(-3.1,-1,14);wallX(3.1,-1,14);wallZ(-1,-10,10,[[-1.65,1.65]]);doorway(0,-1);
@@ -213,10 +245,28 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
    const outline=[[-w,0,0],[w,0,0],[w,shoulder,0]];for(let i=1;i<=20;i++){const y=shoulder+(h-shoulder)*i/20;outline.push([edge(y),y,0]);}for(let i=19;i>=0;i--){const y=shoulder+(h-shoulder)*i/20;outline.push([-edge(y),y,0]);}outline.push([-w,0,0]);for(let i=1;i<outline.length;i++)rod(wg,outline[i-1],outline[i],.105,0x9c8060);
    b(4.8,.18,.60,0,.46,-13.57,0x9d8268);for(const s of [-1,1]){b(.21,4.1,.28,s*2.40,2.53,-13.58,0x82694f);sconce(s*3.25,-13.5);}
    const glow=new T.PointLight(0x9b6eaa,2.7,7,2);glow.position.set(0,2.6,-13.15);decor.add(glow);
-   rug(0,-11.1,5,4.3,0x65343d);
-points.push({id:'manorSecondReturn',label:'Climb down ladder',x:0,z:10,r:1.3,door:true});
+   rug(0,-11.1,5,4.3,0x68333e);
+   // Open ladder shaft at the end of the corridor, aligned with the ladder below.
+   const hatch=new T.Group();hatch.name='OpenLadderToSecondFloor';hatch.userData.fieldProp=true;decor.add(hatch);
+   const o=ladderOpening,trim=0x713529,cap=0xa6754c;
+   b(1.88,.12,2,0,-3.82,11.35,0x33201d,false,hatch);
+   for(const x of [-.98,.98]){
+    b(.13,3.68,2,x,-1.85,11.35,0x47261f,false,hatch);
+    b(.18,.10,2.16,x,.045,11.35,trim,false,hatch);
+    b(.14,.88,.14,x,.47,10.32,trim,false,hatch);b(.14,.88,.14,x,.47,12.40,trim,false,hatch);
+    b(.14,.74,.14,x,.40,11.36,trim,false,hatch);b(.18,.12,2.22,x,.91,11.36,cap,false,hatch);
+    colliders.push({x,z:11.35,w:.09,d:1.04});
+   }
+   b(1.88,3.68,.12,0,-1.85,12.38,0x47261f,false,hatch);
+   b(2.12,.10,.18,0,.045,12.43,trim,false,hatch);b(2.12,.12,.18,0,.91,12.43,cap,false,hatch);
+   b(.14,.85,.14,0,.45,12.43,trim,false,hatch);colliders.push({x:0,z:12.43,w:1.06,d:.09});
+   b(1.88,.07,.17,0,.021,o.z1-.085,cap,false,hatch);
+   for(const x of [-.53,.53])b(.14,4.43,.16,x,-1.55,10.8,0x8a5135,false,hatch);
+   for(let i=0;i<13;i++)b(1.18,.12,.17,0,-3.60+i*.32,10.8,cap,false,hatch);
+   points.push({id:'manorSecondReturn',label:'Climb down ladder',x:0,z:10.0,r:1.05,door:true});
    const rig=asset.scene.clone(true),mats=new Map();rig.traverse(n=>{if(n.isMesh){const cp=m=>{if(!mats.has(m))mats.set(m,m.clone());return mats.get(m)};n.material=Array.isArray(n.material)?n.material.map(cp):cp(n.material)}});const fields=Object.fromEntries(Object.entries(FANA_LOOK).map(([k,value])=>[k,{value}]));for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();const fana=applyFanaModel(T,rig,cfg.staffNode);rig.position.set(0,0,-11.6);const facing=new T.Group();facing.name='FanaFacing';facing.position.copy(rig.position);rig.position.set(0,0,0);facing.rotation.y=Math.PI;facing.add(rig);actors.add(facing);const mixer=new T.AnimationMixer(rig);mixer.clipAction(T.AnimationClip.findByName(asset.animations,'Idle')).play();let current=mixer.clipAction(T.AnimationClip.findByName(asset.animations,'Idle')),kind='Idle';let defeated=false;try{defeated=localStorage.getItem(storageKey+'.fanaDefeated')==='true'}catch{}if(defeated)facing.rotation.y=0;const npc={fana,mixer,facing,introShown:defeated,defeated,turning:false,actor:facing,rig,id:'fana',look:{...FANA_LOOK,level:6},anchor:[0,-11.6],ready:0,cone:{visible:false},play(name){if(name===kind)return;const clip=T.AnimationClip.findByName(asset.animations,name);if(!clip)return;const next=mixer.clipAction(clip).reset().play();if(current)current.crossFadeTo(next,.16,false);current=next;kind=name;}};root.userData.fana=npc;rogues.push(npc);points.push({id:'fana',label:'Fana',x:0,z:-11.6,r:1.8});
   }
+  buildCarpets();
  }
  // The player walks on the individual solid treads instead of through them.
  function floorHeight(x,z){if(!ground||Math.abs(Math.abs(x)-3.85)>1.43)return 0;if(z>-.995||z<-10.08)return 0;if(z<=-8.645)return 2.94;return Math.min(2.85,Math.max(.19,(Math.floor((-.995-z)/.51)+1)*.19))+.065;}

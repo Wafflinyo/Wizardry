@@ -316,9 +316,9 @@ rebuildSculpt();function show(n,on){if(n){n.visible=on;n.scale.setScalar(on?1:0)
 // even when the underlying GLTF originally shared a material.
 const tailoringParts=[];
 gltf.scene.traverse(n=>{if(!n.isMesh)return;let part=null;for(let a=n;a;a=a.parent){if(/^Hat(?:_|$)/.test(a.name)){part='hat';break;}if(/^BootEquipment_/.test(a.name)){part='boot';break;}if(a===gltf.scene)break;}if(!part)return;const clone=m=>m.clone();n.material=Array.isArray(n.material)?n.material.map(clone):clone(n.material);for(const m of Array.isArray(n.material)?n.material:[n.material])tailoringParts.push({part,m});});
-const dyes=()=>{for(const {part,m} of tailoringParts){const trim=/^(trim|gold|goldLight)$/i.test(m.name);const factor=m.name==='gold'?.75:m.name==='goldLight'?1.18:m.name==='dark'?.65:m.name==='light'?1.25:m.name==='bootSole'?.38:1;if(part==='hat'){if(!trim&&!/^(robe|dark|light|boot|bootSole)$/i.test(m.name))continue;m.color.set((trim?el('hatTrim').value||el('trim').value:el('hatColor').value||el('robe').value)).multiplyScalar(factor);}else if(trim)m.color.set(el('bootTrim').value||el('trim').value).multiplyScalar(factor);}};
+const dyes=()=>{for(const {part,m} of tailoringParts){const trim=/^(trim|gold|goldLight)$/i.test(m.name);const factor=m.name==='gold'?.75:m.name==='goldLight'?1.18:m.name==='dark'?.65:m.name==='light'?1.25:m.name==='bootSole'?.38:1;if(part==='hat'){if(!trim&&!/^(robe|dark|light|boot|bootSole)$/i.test(m.name))continue;m.color.set((trim?el('hatTrim')?.value||el('trim').value:el('hatColor')?.value||el('robe').value)).multiplyScalar(factor);}else if(trim)m.color.set(el('bootTrim')?.value||el('trim').value).multiplyScalar(factor);}};
 for(const k of ['robe','trim','boots']){const input=el(k),prior=input.oninput;input.oninput=()=>{prior?.();dyes();};}
-for(const k of ['hatColor','hatTrim','bootTrim'])el(k).oninput=dyes;
+for(const k of ['hatColor','hatTrim','bootTrim']){const input=el(k);if(input)input.oninput=dyes;}
 dyes();
 return {staffNode};
 }

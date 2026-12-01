@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {box,group,house,batchStatic,mesh,cyl} from './sanctuary-3d-props.mjs?v=0.355.135';
-export const WORKSHOP={x:-4.45,z:-9.45,w:4.5,d:3.55,doorX:-4.45,doorZ:-6.43};
+export const WORKSHOP={x:-10,z:-19,w:4.5,d:3.55,doorX:-10,doorZ:-15.98};
 export const workshopStages=['','Foundation','Timber framing','Roof & finishing','Open'];
 export function addWorkshop(root,colliders,points){
  const {x,z,w,d,doorX,doorZ}=WORKSHOP,g=group(root,x,0,z);

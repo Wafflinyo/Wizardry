@@ -1120,7 +1120,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.208").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.209").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -2887,12 +2887,12 @@
       flash(source,"DEFEATED","#ffd5b0");
     }
   }
-  function loseHp(source,target,amount,staggerCard=null){
+  function loseHp(source,target,amount,staggerCard=null,staggerPoints=null){
     if(amount>0&&petrified(target)){petrifyBlock(target,amount);return 0;}
     if(target.staggerBreak&&amount>0)amount=Math.round(amount*1.3);
     const lost=Math.min(target.hp,amount);
     target.hp-=lost;
-    if(staggerCard)addStagger(source,target,lost,BY_ID[staggerCard]);
+    if(staggerCard)addStagger(source,target,lost,BY_ID[staggerCard],null,staggerPoints??BY_ID[staggerCard]?.stagger);
     if(lost>0)yelvinBarrier(target);
     if(target.hp<=0){consumeStatus(target,"blood_debt");consumeStatus(target,"cold_storage");consumeStatus(target,"thunder_mine");consumeStatus(target,"guardian_roots");consumeStatus(target,"petrify");}
     if(target.hp<=0){consumeStatus(target,"aromatherapy");consumeStatus(target,"reflective_ice");consumeStatus(target,"sand_warrior");consumeStatus(target,"faultline_bulwark");consumeStatus(target,"lifevine");}
@@ -3157,10 +3157,10 @@
   }
   function yelvinScale(n){return (1+.25*(Math.max(1,Math.min(4,n||1))-1))/1.75;}
   function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:Math.round(35*k),maxMana:Math.round(35*k),yelvinScale:k,hp:Math.round(12000*k),maxHp:Math.round(12000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(180*(1+.5*(Math.max(1,Math.min(4,n||1))-1))),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
-  function addStagger(source,target,amount,card,spell=null){
-    if(amount<=0||!source||source.team===target.team||target.hp<=0||!target.staggerMax||!card?.stagger||target.staggerBreak)return;
+  function addStagger(source,target,amount,card,spell=null,points=card?.stagger){
+    if(amount<=0||!source||source.team===target.team||target.hp<=0||!target.staggerMax||!points||target.staggerBreak)return;
     const scored=spell?(spell.staggerTargets??={}):null;if(scored?.[target.id])return;if(scored)scored[target.id]=true;
-    target.stagger=Math.min(target.staggerMax,(target.stagger||0)+card.stagger);
+    target.stagger=Math.min(target.staggerMax,(target.stagger||0)+points);
     if(target.stagger>=target.staggerMax){target.staggerBreak=true;target.staggerUntil=state.round+1;target.statuses.push({kind:'staggered',school:'earth',value:2,expiresRound:target.staggerUntil});flash(target,'STAGGERED','#d5a8ff');recordBattleEvent(target.name+' is staggered for this round and the next; takes 30% more damage.');}
   }
   function yelvinDarkCast(c){let mark=c.statuses.find(st=>st.kind==='yelvin_growth');if(!mark){c.yelvinGrowth=0;c.yelvinDarkCasts=0;mark={kind:'yelvin_growth',school:'dark',value:0};c.statuses.push(mark);}c.yelvinDarkCasts=(c.yelvinDarkCasts||0)+1;mark.value=c.yelvinDarkCasts;if(c.yelvinDarkCasts%5===0){c.yelvinGrowth=Math.floor(c.yelvinDarkCasts/5);flash(c,'CORRUPTION +'+c.yelvinGrowth*5+'%','#d4a0ff').yelvinGrowth=c.id;recordBattleEvent('Corrupt Yelvin grows more corrupted.');}}
@@ -3748,7 +3748,7 @@
       if(healed>0)flash(ally,"QUICK SAND · +"+healed+" HP","#cde89e");
     }
     if(final&&unit.hp>0){
-      const closing=loseHp(caster,unit,absorbBarrierDamage(unit,curse.value));
+      const closing=loseHp(caster,unit,absorbBarrierDamage(unit,curse.value),'quicksand',15);
       flash(unit,"QUICK SAND CLOSES · −"+closing+" HP","#f3cb87");
     }
     if(final||!unit.hp)consumeStatus(unit,"quick_sand");
@@ -4098,7 +4098,7 @@
       }
       const drain=Math.floor(effect.value*(seed?grovelandMultiplier(effect.school??"nature"):environmentDamageMultiplier(effect.school??"dark")));
       const caster=getUnit(effect.sourceId);
-      const drained=loseHp(caster,u,absorbBarrierDamage(u,drain),seed?null:'soul');
+      const drained=loseHp(caster,u,absorbBarrierDamage(u,drain),seed?(effect.sourceCardId||'bulletseed'):'soul',seed?6:null);
       effect.remaining--;
       const healed=caster?.hp>0?restoreHp(caster,caster,drained):0;
       if(healed)flash(caster,"+"+healed+" HP",seed?"#a4f5a8":"#ddafe8");
@@ -4114,7 +4114,7 @@
       if(u.hp<=0){consumeStatus(u,"soulless");continue;}
       if(state.round<curse.expiresRound)continue;
       consumeStatus(u,"soulless");
-      const amount=loseHp(getUnit(curse.sourceId),u,absorbBarrierDamage(u,Math.floor(curse.value*environmentDamageMultiplier("dark"))));
+      const amount=loseHp(getUnit(curse.sourceId),u,absorbBarrierDamage(u,Math.floor(curse.value*environmentDamageMultiplier("dark"))),'soulharvest',18);
       flash(u,"SOULLESS −"+amount,"#dfadff");
       recordBattleEvent(u.name+" takes "+amount+" damage from Soulless.");
       if(!u.hp){u.defeatElapsedMs=0;flash(u,"DEFEATED","#ffdb9c");}
@@ -4294,7 +4294,7 @@
     const victim=getUnit(d.targetId);
     if(!victim?.hp||!consumeStatus(victim,"thunder_mine"))return;
     const amount=Math.min(victim.hp,absorbBarrierDamage(victim,d.damage));
-    loseHp(getUnit(d.sourceId),victim,amount,'thundermine');
+    loseHp(getUnit(d.sourceId),victim,amount,'thundermine',35);
     flash(victim,"-"+amount,"#a7eaff");
     recordBattleEvent("Thunder Mine detonates on "+victim.name+" for "+amount+" damage.");
     if(!victim.hp){victim.defeatElapsedMs=0;flash(victim,"DEFEATED","#ffd5b0");}

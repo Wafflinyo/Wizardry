@@ -7,7 +7,7 @@ import {deadTree,forestGrass} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.355.248';
 export const VERTO_STORE={x:-14,z:14.4,windowX:-11.8,windowZ:13.45,merchantX:-11.8,merchantZ:11.85};
-export const vertoWalkable=(x,z)=>Math.abs(x)<=30&&z>=-32&&z<=22||Math.abs(x)<=5.5&&z>22&&z<=35;
+export const vertoWalkable=(x,z)=>Math.abs(x)<=29.45&&z>=-32&&z<=21.5||Math.abs(x)<=4.95&&z>=21.5&&z<=34.45;
 export function buildVerto(asset,storageKey){
  const root=new T.Group(),actors=group(root),colliders=[],points=[],rogues=[],loot=[],lamps=[],sea=new T.Group();root.add(sea);
  const solid=(x,z,w,d)=>colliders.push({x,z,w:w/2,d:d/2});
@@ -51,9 +51,9 @@ export function buildVerto(asset,storageKey){
  const paving=group(root);for(let j=0;j<35;j++){const z=-31+j*.92;for(let i=0;i<55;i++){const x=-29+i*1.08+(j%2)*.48;if(!street(x,z))continue;const c=[0x777970,0x696e68,0x8d8779,0x62675e][Math.floor(hash(x,z)*4)];const m=box(paving,1.055,.06,.895,c,x,.017,z);m.rotation.y=(hash(z,x)-.5)*.025;}}
  batchStatic(paving);
  // Staggered, grain-textured planks over a continuous timber subdeck. No repeated grid seams or gaps to water.
- const dock=group(root),railings=group(root),pilings=group(root);
- box(dock,60,.18,22,0x42332b,0,-.135,11);
- box(dock,11,.18,13,0x42332b,0,-.135,28.5);
+ const dock=group(root),railings=group(root),pilings=group(root),supports=group(dock);
+ box(supports,60,.18,22,0x42332b,0,-.135,11);
+ box(supports,11,.18,13,0x42332b,0,-.135,28.5);
  const grainCanvas=document.createElement('canvas');grainCanvas.width=256;grainCanvas.height=64;const grain=grainCanvas.getContext('2d');grain.fillStyle='#e6d6bd';grain.fillRect(0,0,256,64);
  for(let i=0;i<70;i++){const z=hash(i,35)*64;grain.strokeStyle=i%3?'rgba(72,42,23,.14)':'rgba(255,240,210,.19)';grain.lineWidth=.4+hash(i,36);grain.beginPath();grain.moveTo(0,z);grain.bezierCurveTo(70,z+hash(i,37)*5-2.5,170,z+hash(i,38)*4-2,256,z+hash(i,39)*3-1.5);grain.stroke();}
  const texture=new T.CanvasTexture(grainCanvas);texture.colorSpace=T.SRGBColorSpace;const plankMat=new T.MeshStandardMaterial({color:0xffffff,map:texture,roughness:.86,flatShading:true});
@@ -63,11 +63,12 @@ export function buildVerto(asset,storageKey){
  const planks=new T.InstancedMesh(new T.BoxGeometry(1,.095,1),plankMat,boards.length),matrix=new T.Matrix4(),quat=new T.Quaternion(),scale=new T.Vector3();
  boards.forEach((o,i)=>{planks.setMatrixAt(i,matrix.compose(new T.Vector3(o.x,-.0475,o.z),quat,scale.set(o.w,1,o.d)));planks.setColorAt(i,new T.Color(o.c));});planks.instanceMatrix.needsUpdate=true;planks.instanceColor.needsUpdate=true;planks.userData.ownedTexture=texture;dock.add(planks);
  // Load-bearing beams sit below the planks. Exposed pilings have substantial tops rather than floating nubs.
- for(const z of [1,10.8,21.6])box(dock,60,.28,.28,0x4e3829,0,-.35,z);
- for(const x of [-4.8,4.8])box(dock,.30,.29,13,0x4e3829,x,-.35,28.5);
- for(const z of [1,10.8,21.6])for(let x=-28;x<=28;x+=7)cyl(dock,.23,.28,1.45,0x4e382b,x,-.81,z,8);
- for(const x of [-4.8,4.8])for(const z of [25,30,34])cyl(dock,.23,.28,1.45,0x4e382b,x,-.81,z,8);
+ for(const z of [1,10.8,21.6])box(supports,60,.28,.28,0x4e3829,0,-.35,z);
+ for(const x of [-4.8,4.8])box(supports,.30,.29,13,0x4e3829,x,-.35,28.5);
+ for(const z of [1,10.8,21.6])for(let x=-28;x<=28;x+=7)cyl(supports,.23,.28,1.45,0x4e382b,x,-.81,z,8);
+ for(const x of [-4.8,4.8])for(const z of [25,30,34])cyl(supports,.23,.28,1.45,0x4e382b,x,-.81,z,8);
  for(const [x,z] of [[-27,3],[-8,3],[8,3],[27,3],[-27,18],[-8,18],[8,18],[27,18],[-3.9,26],[3.9,32]]){const g=group(pilings,x,0,z);g.userData.fieldProp=true;cyl(g,.22,.27,1.86,0x60432d,0,-.43,0,8);cyl(g,.27,.27,.12,0x9a744e,0,.53,0,8);for(const y of [.10,.19])cyl(g,.24,.24,.055,0xa48c65,0,y,0,8);batchStatic(g);solid(x,z,.55,.55);}
+ batchStatic(supports);
  // Continuous wooden railings on water-facing edges only, with no rail across the pier entrance.
  function rail(x1,z1,x2,z2){const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),n=Math.ceil(L/2.8),step=L/n;for(let i=0;i<n;i++){const x=x1+dx*i/n,z=z1+dz*i/n,g=group(railings,x,0,z);g.rotation.y=Math.atan2(dx,dz);g.userData.fieldProp=true;box(g,.18,1.12,.18,0x674930,0,.52,0);box(g,.25,.10,.25,0x9e7850,0,1.10,0);for(const y of [.43,.86])box(g,.12,.12,step+.08,0x8a6847,0,y,step/2);batchStatic(g);}box(railings,.18,1.12,.18,0x674930,x2,.52,z2);}
  rail(-29.85,.12,-29.85,21.88);rail(29.85,.12,29.85,21.88);rail(-29.85,21.88,-5.5,21.88);rail(5.5,21.88,29.85,21.88);rail(-5.38,22,-5.38,34.88);rail(5.38,22,5.38,34.88);rail(-5.38,34.88,5.38,34.88);
@@ -81,7 +82,7 @@ export function buildVerto(asset,storageKey){
  box(store,3.2,3.4,.25,wall,-2.4,1.7,3.5);box(store,1.2,3.4,.25,wall,.95,1.7,3.5);box(store,1.0,3.4,.25,wall,3.5,1.7,3.5);
  box(store,1.55,.65,.26,wall,2.2,.325,3.5);box(store,1.55,.75,.26,wall,2.2,3.025,3.5);box(store,1.75,.15,.38,wood,2.2,.72,3.5);box(store,1.75,.13,.35,wood,2.2,2.61,3.5);for(const x of [1.38,3.02])box(store,.13,2.05,.36,wood,x,1.69,3.5);
  box(store,1.35,2.3,.24,0x4e3528,0,1.15,3.53);box(store,.09,.09,.16,0xd3ab63,.44,1.0,3.71);
- box(store,2.2,.95,.55,0x61442f,2.2,.48,2.63);roof(store,8.7,7.65,1.65,3.4,0x494f57);
+ box(store,2.2,.95,.55,0x61442f,2.2,.48,2.63);roof(store,8.7,7.65,1.65,3.4,0x494f57);batchStatic(store);
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 51px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,82);const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,2.95,3.68);sign.userData.ownedTexture=tex;store.add(sign);store.userData.fieldProp=true;solid(-14,10,8.3,7.3);
  points.push({id:'amuletShop',label:'Amulet Store',x:VERTO_STORE.x,z:VERTO_STORE.z,r:1.5,door:true});points.push({id:'vertoReturn',label:'Road to Lupen',x:0,z:-31,r:1.45,door:true});
  // Ordered lights along street shoulders, dock promenades and the pier, spaced for darkness.

@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {mountWorldMap} from './world-map.mjs?v=0.355.234';
+import {mountWorldMap} from './world-map.mjs?v=0.355.235';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';

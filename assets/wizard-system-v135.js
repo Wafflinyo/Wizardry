@@ -90,11 +90,12 @@ function rollYelvinLoot(cards,profile,rng=Math.random){
  const items=(ids,rarity)=>({kind:'item',id:pick(ids),rarity,qty:1});
  function cardDrop(tier,rarity){const pool=cards.filter(c=>spellTier(cards,c)===tier&&(tier!==2||YELVIN_EPIC_CARDS.includes(c.id))&&(owned[c.id]||0)<MAX_COPIES);if(!pool.length)return null;const card=pick(affinityDropPool(pool,profile,rng));owned[card.id]=(owned[card.id]||0)+1;return {kind:'card',id:card.id,rarity,qty:1};}
  for(let i=0;i<rolls;i++){
-  const p=rng();let drop;
-  if(p<.45)drop=items(['huliburRoot','picoRoot','redRooSap','blueRooSap','orangeRooSap'],'common');
-  else if(p<.83){drop=rng()<.5?items(['health','mana'],'uncommon'):cardDrop(1,'uncommon');if(!drop)drop=items(['health','mana'],'uncommon');}
-  else if(p<.98){const v=rng();drop=v<.30?items(['majorHealth','majorMana'],'rare'):v<.55?items(['caballLeaves'],'rare'):v<.70?items(['raidKeyWhite'],'rare'):{kind:'gold',qty:range(60,120),rarity:'rare'};}
-  else {const v=rng();drop=v<.34?rollHat(profile,rng,'epic',true):v<.835?cardDrop(2,'epic'):null;if(!drop)drop={kind:'gold',qty:range(200,400),rarity:'epic'};}
+  const rarity=rollLootRarity(rng);let drop;
+  if(rarity==='common')drop=items(['huliburRoot','picoRoot','redRooSap','blueRooSap','orangeRooSap'],'common');
+  else if(rarity==='uncommon'){drop=rng()<.5?items(['health','mana'],'uncommon'):cardDrop(1,'uncommon');if(!drop)drop=items(['health','mana'],'uncommon');}
+  else if(rarity==='rare'){const v=rng();drop=v<.30?items(['majorHealth','majorMana'],'rare'):v<.55?items(['caballLeaves'],'rare'):v<.70?items(['raidKeyWhite'],'rare'):{kind:'gold',qty:range(60,120),rarity:'rare'};}
+  else if(rarity==='epic'){drop=rng()<.75?cardDrop(2,'epic'):null;if(!drop)drop={kind:'gold',qty:range(200,400),rarity:'epic'};}
+  else drop=rollHat(profile,rng,'legendary',true);
   if(drop.kind==='gold')gold+=drop.qty;loot.push(drop);
  }return {gold,loot,rolls};
 }

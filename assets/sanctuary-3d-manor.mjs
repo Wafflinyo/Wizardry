@@ -3,7 +3,7 @@ import {sceneClearer,insideField,fieldGrassMaterial,fieldProp} from './sanctuary
 import {deadTree,forestGrass,forestDirtColor} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial,FOREST_OFFSET} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {rock,batchStatic,lantern} from './sanctuary-3d-props.mjs?v=0.355.135';
-import {createManorEnemy} from './manor-enemies.mjs?v=6';
+import {createManorEnemy} from './manor-enemies.mjs?v=7';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.159';
 import {FANA_LOOK,applyFanaModel} from './fana-3d.mjs?v=1';
 export const MANOR_ZONES=['manorApproach','manorGround','manorSecond','manorThird'];
@@ -155,7 +155,7 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
    for(const s of [-1,1])for(const z of [3,7,11]){b(.23,1.45,.92,s*2.94,1.1,z,0x947751);lamp(s*2.65,1.75,z);}
    rug(0,-7,12,10,0x68333e);bookcase(-7,-12.3);bookcase(7,-12.3);sofa(-6,-4.7);table(6,-6.5,2.7,1.7);hearth(6,-12.1);
    b(5,.25,4,0,.15,-8,0x85715e);b(2.5,.25,1.5,0,.35,-8,0x4f3440);b(2.3,1.8,.3,0,1.25,-8.65,0x65343d);points.push({id:'manorSecondReturn',label:'Climb down ladder',x:0,z:10,r:1.3,door:true});
-   const rig=asset.scene.clone(true),mats=new Map();rig.traverse(n=>{if(n.isMesh){const cp=m=>{if(!mats.has(m))mats.set(m,m.clone());return mats.get(m)};n.material=Array.isArray(n.material)?n.material.map(cp):cp(n.material)}});const fields=Object.fromEntries(Object.entries(FANA_LOOK).map(([k,value])=>[k,{value}]));for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();const fana=applyFanaModel(T,rig,cfg.staffNode);rig.position.set(0,0,-5.4);actors.add(rig);const mixer=new T.AnimationMixer(rig);mixer.clipAction(T.AnimationClip.findByName(asset.animations,'Idle')).play();root.userData.fana={fana,mixer};points.push({id:'fana',label:'Fana',x:0,z:-5.4,r:1.8});
+   const rig=asset.scene.clone(true),mats=new Map();rig.traverse(n=>{if(n.isMesh){const cp=m=>{if(!mats.has(m))mats.set(m,m.clone());return mats.get(m)};n.material=Array.isArray(n.material)?n.material.map(cp):cp(n.material)}});const fields=Object.fromEntries(Object.entries(FANA_LOOK).map(([k,value])=>[k,{value}]));for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();const fana=applyFanaModel(T,rig,cfg.staffNode);rig.position.set(0,0,-5.4);const facing=new T.Group();facing.name='FanaFacing';facing.position.copy(rig.position);rig.position.set(0,0,0);facing.rotation.y=Math.PI;facing.add(rig);actors.add(facing);const mixer=new T.AnimationMixer(rig);mixer.clipAction(T.AnimationClip.findByName(asset.animations,'Idle')).play();root.userData.fana={fana,mixer,facing,introShown:false};points.push({id:'fana',label:'Fana',x:0,z:-5.4,r:1.8});
   }
  }
  // The player walks on the individual solid treads instead of through them.

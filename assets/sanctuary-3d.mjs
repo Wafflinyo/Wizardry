@@ -3,18 +3,18 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.209';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.209';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.210';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.210';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
-import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.209';
+import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.210';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.183';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.183';
-import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.209';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.209';
-import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.209';
-import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.209';
+import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.210';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.210';
+import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.210';
+import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.210';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const isChapel=id=>['chapel','chapelBasement','chapelBoss'].includes(id);
 const isWild=id=>id==='forest'||id==='lokinRoad'||id==='lokinTown'||isChapel(id);
@@ -39,7 +39,7 @@ function fieldCameraFrame(vw,vh,zoom=0){
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
-import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.209';
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.210';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{

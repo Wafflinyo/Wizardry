@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {createManorEnemy} from './manor-enemies.mjs?v=1';
+import {createManorEnemy} from './manor-enemies.mjs?v=2';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {corruptVariant,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.158';

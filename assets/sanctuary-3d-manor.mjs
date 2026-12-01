@@ -18,7 +18,9 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
  function cyl(r1,r2,h,x,y,z,c,p=decor,n=10){return mesh(p,new T.CylinderGeometry(r1,r2,h,n),c,x,y,z)}
  function rod(p,a,q,r,c){const A=new T.Vector3(...a),B=new T.Vector3(...q),v=B.clone().sub(A),o=mesh(p,new T.CylinderGeometry(r,r*.75,v.length(),5),c,0,0,0);o.position.copy(A).add(B).multiplyScalar(.5);o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.normalize());return o}
  let seed=974;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
- const clear=(x,z)=>Math.abs(x)<bounds.x-.35&&Math.abs(z)<bounds.z-.35&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.32&&Math.abs(z-c.z)<c.d+.32);
+ const stairOpenings=second?[-3.85,3.85].map(x=>({x1:x-1.47,x2:x+1.47,z1:-8.45,z2:-.95})):[];
+ const overStairVoid=(x,z,margin=.22)=>stairOpenings.some(o=>x>o.x1-margin&&x<o.x2+margin&&z>o.z1-margin&&z<o.z2+margin);
+ const clear=(x,z)=>!overStairVoid(x,z)&&Math.abs(x)<bounds.x-.35&&Math.abs(z)<bounds.z-.35&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.32&&Math.abs(z-c.z)<c.d+.32);
  const flameMaterials=[mat(0xbf2913,0xe52b08,.85),mat(0xff671c,0xff4c09,1.2),mat(0xffb333,0xff980b,1.55),mat(0xffe7a5,0xffbd36,1.45)];
  function flameShape(w,h,lean,phase){const verts=[],idx=[],rings=[[0,.48],[.17,1],[.43,.72],[.69,.44],[.9,.18],[1,.012]],sides=7;
   for(let j=0;j<rings.length;j++){const [v,r]=rings[j];for(let i=0;i<sides;i++){const a=i*2*Math.PI/sides;const q=r*(1+.16*Math.sin(a*3+phase+j*1.4));verts.push(Math.cos(a)*w*q+lean*v*v,h*v,Math.sin(a)*w*q*.82);}}
@@ -87,10 +89,25 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
  }else{
   // Roofless, cutaway interiors let the overhead camera see into each actual room.
   const half=third?10:24;
-  b(half*2+1,.17,29,0,-.09,0,0x544340);
-  // Batch the stone floor into two instanced meshes instead of thousands of draw calls.
-  for(const parity of [0,1]){const cells=[];for(let x=-half;x<=half;x++)for(let z=-13;z<=13;z++)if(Math.abs(x+z)%2===parity)cells.push([x,z]);const tiles=new T.InstancedMesh(new T.BoxGeometry(.97,.035,.97),mat(parity?0x61514b:0x76645a),cells.length),matrix=new T.Matrix4();cells.forEach(([x,z],i)=>tiles.setMatrixAt(i,matrix.makeTranslation(x,.012,z)));tiles.instanceMatrix.needsUpdate=true;decor.add(tiles);}
-
+  // Mahogany boards are instanced and cut to the true stair openings, not painted over a solid slab.
+  const floor=new T.Group();floor.name='MahoganyPlankFloor';floor.userData.fieldGround=true;decor.add(floor);
+  const boardTextureCanvas=document.createElement('canvas');boardTextureCanvas.width=256;boardTextureCanvas.height=64;
+  const grain=boardTextureCanvas.getContext('2d');grain.fillStyle='#e8d7ca';grain.fillRect(0,0,256,64);
+  for(let i=0;i<52;i++){const z=rand()*64;grain.strokeStyle=i%3===0?'rgba(67,23,15,.16)':'rgba(255,222,190,.13)';grain.lineWidth=.4+rand()*1.15;grain.beginPath();grain.moveTo(0,z);grain.bezierCurveTo(80,z+rand()*5-2.5,170,z+rand()*4-2,256,z+rand()*3-1.5);grain.stroke();}
+  const grainTexture=new T.CanvasTexture(boardTextureCanvas);grainTexture.colorSpace=T.SRGBColorSpace;
+  const boardMat=new T.MeshStandardMaterial({color:0xffffff,map:grainTexture,roughness:.73,metalness:0,flatShading:true});
+  const palette=[0x77372a,0x84402f,0x6e3025,0x934837,0x7d392b,0x884332,0x713327];
+  const xMin=-half-.5,xMax=half+.5,zMin=-14.5,zMax=14.5;
+  const split=(lo,hi,holes)=>{let segments=[[lo,hi]];for(const [l,h] of holes){segments=segments.flatMap(([a,b])=>h<=a||l>=b?[[a,b]]:[[a,Math.max(a,l)],[Math.min(b,h),b]].filter(([x,y])=>y-x>.001));}return segments;};
+  const cuts=[zMin,zMax,...stairOpenings.flatMap(o=>[o.z1,o.z2])].sort((a,b)=>a-b);
+  for(let i=1;i<cuts.length;i++){const z1=cuts[i-1],z2=cuts[i],mid=(z1+z2)/2;for(const [l,h] of split(xMin,xMax,stairOpenings.filter(o=>mid>o.z1&&mid<o.z2).map(o=>[o.x1,o.x2]))){b(h-l,.16,z2-z1,(l+h)/2,-.09,mid,0x49231b,false,floor);}}
+  // Align seams across rooms; stagger end joints in each row. Split rows at the opening's edges.
+  const rows=[zMin,zMax,...stairOpenings.flatMap(o=>[o.z1,o.z2])];for(let z=zMin+.53;z<zMax;z+=.53)rows.push(z);rows.sort((a,b)=>a-b);
+  const boards=[];for(let i=1;i<rows.length;i++){const z1=rows[i-1],z2=rows[i],mid=(z1+z2)/2;if(z2-z1<.004)continue;const offset=(Math.floor((mid-zMin)/.53)%3)*1.13,holes=stairOpenings.filter(o=>mid>o.z1&&mid<o.z2).map(o=>[o.x1,o.x2]);
+   for(let x=xMin-3.4+offset;x<xMax;x+=3.4){for(const [l,h] of split(Math.max(x,xMin),Math.min(x+3.4,xMax),holes)){if(h-l<.016)continue;boards.push({x:(l+h)/2,z:mid,w:h-l-.014,d:Math.max(.003,z2-z1-.012),color:palette[Math.floor(rand()*palette.length)]});}}
+  }
+  const planks=new T.InstancedMesh(new T.BoxGeometry(1,.028,1),boardMat,boards.length),matrix=new T.Matrix4(),q=new T.Quaternion(),scale=new T.Vector3();
+  planks.name='StaggeredMahoganyBoards';boards.forEach((o,i)=>{planks.setMatrixAt(i,matrix.compose(new T.Vector3(o.x,.006,o.z),q,scale.set(o.w,1,o.d)));planks.setColorAt(i,new T.Color(o.color));});planks.instanceMatrix.needsUpdate=true;planks.instanceColor.needsUpdate=true;planks.userData.ownedTexture=grainTexture;floor.add(planks);root.userData.mahoganyMaterial=boardMat;
   function rug(x,z,w,d,col=0x67313a){b(w,.012,d,x,.038,z,col);for(const s of [-1,1]){b(.11,.012,d,x+s*(w/2-.18),.048,z,0xa1804d);b(w,.012,.11,x,.048,z+s*(d/2-.18),0xa1804d)}}
   function wall(x,z,w,d,h=1.55){b(w,h,d,x,h/2,z,0x493b43,true);b(w+.04,.13,d+.04,x,h+.035,z,0x8a6a53);b(w+.04,.19,d+.04,x,.12,z,0x755b4d);}
   function wallX(x,z1,z2,doors=[]){let cur=z1;for(const [a,b] of doors){if(a>cur)wall(x,(cur+a)/2,.28,a-cur);cur=b}if(cur<z2)wall(x,(cur+z2)/2,.28,z2-cur);}
@@ -106,7 +123,7 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
   function hearth(x,z){b(3.2,2.6,.8,x,1.3,z,0x827168,true);b(2.15,1.45,.87,x,.73,z+.12,0x2c2527);b(3.6,.23,1.1,x,2.4,z,0xa18a70);for(const s of [-1,1])b(.35,1.7,.95,x+s*1.25,.85,z+.12,0x9a8067);for(const s of [-.6,0,.6])lamp(x+s,.28,z+.63);}
   function coffin(x,z){const shape=new T.Shape();shape.moveTo(-.38,1.5);shape.lineTo(.38,1.5);shape.lineTo(.86,.83);shape.lineTo(.52,-1.48);shape.lineTo(-.52,-1.48);shape.lineTo(-.86,.83);shape.closePath();const geo=new T.ExtrudeGeometry(shape,{depth:.48,bevelEnabled:false});geo.rotateX(-Math.PI/2);mesh(decor,geo,0x3a282b,x,.16,z);const lid=new T.ExtrudeGeometry(shape,{depth:.10,bevelEnabled:false});lid.rotateX(-Math.PI/2);mesh(decor,lid,0x6c4142,x,.66,z);b(.12,.035,1.28,x,.79,z,0xb5945a);b(.71,.035,.11,x,.79,z-.34,0xb5945a);colliders.push({x,z,w:.87,d:1.5});}
   if(third){wall(-6.2,-14,7.6,.28,4.9);wall(6.2,-14,7.6,.28,4.9);wall(0,-14,4.8,.28,.48);colliders.push({x:0,z:-14,w:2.4,d:.14});}else wallZ(-14,-half,half);wallX(-half,-14,14);wallX(half,-14,14);wallZ(14,-half,half,[[-1.65,1.65]]);
-  rug(0,2,5.6,20);
+  rug(0,2,second?4.2:5.6,20);
   for(const x of [-half+3,-half+8,half-8,half-3]){if(Math.abs(x)<2)continue;plaque(x,-13.65,0x74534c);sconce(x+1.5,-13.5);}
   if(!third){
    // Each wing is connected to the entrance hall by a full walk-through arch.
@@ -118,9 +135,9 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
    for(const sign of [-1,1]){
     const x=sign*3.85;
     for(let i=0;i<n;i++){const z=-1.25-i*run,h=(i+1)*rise;
-     b(2.75,h,run+.025,x,h/2,z,0x77695b);
-     b(2.85,.065,run+.055,x,h+.0325,z,0xb09a80);
-     b(2.87,.065,.065,x,h-.015,z+run/2,0x8a7562);
+     b(2.75,h,run+.025,x,h/2,z,0x653025);
+     b(2.85,.065,run+.055,x,h+.0325,z,0x8a4230);
+     b(2.87,.065,.065,x,h-.015,z+run/2,0x56281e);
     }
     for(const edge of [-1,1]){
      const rx=x+edge*1.35;
@@ -129,8 +146,8 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
      b(.18,1.02,.18,rx,.51,-.87,0x795a40);b(.22,.13,.22,rx,1.08,-.87,0xb7945d);
     }
     // Each flight ends at its own landing; the central gap remains open.
-    b(2.85,top,1.6,x,top/2,-9.25,0x77695b);b(2.95,.09,1.65,x,top+.045,-9.25,0xb09a80);
-    points.push({id:'manorSecond',label:'Go upstairs',x,z:-9.18,r:1.15,door:true});
+    b(2.85,top,1.6,x,top/2,-9.25,0x653025);b(2.95,.09,1.65,x,top+.045,-9.25,0x8a4230);
+    points.push({id:sign<0?'manorSecondLeft':'manorSecondRight',label:'Go upstairs',x,z:-9.18,r:1.15,door:true});
    }
    // East wing: grand dining hall with banquet table, two rows of chairs and fireplace.
    rug(17,0,10,22,0x63343a);table(17,0,3.4,13);for(const s of [-1,1])for(let z=-5;z<=5;z+=2)chair(17+s*2.5,z,s);chair(17,-7.5,-1);chair(17,7.5,1);hearth(17,-12.7);
@@ -146,7 +163,29 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
    // East wing: private coffin room and separate alchemy / study room.
    wallZ(0,10,24,[[15.5,18.5]]);doorway(17,0);rug(17,-7,10,10,0x542c3a);coffin(17,-7);coffin(21,-7);for(const x of [13,17,21])sconce(x,-11.7);
    rug(17,7,9,10,0x59444b);table(17,7,4.8,2.1);for(const x of [15.5,17,18.5]){cyl(.15,.21,.31,x,1.21,7,0x526b88);cyl(.08,.08,.19,x,1.46,7,0x97734a);}bookcase(21,12);bookcase(13,12);chair(17,9.4,1);
-   b(5,.20,3,0,.12,-8,0x947c64);points.push({id:'manorGroundReturn',label:'Descend stairs',x:0,z:-8,r:1.3,door:true});
+   // Matching left and right stairwells: mahogany stair treads, flush nosing and open landing approaches.
+   for(const sign of [-1,1]){
+    const x=sign*3.85,o=stairOpenings[sign<0?0:1],rail=new T.Group();rail.name=sign<0?'WestStairRailing':'EastStairRailing';rail.userData.fieldProp=true;decor.add(rail);
+    const trim=0x713529,cap=0xa26d45,post=0x69382a;
+    rug(x,-10.27,2.82,2.4,0x72252d);
+    // Descending treads are visible in the opening and meet the upper-floor nosing.
+    b(2.90,.17,7.5,x,-3.02,-4.70,0x35221e);
+    for(let i=0;i<15;i++){const z=-8.20+i*.5,y=-.19*(i+1),h=y+2.94;
+     b(2.80,h,.505,x,-2.94+h/2,z,0x5c2b21);b(2.85,.055,.52,x,y+.025,z,palette[i%palette.length]);b(2.86,.05,.055,x,y+.015,z+.24,0x49221a);
+    }
+    b(2.98,.075,.16,x,.015,o.z1-.08,cap);
+    for(const side of [-1,1]){
+     const rx=x+side*1.56;b(.18,.10,7.70,rx,.05,-4.70,trim,false,rail);
+     for(let i=0;i<8;i++){const z=-8.55+i*1.08;b(.10,.76,.10,rx,.43,z,post,false,rail);}
+     b(.18,.12,7.77,rx,.88,-4.77,cap,false,rail);
+     for(const z of [-8.56,-.83]){b(.22,1.04,.22,rx,.55,z,post,false,rail);b(.28,.12,.28,rx,1.11,z,cap,false,rail);}
+     colliders.push({x:rx,z:-4.70,w:.09,d:3.85});
+    }
+    b(3.22,.12,.18,x,.88,-.83,cap,false,rail);
+    for(const dx of [-.78,0,.78])b(.10,.76,.10,x+dx,.43,-.83,post,false,rail);
+    b(3.20,.10,.18,x,.05,-.83,trim,false,rail);colliders.push({x,z:-.83,w:1.60,d:.09});
+    points.push({id:sign<0?'manorGroundReturnLeft':'manorGroundReturnRight',label:'Descend stairs',x,z:-8.85,r:1.12,door:true});
+   }
    // Actual wooden ladder, with two rails and evenly spaced rungs.
    for(const x of [-.53,.53])b(.14,3.8,.16,x,1.9,10.8,0x9c754d);for(let i=0;i<10;i++)b(1.18,.12,.17,0,.25+i*.35,10.8,0x9c754d);b(2.3,.18,1.3,0,3.77,10.85,0x514136);points.push({id:'manorThird',label:'Climb ladder',x:0,z:10,r:1.3,door:true});
   }else{
@@ -188,5 +227,5 @@ points.push({id:'manorSecondReturn',label:'Climb down ladder',x:0,z:10,r:1.3,doo
  function sight(a,b){for(const c of colliders){for(let i=1;i<12;i++){const t=i/12;if(Math.abs(a.x+(b.x-a.x)*t-c.x)<c.w&&Math.abs(a.z+(b.z-a.z)*t-c.z)<c.d)return false;}}return true;}
  function update(dt,p,allow,detect){for(const r of rogues){if(r.id==='fana')continue;r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;if(!r.actor.visible)continue;patrol(r,dt);const dx=p.x-r.actor.position.x,dz=p.z-r.actor.position.z,d=Math.hypot(dx,dz);if(allow&&d<4&&sight(r.actor.position,p)&&(d<.75||(dx*Math.sin(r.actor.rotation.y)+dz*Math.cos(r.actor.rotation.y))/Math.max(.01,d)>.85)){detect(r);return}}}
  function restore(rogue,won,joined=new Set([rogue.id])){clearer.finish();for(const r of rogues){if(r.id==='fana'){r.actor.visible=true;r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.actor.rotation.y=won?0:Math.PI;r.turning=false;r.introShown=!!won;r.defeated=!!won;r.play('Idle');if(won)try{localStorage.setItem(storageKey+'.fanaDefeated','true')}catch{}continue;}if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;if(won){r.ready=Date.now()+60000;try{localStorage.setItem(storageKey+'.'+r.id,String(r.ready))}catch{}}}r.actor.visible=Date.now()>=r.ready;r.cone.visible=true}}
- let last=0;return {root,actors,colliders,points,rogues,loot,bounds,spawn,floorHeight,title:exterior?'Fana’s Manor · Scorched Approach':ground?'Fana’s Manor · Entrance Hall':second?'Fana’s Manor · Second Floor':'Fana’s Manor · Third Floor',walkBounds:(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z&&(!third||z<=-1||Math.abs(x)<3.1),tick(t){for(const [i,f] of flames.entries()){const pulse=Math.sin(t*9+i*1.7)*.12+Math.sin(t*17+i*.9)*.08;f.scale.set(1-pulse*.35,1+pulse,1-pulse*.3);f.rotation.z=.12*Math.sin(t*5.3+i);f.rotation.x=.07*Math.cos(t*7+i);}for(const {geo,smoke,index} of fires){if(smoke){smoke.children.forEach((o,i)=>{const u=(t*.27+i/5+index*.12)%1;o.position.set(.35*Math.sin(u*4+index),3.1+u*2.9,.28*Math.cos(u*5+index));o.scale.setScalar(.8+u*2.5);o.material.opacity=.18*Math.sin(Math.PI*u);});continue;}const p=geo.getAttribute('position');for(let i=0;i<p.count;i++){const u=(t*.55+i*.137+index*.17)%1,a=i*2.399+t*.7;p.setXYZ(i,Math.cos(a)*(.15+u*.5),.3+u*4.5,Math.sin(a)*(.15+u*.5));}p.needsUpdate=true;}const q=root.userData.fana;if(q){const dt=Math.min(.05,Math.max(0,t-last));if(q.turning){q.facing.rotation.y=Math.max(0,q.facing.rotation.y-dt*4.8);if(q.facing.rotation.y===0)q.turning=false;}q.mixer.update(dt);q.fana.update(t)}last=t},update,fieldPatrol(dt,center,joined,admit){for(const r of rogues){if(r.id==='fana'){r.actor.visible=!joined.has(r.id);continue;}r.cone.visible=false;r.actor.visible=Date.now()>=r.ready&&!joined.has(r.id);if(r.actor.visible){patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)&&admit(r))r.actor.visible=false}}},prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle:restore,beginSpectate(c){clearer.begin(c);clearer.fade(1)},endSpectate(keys,won){if(rogues.length)restore(rogues[0],won,keys);else clearer.finish()},dispose(){clearer.finish();root.userData.fana?.mixer.stopAllAction();for(const m of materials.values())m.dispose()}};
+ let last=0;return {root,actors,colliders,points,rogues,loot,bounds,spawn,floorHeight,title:exterior?'Fana’s Manor · Scorched Approach':ground?'Fana’s Manor · Entrance Hall':second?'Fana’s Manor · Second Floor':'Fana’s Manor · Third Floor',walkBounds:(x,z)=>!overStairVoid(x,z)&&Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z&&(!third||z<=-1||Math.abs(x)<3.1),tick(t){for(const [i,f] of flames.entries()){const pulse=Math.sin(t*9+i*1.7)*.12+Math.sin(t*17+i*.9)*.08;f.scale.set(1-pulse*.35,1+pulse,1-pulse*.3);f.rotation.z=.12*Math.sin(t*5.3+i);f.rotation.x=.07*Math.cos(t*7+i);}for(const {geo,smoke,index} of fires){if(smoke){smoke.children.forEach((o,i)=>{const u=(t*.27+i/5+index*.12)%1;o.position.set(.35*Math.sin(u*4+index),3.1+u*2.9,.28*Math.cos(u*5+index));o.scale.setScalar(.8+u*2.5);o.material.opacity=.18*Math.sin(Math.PI*u);});continue;}const p=geo.getAttribute('position');for(let i=0;i<p.count;i++){const u=(t*.55+i*.137+index*.17)%1,a=i*2.399+t*.7;p.setXYZ(i,Math.cos(a)*(.15+u*.5),.3+u*4.5,Math.sin(a)*(.15+u*.5));}p.needsUpdate=true;}const q=root.userData.fana;if(q){const dt=Math.min(.05,Math.max(0,t-last));if(q.turning){q.facing.rotation.y=Math.max(0,q.facing.rotation.y-dt*4.8);if(q.facing.rotation.y===0)q.turning=false;}q.mixer.update(dt);q.fana.update(t)}last=t},update,fieldPatrol(dt,center,joined,admit){for(const r of rogues){if(r.id==='fana'){r.actor.visible=!joined.has(r.id);continue;}r.cone.visible=false;r.actor.visible=Date.now()>=r.ready&&!joined.has(r.id);if(r.actor.visible){patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)&&admit(r))r.actor.visible=false}}},prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle:restore,beginSpectate(c){clearer.begin(c);clearer.fade(1)},endSpectate(keys,won){if(rogues.length)restore(rogues[0],won,keys);else clearer.finish()},dispose(){clearer.finish();root.userData.fana?.mixer.stopAllAction();root.userData.mahoganyMaterial?.dispose();for(const m of materials.values())m.dispose()}};
 }

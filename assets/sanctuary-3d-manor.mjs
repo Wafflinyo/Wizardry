@@ -8,7 +8,7 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
  const root=new T.Group(),actors=new T.Group(),decor=new T.Group();root.add(decor,actors);
  const exterior=id==='manorApproach',ground=id==='manorGround',second=id==='manorSecond',third=id==='manorThird';
  const colliders=[],points=[],rogues=[],loot=[],flames=[],materials=new Map();
- const bounds=exterior?{x:19,z:24}:{x:11.8,z:13.8},spawn=exterior?[0,22]:ground?[0,12]:second?[0,-7]:[0,8];
+ const bounds=exterior?{x:19,z:24}:third?{x:9.8,z:13.8}:{x:23.8,z:13.8},spawn=exterior?[0,22]:ground?[0,12]:second?[0,-7]:[0,8];
  const mat=(c,e=0,i=0)=>{const k=c+','+e+','+i;if(!materials.has(k))materials.set(k,new T.MeshStandardMaterial({color:c,emissive:e,emissiveIntensity:i,flatShading:true,roughness:.87,side:T.DoubleSide}));return materials.get(k)};
  function mesh(p,g,c,x,y,z,e=0,i=0){const m=new T.Mesh(g,mat(c,e,i));m.position.set(x,y,z);p.add(m);return m}
  function b(w,h,d,x,y,z,c,block=false,p=decor){const m=mesh(p,new T.BoxGeometry(w,h,d),c,x,y,z);if(y>0.2){m.userData.fieldProp=true;m.userData.fieldX=x;m.userData.fieldZ=z;}if(block)colliders.push({x,z,w:w/2,d:d/2});return m}
@@ -31,29 +31,67 @@ export function buildManor(asset,id,storageKey='wizardry.manor.test'){
   for(let i=0;i<4;i++)b(4.9,.12,1.1,0,.06,-8.7+i*.7,0x8b8174);
   points.push({id:'manorGround',label:'Enter Fana’s Manor',x:0,z:-8.4,r:1.5,door:true},{id:'manorRoadReturn',label:'Return to Withered Woods',x:0,z:23,r:1.5,door:true});
  }else{
-  b(25,.17,29,0,-.09,0,0x544340);for(let x=-11;x<=11;x++)for(let z=-13;z<=13;z++)b(.97,.035,.97,x,.012,z,(x+z)%2?0x61514b:0x76645a);
-  b(7,.05,19,0,.045,1,0x67313a);b(.15,.055,19,-3.4,.05,1,0xa1804d);b(.15,.055,19,3.4,.05,1,0xa1804d);
-  b(25,3.7,.26,0,1.85,-14,0x493b43);b(.26,3.7,28,-12.4,1.85,0,0x493b43);b(.26,2.8,28,12.4,1.4,0,0x493b43);b(10,.6,.25,-7, .3,14,0x493b43);b(10,.6,.25,7,.3,14,0x493b43);
-  for(const x of [-10,-5,0,5,10]){b(.26,3.7,.42,x,1.85,-13.6,0x8a6a53);b(2.8,1.7,.12,x,2,-13.45,0x653742);arch(x,1.05,-13.3,2.8,1.5,0x98744f);if(x!==0){b(.18,1.2,.25,x,1.25,-13.05,0x906749);lamp(x,2,-12.95);}}
-  for(const sign of [-1,1]){for(const z of [-10,-5,3,9]){b(.42,3.4,.42,sign*11.7,1.7,z,0x987d62);b(.8,.2,.8,sign*11.7,.15,z,0x716352);b(.8,.2,.8,sign*11.7,3.35,z,0x987d62);}}
+  // Roofless, cutaway interiors let the overhead camera see into each actual room.
+  const half=third?10:24;
+  b(half*2+1,.17,29,0,-.09,0,0x544340);
+  for(let x=-half;x<=half;x++)for(let z=-13;z<=13;z++)b(.97,.035,.97,x,.012,z,(x+z)%2?0x61514b:0x76645a);
+  function rug(x,z,w,d,col=0x67313a){b(w,.04,d,x,.045,z,col);for(const s of [-1,1]){b(.11,.05,d,x+s*(w/2-.18),.05,z,0xa1804d);b(w,.05,.11,x,.05,z+s*(d/2-.18),0xa1804d)}}
+  function wall(x,z,w,d,h=1.55){b(w,h,d,x,h/2,z,0x493b43,true);b(w+.04,.13,d+.04,x,h+.035,z,0x8a6a53);b(w+.04,.19,d+.04,x,.12,z,0x755b4d);}
+  function wallX(x,z1,z2,doors=[]){let cur=z1;for(const [a,b] of doors){if(a>cur)wall(x,(cur+a)/2,.28,a-cur);cur=b}if(cur<z2)wall(x,(cur+z2)/2,.28,z2-cur);}
+  function wallZ(z,x1,x2,doors=[]){let cur=x1;for(const [a,b] of doors){if(a>cur)wall((cur+a)/2,z,a-cur,.28);cur=b}if(cur<x2)wall((cur+x2)/2,z,x2-cur,.28);}
+  function doorway(x,z,side=false){for(const s of [-1,1])b(.38,2.75,.38,x+(side?0:s*1.35),1.375,z+(side?s*1.35:0),0x9a8065);b(side?.42:3.08,.25,side?3.08:.42,x,2.77,z,0x9a8065);}
+  function plaque(x,z,color){b(.9,1.25,.13,x,1.65,z,0x9b784f);b(.72,1.04,.16,x,1.65,z+.08,color);b(.29,.58,.18,x,1.58,z+.13,0x4c343e);cyl(.14,.14,.13,x,1.9,z+.17,0xc0a18a);}
+  function pillar(x,z){b(.42,2.85,.42,x,1.425,z,0x987d62);b(.8,.2,.8,x,.15,z,0x716352);b(.8,.2,.8,x,2.8,z,0x987d62);}
+  function sconce(x,z){b(.2,.58,.23,x,1.52,z,0x9d7750);lamp(x,1.85,z+.12);}
   function bookcase(x,z){b(2.5,2.65,.64,x,1.32,z,0x54372e,true);for(let j=0;j<4;j++){b(2.55,.12,.72,x,.24+j*.65,z,0x90674a);for(let i=0;i<9;i++)b(.18,.38+rand()*.15,.36,x-1+i*.24,.50+j*.65,z+.21,[0x6e333e,0x3f5164,0x937348,0x514335][i%4]);}}
-  function table(x,z){b(2.8,.19,1.65,x,1.0,z,0x76513b,true);for(const a of [-1.15,1.15])for(const d of [-.65,.65])b(.16,.92,.16,x+a,.47,z+d,0x4a342d);for(const a of [-.8,.8]){cyl(.09,.12,.3,x+a,1.25,z,0xe0c18c);lamp(x+a,1.45,z);}}
+  function table(x,z,w=2.8,d=1.65){b(w,.19,d,x,1.0,z,0x76513b,true);for(const a of [-w/2+.25,w/2-.25])for(const v of [-d/2+.18,d/2-.18])b(.16,.92,.16,x+a,.47,z+v,0x4a342d);for(const a of [-w*.28,w*.28]){cyl(.09,.12,.3,x+a,1.25,z,0xe0c18c);lamp(x+a,1.45,z);}}
+  function chair(x,z,sign=1){b(.65,.13,.65,x,.48,z,0x795642,true);b(.65,.77,.12,x,.91,z+sign*.28,0x795642);b(.54,.45,.13,x,.88,z+sign*.21,0x683944);for(const a of [-.24,.24])for(const v of [-.24,.24])b(.10,.46,.10,x+a,.23,z+v,0x533b30);}
+  function sofa(x,z){b(3.2,.56,1.15,x,.33,z,0x56343d,true);b(3.2,.72,.25,x,.85,z-.47,0x713f46);for(const s of [-1,1])b(.26,.57,1.16,x+s*1.45,.77,z,0x896747);b(2.76,.15,.88,x,.66,z+.09,0x894b52);}
+  function hearth(x,z){b(3.2,2.6,.8,x,1.3,z,0x827168,true);b(2.15,1.45,.87,x,.73,z+.12,0x2c2527);b(3.6,.23,1.1,x,2.4,z,0xa18a70);for(const s of [-1,1])b(.35,1.7,.95,x+s*1.25,.85,z+.12,0x9a8067);for(const s of [-.6,0,.6])lamp(x+s,.28,z+.63);}
+  function coffin(x,z){const shape=new T.Shape();shape.moveTo(-.38,1.5);shape.lineTo(.38,1.5);shape.lineTo(.86,.83);shape.lineTo(.52,-1.48);shape.lineTo(-.52,-1.48);shape.lineTo(-.86,.83);shape.closePath();const geo=new T.ExtrudeGeometry(shape,{depth:.48,bevelEnabled:false});geo.rotateX(-Math.PI/2);mesh(decor,geo,0x3a282b,x,.16,z);const lid=new T.ExtrudeGeometry(shape,{depth:.10,bevelEnabled:false});lid.rotateX(-Math.PI/2);mesh(decor,lid,0x6c4142,x,.66,z);b(.12,.035,1.28,x,.79,z,0xb5945a);b(.71,.035,.11,x,.79,z-.34,0xb5945a);colliders.push({x,z,w:.87,d:1.5});}
+  wallZ(-14,-half,half);wallX(-half,-14,14);wallX(half,-14,14);wallZ(14,-half,half,[[-1.65,1.65]]);
+  rug(0,2,5.6,20);
+  for(const x of [-half+3,-half+8,half-8,half-3]){if(Math.abs(x)<2)continue;plaque(x,-13.65,0x74534c);sconce(x+1.5,-13.5);}
+  if(!third){
+   // Each wing is connected to the entrance hall by a full walk-through arch.
+   for(const s of [-1,1]){wallX(s*10,-14,14,[[-8,-5],[5,8]]);doorway(s*10,-6.5,true);doorway(s*10,6.5,true);}
+  }
   if(ground){
    // Mirrored parenthesis stairs, rising from both sides toward the upper landing.
    for(const sign of [-1,1]){for(let i=0;i<15;i++){const t=i/14,x=sign*(3.0+3.5*Math.sin(Math.PI*t)),z=-1.3-8.2*t,y=.14+i*.19;const step=b(2.45,.22, .95,x,y,z,0x92816d);step.rotation.y=sign*Math.atan2(3.5*Math.PI*Math.cos(Math.PI*t),8.2);if(i%2===0){const railX=x+sign*1.15;b(.11,.9,.11,railX,y+.55,z,0x9f7950);if(i>0){const p=i-2,u=p/14;rod(decor,[sign*(4.15+3.5*Math.sin(Math.PI*u)),.14+p*.19+1,z+8.2*(t-u)],[railX,y+1,z],.065,0x805738)}}}points.push({id:'manorSecond',label:'Ascend curved staircase',x:sign*3,z:-2,r:1.25,door:true});}
-   b(8,.25,2.8,0,2.85,-10.4,0x8e7661);table(-7.8,6);table(7.8,6);bookcase(-8,-11.5);bookcase(8,-11.5);points.push({id:'manorExit',label:'Leave manor',x:0,z:13,r:1.2,door:true});
-  }else if(second){for(const x of [-8,-4,4,8])bookcase(x,-11.5);table(-7,3);table(7,3);b(5,.20,3,0,.12,-8,0x947c64);points.push({id:'manorGroundReturn',label:'Descend stairs',x:0,z:-8,r:1.3,door:true});
+   b(8,.25,2.8,0,2.85,-10.4,0x8e7661);
+   // East wing: grand dining hall with banquet table, two rows of chairs and fireplace.
+   rug(17,0,10,22,0x63343a);table(17,0,3.4,13);for(const s of [-1,1])for(let z=-5;z<=5;z+=2)chair(17+s*2.5,z,s);chair(17,-7.5,-1);chair(17,7.5,1);hearth(17,-12.7);
+   for(let z=-5;z<=5;z+=2){cyl(.25,.25,.045,15.9,1.13,z,0xc7b9a0);cyl(.25,.25,.045,18.1,1.13,z,0xc7b9a0);cyl(.075,.1,.22,16.4,1.23,z,0xb28b58);cyl(.075,.1,.22,17.6,1.23,z,0xb28b58);}
+   // West wing: kitchen and sitting room, linked by a doorway between them.
+   wallZ(0,-24,-10,[[-18.5,-15.5]]);doorway(-17,0);rug(-17,7,9,9,0x52424b);sofa(-17,4);table(-17,8,3.2,1.7);hearth(-20.5,12.2);
+   table(-17,-6,5.6,2.4);for(const x of [-22,-19,-16,-13]){b(2.4,.9,.75,x,.48,-12.8,0x6c4935,true);cyl(.25,.29,.26,x,1.08,-12.8,0x77706b);}hearth(-12,-10.7);
+   for(const s of [-1,1]){pillar(s*8.8,10);pillar(s*8.8,-11);}
+   points.push({id:'manorExit',label:'Leave manor',x:0,z:13,r:1.2,door:true});
+  }else if(second){
+   // Full west wing library: rows of books with open aisles and reading desks.
+   rug(-17,0,10,24,0x47404e);for(const x of [-22,-19,-16,-13]){bookcase(x,-12.5);bookcase(x,-5.5);bookcase(x,3.5);}table(-17,9,4.8,1.9);chair(-17,11.1,1);chair(-20,9,1);hearth(-21,12.4);
+   // East wing: private coffin room and separate alchemy / study room.
+   wallZ(0,10,24,[[15.5,18.5]]);doorway(17,0);rug(17,-7,10,10,0x542c3a);coffin(17,-7);coffin(21,-7);for(const x of [13,17,21])sconce(x,-11.7);
+   rug(17,7,9,10,0x59444b);table(17,7,4.8,2.1);for(const x of [15.5,17,18.5]){cyl(.15,.21,.31,x,1.21,7,0x526b88);cyl(.08,.08,.19,x,1.46,7,0x97734a);}bookcase(21,12);bookcase(13,12);chair(17,9.4,1);
+   b(5,.20,3,0,.12,-8,0x947c64);points.push({id:'manorGroundReturn',label:'Descend stairs',x:0,z:-8,r:1.3,door:true});
    // Actual wooden ladder, with two rails and evenly spaced rungs.
    for(const x of [-.53,.53])b(.14,3.8,.16,x,1.9,10.8,0x9c754d);for(let i=0;i<10;i++)b(1.18,.12,.17,0,.25+i*.35,10.8,0x9c754d);b(2.3,.18,1.3,0,3.77,10.85,0x514136);points.push({id:'manorThird',label:'Climb ladder',x:0,z:10,r:1.3,door:true});
-  }else{bookcase(-8,-11.5);bookcase(8,-11.5);table(-7,1);table(7,1);b(5,.25,4,0,.15,-8,0x85715e);b(2.5,.25,1.5,0,.35,-8,0x4f3440);b(2.3,1.8,.3,0,1.25,-8.65,0x65343d);points.push({id:'manorSecondReturn',label:'Climb down ladder',x:0,z:10,r:1.3,door:true});
+  }else{
+   // Third floor is deliberately peaceful: a narrow hallway opens into Fana's private room.
+   wallX(-3.1,-1,14);wallX(3.1,-1,14);wallZ(-1,-10,10,[[-1.65,1.65]]);doorway(0,-1);
+   for(const s of [-1,1])for(const z of [3,7,11]){b(.23,1.45,.92,s*2.94,1.1,z,0x947751);lamp(s*2.65,1.75,z);}
+   rug(0,-7,12,10,0x68333e);bookcase(-7,-12.3);bookcase(7,-12.3);sofa(-6,-4.7);table(6,-6.5,2.7,1.7);hearth(6,-12.1);
+   b(5,.25,4,0,.15,-8,0x85715e);b(2.5,.25,1.5,0,.35,-8,0x4f3440);b(2.3,1.8,.3,0,1.25,-8.65,0x65343d);points.push({id:'manorSecondReturn',label:'Climb down ladder',x:0,z:10,r:1.3,door:true});
    const rig=asset.scene.clone(true),mats=new Map();rig.traverse(n=>{if(n.isMesh){const cp=m=>{if(!mats.has(m))mats.set(m,m.clone());return mats.get(m)};n.material=Array.isArray(n.material)?n.material.map(cp):cp(n.material)}});const fields=Object.fromEntries(Object.entries(FANA_LOOK).map(([k,value])=>[k,{value}]));for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();const fana=applyFanaModel(T,rig,cfg.staffNode);rig.position.set(0,0,-5.4);actors.add(rig);const mixer=new T.AnimationMixer(rig);mixer.clipAction(T.AnimationClip.findByName(asset.animations,'Idle')).play();root.userData.fana={fana,mixer};points.push({id:'fana',label:'Fana',x:0,z:-5.4,r:1.8});
   }
  }
  const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
- const anchors=exterior?[[-2.5,16],[3.2,7],[-3.5,-2]]:ground?[[-7,8],[7,8],[0,2]]:second?[[-4,5],[4,-2],[0,4]]:[[-6,6],[6,6]];
+ const anchors=exterior?[[-2.5,16],[3.2,7],[-3.5,-2]]:ground?[[-15,5],[15,8],[0,2]]:second?[[-17,-1],[17,3],[0,4]]:[];
  for(const [i,anchor] of anchors.entries()){const variant=exterior?'magmaGolem':'lightningSpirit',eid=(exterior?'magma':ground?'spiritG':second?'spiritS':'spiritT')+i,model=createManorEnemy(T,variant),actor=new T.Group();actor.add(model.root);actors.add(actor);actor.position.set(anchor[0],0,anchor[1]);const cone=new T.Mesh(new T.CircleGeometry(4,24,Math.PI/2-.55,1.1),new T.MeshBasicMaterial({color:exterior?0xff7b34:0x63b9ff,transparent:true,opacity:.16,side:T.DoubleSide,depthWrite:false}));cone.rotation.x=Math.PI/2;cone.position.y=.09;actor.add(cone);let kind='Idle',time=0,ready=0;try{ready=Number(localStorage.getItem(storageKey+'.'+eid))||0}catch{}rogues.push({id:eid,actor,rig:model.root,model,cone,look:{variant,level:(exterior?4:2)+i%3},anchor,ready,goal:null,wait:0,play(k){if(k!==kind){kind=k;time=0}},mixer:{update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}}});}
  function patrol(r,dt){r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(rand()-.5)*5,z=r.anchor[1]+(rand()-.5)*5;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=2+rand()*4}const p=r.actor.position,dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let moving=false;if(d>.12){const q=Math.min(d,dt*(exterior?.65:1.15)),x=p.x+dx/d*q,z=p.z+dz/d*q;if(clear(x,z)){p.x=x;p.z=z;r.actor.rotation.y=Math.atan2(dx,dz);moving=true}else r.goal=null}r.play(moving?'Walk':'Idle');r.mixer.update(dt);}
- function update(dt,p,allow,detect){for(const r of rogues){r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;if(!r.actor.visible)continue;patrol(r,dt);const dx=p.x-r.actor.position.x,dz=p.z-r.actor.position.z,d=Math.hypot(dx,dz);if(allow&&d<4&&(d<.75||(dx*Math.sin(r.actor.rotation.y)+dz*Math.cos(r.actor.rotation.y))/Math.max(.01,d)>.85)){detect(r);return}}}
+ function sight(a,b){for(const c of colliders){for(let i=1;i<12;i++){const t=i/12;if(Math.abs(a.x+(b.x-a.x)*t-c.x)<c.w&&Math.abs(a.z+(b.z-a.z)*t-c.z)<c.d)return false;}}return true;}
+ function update(dt,p,allow,detect){for(const r of rogues){r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;if(!r.actor.visible)continue;patrol(r,dt);const dx=p.x-r.actor.position.x,dz=p.z-r.actor.position.z,d=Math.hypot(dx,dz);if(allow&&d<4&&sight(r.actor.position,p)&&(d<.75||(dx*Math.sin(r.actor.rotation.y)+dz*Math.cos(r.actor.rotation.y))/Math.max(.01,d)>.85)){detect(r);return}}}
  function restore(rogue,won,joined=new Set([rogue.id])){clearer.finish();for(const r of rogues){if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;if(won){r.ready=Date.now()+60000;try{localStorage.setItem(storageKey+'.'+r.id,String(r.ready))}catch{}}}r.actor.visible=Date.now()>=r.ready;r.cone.visible=true}}
- let last=0;return {root,actors,colliders,points,rogues,loot,bounds,spawn,title:exterior?'Fana’s Manor · Scorched Approach':ground?'Fana’s Manor · Entrance Hall':second?'Fana’s Manor · Second Floor':'Fana’s Manor · Third Floor',walkBounds:(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z,tick(t){for(const [i,f] of flames.entries())f.scale.y=1+.22*Math.sin(t*8+i*1.7);const q=root.userData.fana;if(q){q.mixer.update(Math.min(.05,Math.max(0,t-last)));q.fana.update(t)}last=t},update,fieldPatrol(dt,center,joined,admit){for(const r of rogues){r.cone.visible=false;r.actor.visible=Date.now()>=r.ready&&!joined.has(r.id);if(r.actor.visible){patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)&&admit(r))r.actor.visible=false}}},prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle:restore,beginSpectate(c){clearer.begin(c);clearer.fade(1)},endSpectate(keys,won){restore(rogues[0],won,keys)},dispose(){clearer.finish();root.userData.fana?.mixer.stopAllAction();for(const m of materials.values())m.dispose()}};
+ let last=0;return {root,actors,colliders,points,rogues,loot,bounds,spawn,title:exterior?'Fana’s Manor · Scorched Approach':ground?'Fana’s Manor · Entrance Hall':second?'Fana’s Manor · Second Floor':'Fana’s Manor · Third Floor',walkBounds:(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z,tick(t){for(const [i,f] of flames.entries())f.scale.y=1+.22*Math.sin(t*8+i*1.7);const q=root.userData.fana;if(q){q.mixer.update(Math.min(.05,Math.max(0,t-last)));q.fana.update(t)}last=t},update,fieldPatrol(dt,center,joined,admit){for(const r of rogues){r.cone.visible=false;r.actor.visible=Date.now()>=r.ready&&!joined.has(r.id);if(r.actor.visible){patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)&&admit(r))r.actor.visible=false}}},prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(v){clearer.fade(v)},restoreBattle:restore,beginSpectate(c){clearer.begin(c);clearer.fade(1)},endSpectate(keys,won){if(rogues.length)restore(rogues[0],won,keys);else clearer.finish()},dispose(){clearer.finish();root.userData.fana?.mixer.stopAllAction();for(const m of materials.values())m.dispose()}};
 }

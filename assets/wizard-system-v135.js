@@ -249,8 +249,8 @@ function normalize(input,cards,progression=false){
  const name=String(p.name||'').trim().replace(/[\u0000-\u001f]/g,'').slice(0,24);if(name.length<2)throw Error('Choose a wizard name with 2–24 characters.');
  return {...gearLook(p),...(rogue?{rogue}:{}),id:typeof p.id==='string'?p.id.slice(0,60):'',name,level,masteries,skills,deck,...(Number.isFinite(p.xp)?{xp:level>=MAX_LEVEL?0:Math.max(0,Math.floor(p.xp)),xpToNext:fieldXpToNext(level)}:{}),finalBossUnlocked:level>=20&&(p.finalBossUnlocked===true||p.towerCleared===true||level===MAX_LEVEL),towerCleared:level>=20&&p.finalBossUnlocked===true&&p.towerCleared===true,lastTowerWin:typeof p.lastTowerWin==='string'?p.lastTowerWin.slice(0,60):'',hat:['hood','top','round','wide','scholar'].includes(p.hat)?p.hat:'pointed',robe:'classic',headHair:["medium","long","curlyMedium","curlyLong"].includes(p.headHair)?p.headHair:"none",facialHair:p.facialHair==='none'?'none':'original',robeColor:Object.hasOwn(clothingOptions,p.robeColor)?p.robeColor:colors[0],hatColor:Object.hasOwn(clothingOptions,p.hatColor)?p.hatColor:colors[0],skinColor:skins.includes(p.skinColor)?p.skinColor:skins[0]};
 }
-function fieldXpToNext(level){return level>=MAX_LEVEL?0:120+60*(Math.max(1,level)-1)}
-function fieldReward(level,kind){const l=Math.max(1,Math.min(MAX_LEVEL,Math.floor(level)||1)),factor=kind==='shadowling'?1.15:kind==='corrupt'?1.10:1;return {xp:Math.round((55+10*l)*factor),gold:Math.round((18+5*l)*factor)}}
+function fieldXpToNext(level){return level>=MAX_LEVEL?0:180+85*(Math.max(1,level)-1)+2*(Math.max(1,level)-1)**2}
+function fieldReward(level,kind){const l=Math.max(1,Math.min(MAX_LEVEL,Math.floor(level)||1)),factor=kind==='shadowling'?1.15:kind==='corrupt'?1.10:1;return {xp:Math.round((25+5*l)*factor),gold:Math.round((18+5*l)*factor)}}
 function awardFieldXp(cards,profile,amount){
  const p={...profile};let xp=Math.max(0,Math.floor(Number(p.xp)||0))+Math.max(0,Math.floor(Number(amount)||0));
  if(p.rogue)p.rogue=cleanRogue(p.rogue,cards,p.masteries);

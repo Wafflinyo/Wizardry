@@ -4,17 +4,17 @@ import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.215';
-import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.224';
+import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.225';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.215';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
-import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.224';
+import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.225';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.183';
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.215';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.224';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction} from './world-controls.mjs?v=0.355.225';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.215';
-import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.224';
+import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.225';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const isHouse=id=>['shevaHouse','keyHouse'].includes(id);
 const isChapel=id=>['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest'].includes(id);
@@ -40,7 +40,7 @@ function fieldCameraFrame(vw,vh,zoom=0){
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
-import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.224';
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.225';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
@@ -240,6 +240,13 @@ try{
  window.WizardryShowFieldReward=r=>{syncPersonalLoot();syncWorldVitals();toast='+'+r.xp+' XP · +'+r.gold+' Gold'+(r.levels?' · LEVEL '+r.level+'! +'+r.levels+' skill point'+(r.levels===1?'':'s'):'');if(r.drops?.length)toast+=' · Loot: '+r.drops.join(', ');toastUntil=performance.now()+(r.drops?.length?9500:4500);window.WizardryRefreshGold?.()};
  function tickWorldVitals(now){if(!story||encounter||cinematic||document.hidden){regenAt=now+1000;manaAt=now+20000;return}if(!worldVitals){syncWorldVitals();regenAt=now+1000;manaAt=now+20000;return}let changed=false;if(now>=regenAt){regenAt=now+1000;if(worldVitals.hp<worldVitals.maxHp){worldVitals=window.WizardryWorldVitals.heal(worldVitals,1000);changed=true}}if(now>=manaAt){manaAt=now+20000;if(worldVitals.mana<worldVitals.maxMana){worldVitals=window.WizardryWorldVitals.replenishMana(worldVitals);changed=true}}if(changed){try{worldVitals=parent.WizardryStoreFieldVitals?.(worldVitals)||worldVitals}catch{}window.WizardryWorldVitals.draw(worldVitals)}}
  document.addEventListener('visibilitychange',()=>{regenAt=performance.now()+1000;manaAt=performance.now()+20000;manaAt=performance.now()+20000});syncWorldVitals();
+ window.WizardryLootPlacement=(angle,index)=>{
+  const anchor=encounter?.center||player.position,backup=encounter?.from?.[0]||player.position;
+  for(const center of [anchor,backup])for(const radius of [2.3+(index%3)*.35,1.5,3.6,.7])for(let j=0;j<12;j++){
+   const t=angle+j*Math.PI/6,x=center.x+Math.cos(t)*radius,z=center.z+Math.sin(t)*radius;if(walkable(x,z))return {x,z};
+  }return {x:backup.x,z:backup.z};
+ };
+ const rarityColor={common:0xe5e7df,uncommon:0x63d987,rare:0x5f9fff,epic:0xa66af5,legendary:0xffc34b};
  const personalLoot=new Map(),lootLabels=document.createElement('div');
  lootLabels.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:9;overflow:hidden';view.append(lootLabels);
  const lootText=new Map();
@@ -247,20 +254,30 @@ try{
  function syncPersonalLoot(){
   const entries=parent.WizardryPersonalBossDrops?.(inside||'sanctuary')||[],ids=new Set(entries.map(d=>d.node));
   for(const [id,l] of personalLoot)if(!ids.has(id)){scene.remove(l.g);l.g.traverse(n=>{if(n.isMesh){n.geometry.dispose();n.material.dispose()}});personalLoot.delete(id)}
-  for(const d of entries){if(personalLoot.has(d.node))continue;const g=new T.Group(),color={common:0xe5e7df,uncommon:0x63d987,rare:0x5f9fff,epic:0xa66af5,legendary:0xffc34b}[d.rarity]||0xffd883;g.position.set(d.x,groundY(d.x,d.z),d.z);
-   const jewel=new T.Mesh(d.kind==='card'?new T.BoxGeometry(.3,.43,.07):new T.OctahedronGeometry(.22),new T.MeshStandardMaterial({color,emissive:color,emissiveIntensity:.6,roughness:.55}));jewel.position.y=.32;g.add(jewel);
+  for(const d of entries){if(personalLoot.has(d.node))continue;const g=new T.Group(),color=rarityColor[d.rarity]||0xe5e7df;g.position.set(d.x,groundY(d.x,d.z),d.z);
+   const jewel=new T.Group();g.add(jewel);
+   function part(geo,col,x,y,z,shine=false){const m=new T.Mesh(geo,new T.MeshStandardMaterial({color:col,emissive:shine?color:0,emissiveIntensity:shine?.45:0,roughness:.75}));m.position.set(x,y,z);jewel.add(m);return m}
+   if(d.kind==='card'){
+    part(new T.BoxGeometry(.44,.10,.59),0xd9c7a1,0,0,0);
+    part(new T.BoxGeometry(.49,.045,.63),0x49354e,0,.075,0);part(new T.BoxGeometry(.49,.045,.63),0x49354e,0,-.075,0);
+    part(new T.BoxGeometry(.075,.18,.63),0x2b202f,-.215,0,0);
+    for(const x of [-.19,.19])for(const z of [-.26,.26])part(new T.BoxGeometry(.065,.025,.065),0xc7a76d,x,.105,z);
+    const seal=part(new T.TorusGeometry(.105,.012,6,16),color,.025,.109,0,true);seal.rotation.x=-Math.PI/2;
+    const gem=part(new T.OctahedronGeometry(.065),color,.025,.12,0,true);gem.scale.y=.35;
+   }else part(new T.OctahedronGeometry(.22),color,0,0,0,true);
+   jewel.position.y=.19;
    const ring=new T.Mesh(new T.RingGeometry(.23,.38,32),new T.MeshBasicMaterial({color,side:T.DoubleSide,transparent:true,opacity:.65,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.y=.05;g.add(ring);scene.add(g);
    personalLoot.set(d.node,{...d,id:d.node,item:d.id,personal:true,g,jewel,ready:0,pending:false,label:d.label+' ×'+d.qty});
   }
  }
  function worldPoints(){return [...zone.points,...Array.from(personalLoot.values(),l=>({id:l.id,label:l.label,x:l.x,z:l.z,r:2.0,loot:l}))];}
  function tickLootLabels(now){
-  const shown=new Set();for(const l of personalLoot.values()){l.g.visible=!encounter&&!l.pending;l.jewel.rotation.y=now/1400;l.jewel.position.y=.32+.04*Math.sin(now/300);}
+  const shown=new Set();for(const l of personalLoot.values()){l.g.visible=!encounter&&!l.pending;l.jewel.rotation.y=now/1400;l.jewel.position.y=(l.kind==='card'?.17:.32)+.025*Math.sin(now/300);}
   if(!encounter&&!transitioning&&!cinematic&&!modalOpen())for(const q of worldPoints()){
    if(!q.loot||q.loot.pending||q.loot.g?.visible===false||!withinInteraction(q,player.position))continue;
    const p=new T.Vector3(q.x,groundY(q.x,q.z)+.85,q.z).project(camera);if(p.z<-1||p.z>1||Math.abs(p.x)>1||Math.abs(p.y)>1)continue;
    let label=lootText.get(q.id);if(!label){label=document.createElement('span');label.style.cssText='position:absolute;transform:translate(-50%,-100%);white-space:nowrap;color:#fff1ca;background:#10202be8;border:1px solid #b69b66;border-radius:5px;padding:4px 8px;font:600 12px system-ui;box-shadow:0 2px 7px #0008';lootLabels.append(label);lootText.set(q.id,label)}
-   label.textContent=q.label;label.style.left=(p.x+1)*50+'%';label.style.top=(1-p.y)*50+'%';shown.add(q.id);
+   label.textContent=q.label;const rarity=q.loot.rarity||'common',ink='#'+(rarityColor[rarity]||rarityColor.common).toString(16).padStart(6,'0');label.style.color=ink;label.style.borderColor=ink;label.style.left=(p.x+1)*50+'%';label.style.top=(1-p.y)*50+'%';shown.add(q.id);
   }
   for(const [id,label] of lootText)if(!shown.has(id)){label.remove();lootText.delete(id)}
  }

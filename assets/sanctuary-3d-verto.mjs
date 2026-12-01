@@ -13,19 +13,19 @@ export function buildVerto(asset,storageKey){
  const water=new T.Mesh(new T.PlaneGeometry(310,235,90,66),new T.MeshStandardMaterial({color:0x315b6c,roughness:.43,metalness:.16,flatShading:true}));water.geometry.rotateX(-Math.PI/2);water.position.set(0,-.84,56);sea.add(water);
  const wave=water.geometry.attributes.position,base=Float32Array.from(wave.array),foam=[];
  const sand=box(root,74,.7,39,0x887c66,0,-.36,-17);sand.userData.fieldKeep=true;
- box(root,72,.18,5,0xab9577,0,-.48,2.0);
+ const shore=box(root,72,.18,5,0xab9577,0,-.48,2.0);
  // Land streets and broad waterfront plaza, individually varied stone paving.
  const paving=group(root);for(let z=-31;z<=0;z+=.92)for(let x=-29;x<=29;x+=1.08){if(Math.abs(x)>4&&Math.abs(z+14)>3.6&&Math.abs(z+3)>3.2&&Math.abs(x+19)>2.4&&Math.abs(x-18)>2.4)continue;const c=[0x777d77,0x8b8c80,0x9c9686,0x6a716d][Math.floor(hash(x,z)*4)];const m=box(paving,1.02,.075,.85,c,x,.014,z);m.rotation.y=(hash(z,x)-.5)*.05;}
  batchStatic(paving);
  // Connected boardwalks occupy the whole waterfront half, with open sea beyond.
- const dock=group(root);for(let z=.35;z<=22;z+=.55){for(let x=-29.5;x<=29.5;x+=5.9){box(dock,5.82,.20,.51,[0x6c5040,0x7b5d45,0x88684b,0x735440][Math.floor(hash(x,z)*4)],x+2.8,-.10,z);}}
+ const dock=group(root),railings=group(root);for(let z=.35;z<=22;z+=.55){for(let x=-29.5;x<=29.5;x+=5.9){box(dock,5.82,.20,.51,[0x6c5040,0x7b5d45,0x88684b,0x735440][Math.floor(hash(x,z)*4)],x+2.8,-.10,z);}}
  for(let z=22.35;z<=35;z+=.55)for(let x=-5.4;x<5.5;x+=3.6)box(dock,3.55,.21,.51,[0x72543b,0x8d6b4c,0x806044][Math.floor(hash(x,z)*3)],x+1.75,-.105,z);
  for(let x=-29;x<=29;x+=4.2)for(const z of [1,10,21.5])cyl(dock,.23,.28,1.9,0x4f392e,x,-.77,z,7);
  for(let z=23;z<=35;z+=3.5)for(const x of [-5.25,5.25])cyl(dock,.22,.28,2.1,0x503b2c,x,-.70,z,7);
- for(const z of [22,35])for(let x=z===35?-5:-29;x<=(z===35?5:29);x+=2.5){if(z===22&&Math.abs(x)<6)continue;const pole=cyl(dock,.13,.17,1.03,0x74543d,x,.45,z,7);if(x+2.5<(z===35?5:29)&&!(z===22&&Math.abs(x+2.5)<6))box(dock,2.5,.09,.11,0x8c6c4c,x+1.25,.78,z);}
+ for(const z of [22,35])for(let x=z===35?-5:-29;x<=(z===35?5:29);x+=2.5){if(z===22&&Math.abs(x)<6)continue;const pole=cyl(railings,.13,.17,1.03,0x74543d,x,.45,z,7);if(x+2.5<(z===35?5:29)&&!(z===22&&Math.abs(x+2.5)<6))box(railings,2.5,.09,.11,0x8c6c4c,x+1.25,.78,z);}
  batchStatic(dock);
  for(let i=0;i<24;i++){const z=24+hash(i,7)*30,x=-38+hash(i,8)*76;const m=box(sea,1.0+hash(i,9)*3,.012,.065,0x92b2b4,x,-.73,z);foam.push({m,x,z,phase:i*.68});}
- function cottage(x,z,w,d,wall,top){house(root,x,z,w,d,2.7+hash(x,z)*.9,wall,top);solid(x,z,w+.6,d+.6);}
+ function cottage(x,z,w,d,wall,top){const h=house(root,x,z,w,d,2.7+hash(x,z)*.9,wall,top);if(h)h.userData.fieldProp=true;solid(x,z,w+.6,d+.6);}
  for(const [x,z,w,d] of [[-14,-25,6,6],[-24,-20,5,6],[-13,-7,6,6],[-24,-6,5,6],[13,-25,7,6],[24,-20,5,6],[13,-7,6,5],[24,-6,5,6]])cottage(x,z,w,d,0x9b8871,0x515b5e);
  for(const [x,z,w,d] of [[-24,7,6,5],[-24,16,6,6],[12,6,6,5],[24,7,6,5],[14,16,6,6],[24,16,5,5]]){cottage(x,z,w,d,0x927454,0x5b4b43);for(let i=0;i<3;i++){cyl(root,.32,.36,.74,0x725235,x-w/2-1,.37,z-1+i*.7,8);}}
  // Amulet shop has a true open window, interior counter and visible merchant.
@@ -35,14 +35,14 @@ export function buildVerto(asset,storageKey){
  box(store,1.55,.65,.26,wall,2.2,.325,3.5);box(store,1.55,.75,.26,wall,2.2,3.025,3.5);box(store,1.75,.15,.38,wood,2.2,.72,3.5);box(store,1.75,.13,.35,wood,2.2,2.61,3.5);for(const x of [1.38,3.02])box(store,.13,2.05,.36,wood,x,1.69,3.5);
  box(store,1.35,2.3,.24,0x4e3528,0,1.15,3.53);box(store,.09,.09,.16,0xd3ab63,.44,1.0,3.71);
  box(store,2.2,.95,.55,0x61442f,2.2,.48,2.63);roof(store,8.7,7.65,1.65,3.4,0x494f57);
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 51px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,82);const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,2.95,3.68);sign.userData.ownedTexture=tex;store.add(sign);solid(-14,10,8.3,7.3);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 51px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,82);const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.position.set(0,2.95,3.68);sign.userData.ownedTexture=tex;store.add(sign);store.userData.fieldProp=true;solid(-14,10,8.3,7.3);
  points.push({id:'amuletShop',label:'Amulet Store',x:VERTO_STORE.x,z:VERTO_STORE.z,r:1.5,door:true});points.push({id:'vertoReturn',label:'Road to Lupen',x:0,z:-31,r:1.45,door:true});
  // Fishing gear, net racks, boats and crates on the pier.
  for(const [x,z] of [[-8,6],[8,6],[-9,19],[9,19],[-4,28],[4,28],[-6,-14],[6,-14]]){const l=lantern(root,x,z);lamps.push(l);solid(x,z,.45,.45);}
  for(const [x,z] of [[-19,18],[18,19],[8,12],[-6,17],[3,30],[-4,32]]){for(let i=0;i<3;i++)box(root,.62,.55,.62,0x74573f,x+i*.62,.275,z);solid(x+.6,z,2,.65);for(let i=0;i<2;i++){const net=box(root,.07,1.65,.08,0x6c5137,x+i*.8,.825,z-.65);}for(let j=0;j<6;j++){const line=box(root,.035,1.25,.025,0xb3a484,x+.1+j*.12,.85,z-.64);line.rotation.z=.35;}}
  for(const [x,z] of [[-10,29],[11,29],[29,27],[-30,27]]){const boat=group(root,x,-.52,z);boat.rotation.y=hash(x,z)*2;const hull=box(boat,1.4,.43,3.8,0x6f4b35,0,0,0);for(const sign of [-1,1]){const bow=box(boat,1.02,.40,.85,0x725039,0,0,sign*2.03);bow.rotation.y=sign*.14;box(boat,.14,.34,3.6,0x92714c,sign*.65,.23,0);}for(let i=0;i<3;i++)box(boat,1.15,.1,.28,0x9b7954,0,.30,-1+i);}
  // Reuse the native card-battle enemy rigs and patrol/visibility contracts.
- const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot,{exclude:[actors,sea,dock,paving,sand]});
+ const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot,{fullArena:true,exclude:[actors,sea,dock,paving,sand,shore]});
  const read=id=>Number(localStorage.getItem(storageKey+'.'+id))||0;
  const clear=(x,z)=>vertoWalkable(x,z)&&!colliders.some(c=>Math.abs(x-c.x)<c.w+.45&&Math.abs(z-c.z)<c.d+.45);
  const sight=(a,b)=>{for(let i=1;i<12;i++)if(!clear(a.x+(b.x-a.x)*i/12,a.z+(b.z-a.z)*i/12))return false;return true};

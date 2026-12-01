@@ -1121,7 +1121,7 @@
     if(model3DBattle)return Promise.resolve(true);
     if(model3DLoading)return model3DLoading;
     if(model3DFailed)return Promise.resolve(false);
-    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.244").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
+    model3DLoading=import("./assets/wizard-3d-battle.mjs?v=0.355.245").then(m=>m.createBattleRenderer()).then(r=>{model3DBattle=r;if(state?.mode==="tester")paintUI();return true;}).catch(err=>{model3DFailed=true;console.warn("3D battle renderer unavailable:",err);if(state?.mode==="tester")paintUI();return false;}).finally(()=>{model3DLoading=null;});
     return model3DLoading;
   }
   function preloadBattle3D(){if(!model3DBattle&&!model3DLoading)model3DFailed=false;return loadBattle3D();}
@@ -2903,7 +2903,7 @@
     if(target.hp<=0){consumeStatus(target,"blood_debt");consumeStatus(target,"cold_storage");consumeStatus(target,"thunder_mine");consumeStatus(target,"guardian_roots");consumeStatus(target,"petrify");}
     if(target.hp<=0){consumeStatus(target,"aromatherapy");consumeStatus(target,"reflective_ice");consumeStatus(target,"sand_warrior");consumeStatus(target,"faultline_bulwark");consumeStatus(target,"lifevine");}
     if(target.hp<=0&&state.environment?.ownerId===target.id)consumeStatus(target,ENVIRONMENT_RUNE);
-    trackDamage(source,target,lost);if(target.ghostBaby&&target.hp<=0){const hala=state.units.find(u=>u.halaBoss&&u.hp>0);if(hala&&!alive(1).some(u=>u.ghostBaby)){hala.halaHits=0;hala.halaGrowth=0;const rune=hala.statuses.find(s=>s.kind==='ghost_babies');if(rune){rune.value=0;rune.waiting=false}recordBattleEvent('Hala can summon Ghost Babies again.');}}
+    trackDamage(source,target,lost);if(target.ghostBaby&&target.hp<=0){const hala=state.units.find(u=>u.halaBoss&&u.hp>0);if(hala&&!alive(1).some(u=>u.ghostBaby)){hala.halaHits=0;hala.halaGrowth=0;const rune=hala.statuses.find(s=>s.kind==='ghost_babies');if(rune){rune.value=0;rune.waiting=false}recordBattleEvent('Hala can summon Ghoulings again.');}}
     if(lost>0&&target.hp<=0){retaliateWithCursedHold(source,target,amount);if(target.statuses?.some(st=>st.kind==="grave_mark"))triggerGraveMark(target);}
 
     return lost;
@@ -3192,7 +3192,7 @@
       u.halaFearRolledRound=state.round;u.halaFearRound=Math.random()<.20?state.round:null;
     }
   }
-  function halaDamageInstance(hala){if(alive(1).some(u=>u.ghostBaby))return;const rune=forceBossRune(hala,{kind:'ghost_babies',school:'time',value:0,waiting:false});hala.halaHits=(hala.halaHits||0)+1;hala.halaGrowth=hala.halaHits;rune.value=hala.halaHits;flash(hala,'GHOST BABIES ×'+rune.value,'#a5e2dd');if(hala.halaHits<5)return;const count=Math.min(3,Math.max(1,state.fieldPartySize||1));state.units=state.units.filter(u=>!u.ghostBaby);hala.halaWave=(hala.halaWave||0)+1;for(let i=1;i<=count;i++){const key='ghostBaby'+hala.halaWave+'-'+i;const u=makeFieldJoinUnit({team:1,index:i,key,look:{variant:'ghostBaby'}});Object.assign(u,{id:'e'+i+'g'+hala.halaWave,name:'Ghost Baby',ghostBaby:true,hp:1200,maxHp:1200,mana:15,maxMana:15,level:3,masteries:['water'],skills:{hp:0,mana:0,water:0},grimoire:fixedBossDeck(GHOST_BABY_GRIMOIRE),towerDamageScale:1,worldLook:{variant:'ghostBaby'}});startHand(u);state.units.push(u);}rune.waiting=true;recordBattleEvent('Hala Ghoul summons '+count+' Ghost '+(count===1?'Baby':'Babies')+'.');}
+  function halaDamageInstance(hala){if(alive(1).some(u=>u.ghostBaby))return;const rune=forceBossRune(hala,{kind:'ghost_babies',school:'time',value:0,waiting:false});hala.halaHits=(hala.halaHits||0)+1;hala.halaGrowth=hala.halaHits;rune.value=hala.halaHits;flash(hala,'GHOULINGS ×'+rune.value,'#a5e2dd');if(hala.halaHits<5)return;const count=Math.min(3,Math.max(1,state.fieldPartySize||1));state.units=state.units.filter(u=>!u.ghostBaby);hala.halaWave=(hala.halaWave||0)+1;for(let i=1;i<=count;i++){const key='ghostBaby'+hala.halaWave+'-'+i;const u=makeFieldJoinUnit({team:1,index:i,key,look:{variant:'ghostBaby'}});Object.assign(u,{id:'e'+i+'g'+hala.halaWave,name:'Ghouling',ghostBaby:true,hp:1200,maxHp:1200,mana:15,maxMana:15,level:3,masteries:['water'],skills:{hp:0,mana:0,water:0},grimoire:fixedBossDeck(GHOST_BABY_GRIMOIRE),towerDamageScale:1,worldLook:{variant:'ghostBaby'}});startHand(u);state.units.push(u);}rune.waiting=true;recordBattleEvent('Hala Ghoul summons '+count+' '+(count===1?'Ghouling':'Ghoulings')+'.');}
   function yelvinScale(n){return (1+.25*(Math.max(1,Math.min(4,n||1))-1))/1.75;}
   function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:Math.round(35*k),maxMana:Math.round(35*k),yelvinScale:k,hp:Math.round(12000*k),maxHp:Math.round(12000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(180*(1+.5*(Math.max(1,Math.min(4,n||1))-1))),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
   function addStagger(source,target,amount,card,spell=null,points=card?.stagger){
@@ -6180,7 +6180,7 @@
       case "cold_storage":return {title:"Cold Storage · Banked resources",detail:"The crystal breaks at the start of round "+st.releaseRound+" and releases up to 2 mana and 150 HP."};
       case "ring_of_fire":return {title:"Ring of Fire · Fire debuff",detail:"100 damage whenever HP is actually restored. "+Math.max(0,st.expiresRound-state.round)+" rounds left."};
       case "staggered":return {title:'Staggered',detail:'Skips actions through round '+st.expiresRound+' and takes 30% more damage.'};
-      case "ghost_babies":return {title:'Ghost Babies · '+(st.waiting?'Active':st.value+' / 5 hits'),detail:st.waiting?'Defeat every Ghost Baby before the next count begins.':'After 5 instances of HP damage, summons up to 3 Ghost Babies with 1,200 HP. Destroy to reset the count.'};
+      case "ghost_babies":return {title:'Ghoulings · '+(st.waiting?'Active':st.value+' / 5 hits'),detail:st.waiting?'Defeat every Ghouling before the next count begins.':'After 5 instances of HP damage, summons up to 3 Ghoulings with 1,200 HP. Destroy to reset the count.'};
       case "yelvin_growth":return {title:'Corruption Growth · '+st.value+' casts',detail:'+'+Math.floor(st.value/5)*5+'% Dark damage. Destroy to reset.'};
       case "death_ray":return {title:"Death Ray · "+st.value+" stacks",detail:"Next Death Ray deals "+Math.round((100+50*st.value)*(state.units.find(v=>v.yelvinBoss)?.yelvinScale||1))+" damage before shields. Triggers on every eighth round; resets after the beam."};
       case "yelvin_barrier":return {title:"Dark Barrier",detail:st.value+" / "+st.maxValue+" shield HP. Restores "+st.heal+" HP each round while intact. Triggers only once."};

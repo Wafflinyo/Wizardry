@@ -1,6 +1,6 @@
 // Raised, recolorable details on the shared Wizardry headwear meshes.
 export const HATS=[
-['calmWatersHat','Calm Waters Hat','Pointed','#234c91','#87d9ee'],['flamingHat','Flaming Hat','Pointed','#58302a','#ff8b39'],['blessingsHat','Blessings Hat','Pointed','#355a36','#a8d17c'],['stoneCap','Stone Cap','Top','#77777e','#34363e'],['voltHat','Volt Hat','Top','#4e357e','#ffd84b'],['turbineHat','Turbine Hat','Pointed','#367c85','#d3f6ed'],['iglooHat','Igloo Hat','Hood','#8ecae9','#e2f6ff'],['darkHood','Dark Hood','Hood','#332940','#a88dbd']];
+['calmWatersHat','Calming Waters Hat','Pointed','#234c91','#87d9ee'],['flamingHat','Flaming Hat','Pointed','#58302a','#ff8b39'],['blessingsHat','Blessing Hat','Pointed','#355a36','#a8d17c'],['stoneCap','Stone Cap','Top','#77777e','#34363e'],['voltHat','Volt Cap','Top','#4e357e','#ffd84b'],['turbineHat','Turbine Hat','Pointed','#367c85','#d3f6ed'],['iglooHat','Igloo Hood','Hood','#8ecae9','#e2f6ff'],['darkHood','Dark Hood','Hood','#332940','#a88dbd']];
 export function applyLootHat(T,scene,id,base,trim){
  const hat=HATS.find(h=>h[0]===id);if(!hat)return;
  const node=scene.getObjectByName({Pointed:'Hat_attachment',Top:'Hat_Top',Hood:'Hat_Hood'}[hat[2]]);if(!node)return;

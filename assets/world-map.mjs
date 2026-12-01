@@ -21,7 +21,7 @@ const add=(pts,x,z)=>pts.map(([a,b])=>[a+x,b+z]);
 const road2=pts=>pts.map(([x,z])=>[road2Origin[0]+z,road2Origin[1]-x]);
 const smooth=(a,b,x)=>{const t=Math.max(0,Math.min(1,(x-a)/(b-a)));return t*t*(3-2*t)};
 const roadCenter=z=>smooth(12,21,z)*Math.sin((z-13)*.16)*.55+smooth(55,85,z)*10*Math.sin((z-55)*.045);
-const mainRoad=Array.from({length:27},(_,i)=>{const z=1+i*2;return [roadCenter(z),z]});
+const mainRoad=Array.from({length:22},(_,i)=>{const z=10+i*2;return [roadCenter(z),z]});
 const forestWest=add([[roadCenter(37),4],[-4.2,4.2],[-9.4,5.5],[-15,6.6],[-22,6.2],[-30.05,3.85]],0,forestOffset);
 const road2Stem=road2([[2.6,29.3],[2.35,16],[1.65,5],[.1,-7],[-1.75,-17],[-2.4,-21]]);
 const road2South=road2([[-2.4,-21],[-17,-21],[-27.8,-20.5]]);
@@ -34,9 +34,12 @@ const houses=[[-15,-21,6.2,7.2,'#514347'],[15,-27,7,7,'#3b4959'],[16,-8,8.6,6,'#
 const townPaths=[[[0,-39],[0,39]],...houses.map(([x,z,w,d])=>[[0,z+d/2+1.85],[x,z+d/2+1.85]]),[[-11.85,11],[-6,11]]].map(p=>add(p,...townOrigin));
 const dirtPaths=[mainRoad,forestWest,road2Stem,road2South,road2North,frostRoad,kingdomRoad];
 const stonePaths=[...lupenPaths,...townPaths];
+// Paint the complete road network's edges before any road surfaces. This avoids internal outlines at every intersection.
 const px=x=>495+x*4.25,py=z=>98+z*4.25;
 const pt=([x,z])=>px(x).toFixed(1)+','+py(z).toFixed(1);
 const poly=(pts,stroke,width,extra='')=>'<polyline points="'+pts.map(pt).join(' ')+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linejoin="round" stroke-linecap="round" '+extra+'/>';
+// Round the intermediate bends while preserving the precise entrance and junction coordinates.
+const roadStroke=(pts,stroke,width)=>{const p=pts.map(([x,z])=>[px(x),py(z)]);let d='M'+p[0].join(',');for(let i=1;i<p.length-1;i++){const a=p[i-1],b=p[i],q=p[i+1],da=Math.hypot(b[0]-a[0],b[1]-a[1]),db=Math.hypot(q[0]-b[0],q[1]-b[1]),r=Math.min(7,da*.25,db*.25),u=da?r/da:0,v=db?r/db:0;d+='L'+(b[0]+(a[0]-b[0])*u)+','+(b[1]+(a[1]-b[1])*u)+'Q'+b.join(',')+' '+(b[0]+(q[0]-b[0])*v)+','+(b[1]+(q[1]-b[1])*v);}d+='L'+p.at(-1).join(',');return '<path d="'+d+'" fill="none" stroke="'+stroke+'" stroke-width="'+width+'" stroke-linecap="round" stroke-linejoin="round"/>';};
 const circle=(x,z,r,fill,stroke='',w=1)=>'<circle cx="'+px(x)+'" cy="'+py(z)+'" r="'+r*4.25+'" fill="'+fill+'" '+(stroke?'stroke="'+stroke+'" stroke-width="'+w+'"':'')+'/>';
 const rect=(x,z,w,d,fill,stroke='#30352f')=>'<rect x="'+px(x-w/2)+'" y="'+py(z-d/2)+'" width="'+w*4.25+'" height="'+d*4.25+'" rx="1.5" fill="'+fill+'" stroke="'+stroke+'" stroke-width="1.5"/>';
 const label=(x,z,s,cls='map-label',anchor='middle')=>'<text x="'+px(x)+'" y="'+py(z)+'" text-anchor="'+anchor+'" class="'+cls+'">'+esc(s)+'</text>';
@@ -56,9 +59,19 @@ function drawMap(current,repaired,position){
  // Vegetation follows the road exclusions; the westward woods progressively decay.
  for(let i=0;i<2150;i++){const x=-115+rand()*158,z=-18+rand()*165;if(nearRoad(x,z,[...dirtPaths,...stonePaths],3.0))continue;const inLupen=Math.abs(x)<15.8&&z>-12&&z<12,inTown=Math.abs(x-townOrigin[0])<28&&Math.abs(z-townOrigin[1])<38;if(inLupen||inTown)continue;const dead=x<-15&&z>20; if(rand()<(dead?.52:.2))continue;s+=tree(x,z,.55+rand()*1.25,dead)}
  // Real roads, with blocked extensions shown as faint unfinished tracks.
- for(const p of dirtPaths)s+=poly(p,'#5b5040',20)+poly(p,'#b39a70',14);
- for(const p of stonePaths)s+=poly(p,'#5c6258',13)+poly(p,'#b5b1a0',9);
- s+=circle(0,1,2.65,'#b5b1a0','#727769',1)+circle(townOrigin[0],townOrigin[1]+11,10.8,'#9b9b8e','#555d57',2);
+ // Render every outline, including plazas, in a single background pass.
+ const stoneWidth=i=>i===0||i===lupenPaths.length?14:9;
+ for(const p of dirtPaths)s+=roadStroke(p,'#5b5040',20);
+ for(const [i,p] of stonePaths.entries())s+=roadStroke(p,'#5c6258',stoneWidth(i)+5);
+ s+=circle(0,1,2.65,'#727769')+circle(townOrigin[0],townOrigin[1]+11,10.8,'#555d57');
+ // All fills go on top of all outlines, so shared junctions have no caps or dividing lines.
+ for(const p of dirtPaths)s+=roadStroke(p,'#b39a70',14);
+ s+=circle(0,1,2.48,'#b5b1a0')+circle(townOrigin[0],townOrigin[1]+11,10.55,'#b5b1a0');
+ for(const [i,p] of stonePaths.entries())s+=roadStroke(p,'#b5b1a0',stoneWidth(i));
+ // Blend paving into dirt at both gates instead of a visible rounded cap.
+ s+='<defs><linearGradient id="lupenRoadBlend" gradientUnits="userSpaceOnUse" x1="0" y1="140.5" x2="0" y2="161.75"><stop offset="0" stop-color="#b5b1a0"/><stop offset="1" stop-color="#b39a70"/></linearGradient><linearGradient id="lokinRoadBlend" gradientUnits="userSpaceOnUse" x1="0" y1="371.0625" x2="0" y2="396.5625"><stop offset="0" stop-color="#b39a70"/><stop offset="1" stop-color="#b5b1a0"/></linearGradient></defs>';
+ s+=roadStroke([[0,10],[roadCenter(15),15]],'url(#lupenRoadBlend)',14);
+ s+=roadStroke([[-79.85,64.25],[-79.85,70.25]],'url(#lokinRoadBlend)',14);
  for(const q of blockedSpurs){s+=poly([q.end,q.to],'#baa781',5,'stroke-dasharray="7 7" opacity=".55"');const [x,z]=q.end;s+='<g transform="translate('+px(x)+' '+py(z)+')" stroke="#a83e32" stroke-width="4" stroke-linecap="round"><path d="M-7-7L7 7M7-7L-7 7"/></g>';s+=label(q.to[0],q.to[1]-2,q.label,'map-small','start')+label(q.to[0],q.to[1]+2,'Blocked','map-blocked','start')}
  // Lupen: library, potions, shrine, quest board and battle grounds.
  s+=roof(-9,-4.5,5.1,4.6,'#784b73')+roof(3,-9,7.6,5.7,'#485c8e')+shrine(12,-4,true);

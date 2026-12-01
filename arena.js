@@ -1839,7 +1839,7 @@
         }else if((choosesRune(card)||card.kind==="claritystrike")&&zenRunes(target).length){
           score=role==="Support"?360:190;
         }
-        if(score>0)choices.push({card,target,score:score-card.cost*16+Math.random()*(state.tower.floor<12?140:55)});
+        if(score>0)choices.push({card,target,score:score-card.cost*16+Math.random()*((state.tower?.floor||21)<12?140:55)});
       }
     }
     return choices.sort((a,b)=>b.score-a.score)[0];
@@ -1933,6 +1933,140 @@
     // A deliberate skip can refill mana for a meaningful attack, rather than waste a situational rune.
     return choices[0]?.score>(u.mana<4?125:55)?choices[0]:null;
   }
+  // Boss policies rank legal card/target pairs using only visible state and their own cards.
+  function tacticalBoss(u){return u.team===1&&(u.yelvinBoss||u.halaBoss||u.worldLook?.variant==="fana"||!!u.bossId);}
+  function bossChoice(u,cards){
+    if(u.worldLook?.variant==="fana")return fanaChoice(u,cards);
+    const round=state.round,enemies=alive(1-u.team),allies=alive(u.team),hala=!!u.halaBoss,yelvin=!!u.yelvinBoss,guardian=u.towerRole==="Guardian";
+    const status=(t,k)=>t?.statuses?.find(s=>s.kind===k&&(s.remaining==null||s.remaining>0)&&(s.expiresRound==null||round<s.expiresRound));
+    const fresh=(t,k)=>!status(t,k)&&canReceiveDebuff(t,k);
+    const threat=t=>Math.min(1.3,.2+(t.mana||0)/9+.12*((t.skills?.[t.masteries?.[0]]||0)/5));
+    const missing=t=>Math.max(0,t.maxHp-t.hp),urgent=t=>t.hp/t.maxHp<.25?2.15:t.hp/t.maxHp<.5?1.5:1;
+    const ward=t=>!!status(t,"wind_dome"),immune=t=>petrified(t);
+    const blocked=t=>ward(t)||immune(t);
+    const shield=t=>["sand_warrior","bubble_shield","faultline_bulwark","yelvin_barrier"].reduce((sum,k)=>sum+Math.max(0,status(t,k)?.value||0),0);
+    const order=turnOrder(round).map(t=>t.id),before=t=>order.indexOf(u.id)<order.indexOf(t.id);
+    const accuracy=c=>grovelandGuarantees(c)?1:Math.max(0,Math.min(1,(c.accuracy??1)+(status(u,"tailwind")?.value||0)-(status(u,"static_shock")?.value||0)-(status(u,"turbulence")?.value||0)-thornAccuracyPenalty(u)-boulderPenalty(u)+environmentAccuracyBonus(c)+(lootHat(u)?.accuracy||0)));
+    const power=c=>Builds.multiplier(u,c.school)*(u.towerDamageScale??1)*environmentDamageMultiplier(c.school)*(yelvin&&c.school==="dark"?1+.05*(u.yelvinGrowth||0):1);
+    const hand=u.hand.map(id=>BY_ID[id]).filter(Boolean),follow=(school,cost,exclude)=>hand.filter(c=>c.damage>0&&c.school===school&&c.id!==exclude&&effectiveSpellCost(u,c)<=u.mana-cost+2);
+    const alliedAttack=(school,cost)=>allies.some(a=>a!==u&&(!school||a.masteries?.includes(school))&&a.mana>=cost);
+    const canFollow=(school,cost,exclude)=>follow(school,cost,exclude).length>0||alliedAttack(school,3);
+    const periodic=(t,k,amount,turns)=>fresh(t,k)?Math.min(t.hp,amount*turns)*.75:0;
+    const healValue=(t,amount,slow=false)=>Math.min(missing(t),amount)*(hala?1.5:guardian?1.3:1.1)*urgent(t)*(slow&&t.hp/t.maxHp<.22?.65:1)*(t===u?1.12:1);
+    const choices=[];
+    for(const c of cards){
+      const cost=effectiveSpellCost(u,c),chance=accuracy(c),remaining=u.mana-cost;
+      if(!chance)continue;
+      const group=c.target==="all_enemies"||c.target==="team";
+      const targets=group?[null]:targetsFor(c,u);
+      for(const t of targets){
+        let score=0,priority=0,landed=false;
+        const mark=(k)=>t&&!immune(t)&&fresh(t,k);
+        const victims=c.target==="all_enemies"?enemies:t?[t]:[];
+        if(towerHealing.has(c.kind)){
+          if(healingSuppressed(c.school))continue;
+          if(c.kind==="aromatherapy"&&(!fresh(u,"aromatherapy")))continue;
+          const recipients=group?allies:[t];
+          for(const a of recipients){
+            if(!a||!missing(a)||status(a,"ring_of_fire"))continue;
+            if(c.kind==="regen"&&status(a,"calming_waters")||c.kind==="teamregen"&&status(a,"healing_aura")||c.kind==="fountainofyouth"&&status(a,"fountain_youth"))continue;
+            const amount=c.kind==="fountainofyouth"?missing(a)*(1-Math.pow(1-c.healFraction,c.rounds)):c.kind==="aromatherapy"?c.heal*(c.healTurns||3):c.healPerTurn?c.healPerTurn*(c.healTurns||3):c.heal||0;
+            score+=healValue(a,amount,c.kind!=="heal"&&c.kind!=="teamheal");
+          }
+        }else if(towerBarriers.has(c.kind)||c.kind==="petrify"){
+          if(!t||status(t,BARRIER_SPELLS[c.kind]||"solidity")||barrierConflict(t,BARRIER_SPELLS[c.kind]))continue;
+          if(c.kind==="petrify"&&t===u&&t.hp/t.maxHp>.18)continue;
+          score=(c.shieldHp|| (c.kind==="winddome"?340:c.kind==="reflectiveice"?270:c.kind==="petrify"?400:160))*(guardian?1.05:.8)*urgent(t);
+          if(t===u)score*=yelvin?1.18:hala?1.15:1.04;
+          if(t.ghostBaby)score*=.8;
+        }else if(c.fieldRounds){
+          if(state.environment?.id===c.id||!canReceiveDebuff(u))continue;
+          const own=allies.filter(a=>a.masteries?.includes(c.school)).length,other=enemies.filter(a=>a.masteries?.includes(c.school)).length;
+          score=85+85*(own-other);
+          if(c.id==="darkgrounds"){
+            const healers=enemies.filter(a=>a.masteries?.some(e=>e==="water"||e==="nature")).length;
+            score+=healers*170-allies.filter(a=>a.masteries?.some(e=>e==="water"||e==="nature")&&!a.masteries?.includes("dark")).length*90;
+            if(yelvin)score+=105;
+          }
+          if(c.id==="lightningfield")score+=enemies.filter(a=>!a.masteries?.includes("lightning")).length*70;
+        }else if(c.kind==="waterprison"||c.kind==="thornwrap"||c.kind==="souldrain"){
+          if(!mark(c.kind==="waterprison"?"water_prison":c.kind==="thornwrap"?"thorny_wrap":"soul_drain"))continue;
+          const duration=c.kind==="souldrain"?c.drainTurns||3:3,base=c.kind==="waterprison"?150:c.kind==="thornwrap"?150:c.damage||100;
+          score=Math.min(t.hp,base*duration)*.85*(c.kind==="thornwrap"?.55+.45*threat(t):1);
+          if(c.kind==="thornwrap")score+=90*threat(t);
+          if(c.kind==="souldrain"&&!healingSuppressed("dark"))score+=healValue(u,base*duration,true);
+        }else if(c.kind==="turbulence"||c.kind==="static"||c.kind==="manascourge"||c.kind==="drowzyflowers"||c.kind==="quicksand"||c.kind==="crystalicemirrors"){
+          const key={turbulence:"turbulence",static:"static_shock",manascourge:"mana_scourge",drowzyflowers:"sleep",quicksand:"quick_sand",crystalicemirrors:"crystal_ice_mirrors"}[c.kind];
+          if(!mark(key))continue;
+          score=({turbulence:260,static:350,manascourge:130,drowzyflowers:340,quicksand:330,crystalicemirrors:390}[c.kind])*(.35+.65*threat(t));
+          if(status(t,"fear")||status(t,"sleep")||status(t,"frozen"))score*=.6;
+        }else if(c.kind==="freezing"||c.kind==="frozentouch"||c.kind==="decaystrength"){
+          const key={freezing:"freezing_temps",frozentouch:"frozen_touch",decaystrength:"decay_mark"}[c.kind];
+          const school=c.kind==="decaystrength"?null:"ice";
+          if(!mark(key)||!canFollow(school,cost,c.id)||school&&status(t,"frozen"))continue;
+          score=(school?230:180)*(.6+.4*threat(t));
+        }else if(c.damage>0){
+          for(const v of victims){
+            if(immune(v))continue;
+            let base=c.kind==="slashes"?c.damage*3:c.damage;
+            if(c.kind==="shortcircuit")base+=Math.min(c.maxManaBonus||150,(v.mana||0)*(c.manaDamage||10));
+            if(c.kind==="glacierlance"&&status(v,"frostbite"))base+=c.frostBonus||120;
+            if(c.kind==="vacuumburst")base+=Math.min(240,Math.max(0,v.statuses.filter(st=>!DEBUFFS.has(st.kind)).length)*(c.runeBonus||60));
+            if(c.kind==="damage"&&c.id==="abyssaldevourer")base+=Math.min(320,v.statuses.filter(st=>DEBUFFS.has(st.kind)).length*(c.runeBonus||80));
+            const marked=status(v,"decay_mark")||status(v,"decaying_strength"),raw=base*power(c)*(marked?1.2:1);
+            // Multi-hit spells can break a dome and continue damaging the same target.
+            const multi=c.hits|| (c.kind==="slashes"?3:1),effective=ward(v)?multi>1?raw*(multi-1)/multi:0:raw;
+            if(ward(v))score+=65;
+            const reflect=status(v,"reflective_ice")?effective*.5:0,blockedHp=Math.min(shield(v),effective-reflect),hpDamage=Math.max(0,effective-reflect-blockedHp);
+            score+=Math.min(v.hp,hpDamage)+blockedHp*.6-reflect*(u.hp/u.maxHp<.3?1.3:.65);
+            if(hpDamage>=v.hp&&hpDamage>0)score+=330+100*threat(v);
+            else if(hpDamage>0)score+=50*(1-v.hp/v.maxHp)+25*threat(v);
+            if(hpDamage>0){
+              landed=true;
+              if(yelvin)priority+=45+Math.min(100,(status(v,"death_ray")?.value||0)*12)+(round%8>=6?45:0);
+              if(c.school==="ice"&&(status(v,"freezing_temps")||status(v,"frozen_touch"))&&!status(v,"frozen"))priority+=210*threat(v);
+              if(marked)priority+=80;
+              if(c.burnChance)score+=c.burnChance*periodic(v,"burn",c.burnDamage||50,c.burnTurns||3);
+              if(c.poisonChance)score+=c.poisonChance*periodic(v,"poison",c.poisonDamage||50,c.poisonTurns||3);
+              if(c.frostChance)score+=c.frostChance*periodic(v,"frostbite",c.frostDamage||50,c.frostTurns||3);
+              if(c.curseChance)score+=c.curseChance*periodic(v,"curse",c.curseDamage||50,c.curseTurns||3);
+              if(c.kind==="jack"&&fresh(v,"fear"))score+=190*threat(v);
+              if(c.kind==="pressuredrop"&&fresh(v,"pressure_drop"))score+=140*threat(v);
+              if(c.kind==="undertow"&&fresh(v,"undertow"))score+=130*threat(v);
+              if(c.kind==="thundermine"&&fresh(v,"thunder_mine"))score+=230*threat(v);
+              if(c.kind==="chainedjavelin")score+=Math.min(2,v.mana||0)*(remaining<5?100:60);
+              if(c.kind==="reaper"&&fresh(v,"decaying_strength"))score+=115;
+              if(c.kind==="bulletseed"&&fresh(v,"healing_seed")&&!healingSuppressed(c.school))score+=(c.seedChance||.4)*(Math.min(300,allies.reduce((a,t)=>a+missing(t),0)))*1.15;
+              if((c.stunChance||c.flinchChance||c.fearChance)&&before(v)&&!status(v,"stun")&&!status(v,"frozen")&&!status(v,"sleep"))score+=(c.stunChance||c.flinchChance||c.fearChance)*220*threat(v);
+              if(c.kind==="drain"||c.kind==="soulghoul")score+=healValue(u,Math.min(v.hp,hpDamage)*.5);
+            }
+          }
+          if(yelvin&&landed&&c.school==="dark")priority+=100+((u.yelvinDarkCasts||0)%5===4?140:0);
+          if(c.id==="zeus"){
+            score+=dragonSplashTargets(t,u).filter(v=>!blocked(v)).reduce((n,v)=>n+Math.min(v.hp,200*power(c)),0);
+            if(enemies.length>1&&!(t&&c.damage*power(c)>=t.hp))score-=145;
+          }
+          if(c.id==="lightningball"&&enemies.length>1)score+=enemies.filter(v=>v!==t&&!blocked(v)).reduce((n,v)=>n+Math.min(v.hp,c.damage*.9*power(c))*.7/Math.max(1,enemies.length-1),0);
+        }else if(c.kind==="tidalexchange"&&!healingSuppressed(c.school)){
+          score=Math.min(c.manaRestore||4,Math.max(0,t.maxMana-t.mana+(t===u?cost:0)))*85;
+        }else if(["rage","growth","livewire","ragingwaters","tailwind"].includes(c.kind)){
+          const key=RUNE_CAST_KINDS[c.kind],school=c.kind==="tailwind"?null:c.school;
+          if(!t||status(t,key)||!canReceiveDebuff(t,key)||!(t===u?canFollow(school,cost,c.id):t.mana>=3&&(!school||t.masteries?.includes(school))))continue;
+          score=170;
+        }else {
+          // Keep existing role-aware support behavior for other tower spell types, never randomize.
+          if(!u.towerRole)continue;
+          const old=towerChoice(u,[c]);if(!old||old.target?.id!==t?.id)continue;
+          score=Math.max(0,old.score)*.8;
+        }
+        if(score<=0)continue;
+        const manaPenalty=cost*(remaining<3?28:15);
+        choices.push({card:c,target:t,score:(score+priority)*chance-manaPenalty});
+      }
+    }
+    choices.sort((a,b)=>b.score-a.score||a.card.cost-b.card.cost);
+    return choices[0]?.score>(u.mana<4?115:55)?choices[0]:null;
+  }
   function autoPlan(u){
     if(requiresRest(u))return null;
     const opponents=alive(1-u.team);
@@ -1957,10 +2091,13 @@
       (card.kind!=="cursedhold"||(canReceiveDebuff(u,"cursed_hold")&&!activeCursedHold(u)))&&
       (!(choosesRune(card)||card.kind==="claritystrike")||allies.some(ally=>zenRunes(ally).length)));
     if(!affordable.length)return null;
-    const fana=u.worldLook?.variant==="fana"&&u.team===1;
-    const choice=fana?fanaChoice(u,affordable):u.towerRole?towerChoice(u,affordable):null;
-    if(fana&&!choice){
-      if(u.hand.length===MAX_HAND_SIZE){const situational=affordable.find(c=>["ringoffire","static","gunpowderkiss","rage"].includes(c.id));if(situational)discardFromHand(u,situational.id);}
+    const boss=tacticalBoss(u);
+    const choice=boss?bossChoice(u,affordable):u.towerRole?towerChoice(u,affordable):null;
+    if(boss&&!choice){
+      if(u.hand.length===MAX_HAND_SIZE){
+        const situational=affordable.find(c=>!c.damage&&c.cost<=u.mana);
+        if(situational)discardFromHand(u,situational.id);
+      }
       return null;
     }
     if(u.towerRole&&!choice){

@@ -1,11 +1,11 @@
 import * as T from 'three';
-import {createBossEntrance} from './boss-entrance.mjs?v=0.355.247';
-import {MANOR_ZONES,buildManor} from './sanctuary-3d-manor.mjs?v=0.355.247';
-import {mountWorldMap} from './world-map.mjs?v=0.355.247';
+import {createBossEntrance} from './boss-entrance.mjs?v=0.355.248';
+import {MANOR_ZONES,buildManor} from './sanctuary-3d-manor.mjs?v=0.355.248';
+import {mountWorldMap} from './world-map.mjs?v=0.355.248';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.247';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.248';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.215';
 import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.226';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
@@ -13,11 +13,11 @@ import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.236';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.226';
-import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.247';
+import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.248';
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.215';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.247';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.248';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.215';
-import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.226';
+import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.248';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const isHouse=id=>['shevaHouse','keyHouse'].includes(id);
 const isChapel=id=>['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest'].includes(id);
@@ -44,7 +44,7 @@ function fieldCameraFrame(vw,vh,zoom=0){
     return {scale:fit,x:(vw-1000*fit)/2,y:selectY+(castY-selectY)*zoom};
   }
 function fieldRenderDensity(w,h){return Math.min(devicePixelRatio||1,2,2048/Math.max(w,h),Math.sqrt(2500000/(w*h)))}
-import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.226';
+import {createFieldRing,ringFade,FIELD_MARK_Y,FIELD_CAMERA_X,FIELD_CAMERA_Y,FIELD_CAMERA_Z,WORLD_CAMERA_YAW,FIELD_Z,insideField} from './sanctuary-3d-field.mjs?v=0.355.248';
 import {corruption} from './sanctuary-3d-routes.mjs?v=0.355.174';
 const el=id=>document.getElementById(id),view=el('view'),fade=el('fade'),hint=el('hint'),interact=el('interact');
 try{
@@ -556,7 +556,7 @@ try{
  // Boss entrance subtitles are a non-modal overlay so the live scene stays visible.
  const bossPanel=document.createElement('section');bossPanel.id='bossCutscenePanel';bossPanel.hidden=true;bossPanel.style.cssText='position:absolute;left:0;right:0;bottom:0;z-index:7;padding:28px max(18px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(8,8,13,.96) 28%);text-align:center;color:#f9e8cb;pointer-events:auto;';
  const bossName=document.createElement('h2'),bossLine=document.createElement('p'),bossNext=document.createElement('button');bossName.style.cssText='font:700 21px Georgia;margin:0 0 8px;color:#e5ba83';bossLine.style.cssText='font:clamp(17px,2.7vw,22px) Georgia;line-height:1.4;max-width:730px;min-height:2.8em;margin:0 auto 12px';bossNext.textContent='Continue';bossPanel.append(bossName,bossLine,bossNext);view.append(bossPanel);
- const previewNotice=document.createElement('div');previewNotice.hidden=true;previewNotice.style.cssText='position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;background:#161820cf;color:#f3e3c5;padding:7px 12px;border:1px solid #a98c62;border-radius:6px;pointer-events:none';previewNotice.textContent='Boss entrance preview · v0.355.247';view.append(previewNotice);
+ const previewNotice=document.createElement('div');previewNotice.hidden=true;previewNotice.style.cssText='position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;background:#161820cf;color:#f3e3c5;padding:7px 12px;border:1px solid #a98c62;border-radius:6px;pointer-events:none';previewNotice.textContent='Boss entrance preview · v0.355.248';view.append(previewNotice);
  function startBossIntro(npc,approved=null){
   if(bossScene||encounter)return Promise.resolve(false);
   resetInput();cancelVictoryDance();cinematic='bossEntrance';npc.introShown=true;

@@ -6,7 +6,7 @@ import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
 import {deadTree,forestGrass} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.355.248';
-export const VERTO_STORE={x:-14,z:14.4,windowX:-11.8,windowZ:13.45,merchantX:-11.8,merchantZ:11.85};
+export const VERTO_STORE={x:15,z:12.4,windowX:17.2,windowZ:11.45,merchantX:17.2,merchantZ:9.85};
 export const vertoWalkable=(x,z)=>Math.abs(x)<=29.45&&z>=-32&&z<=21.5||Math.abs(x)<=4.95&&z>=21.5&&z<=34.45;
 export function buildVerto(asset,storageKey){
  const root=new T.Group(),actors=group(root),colliders=[],points=[],rogues=[],loot=[],lamps=[],sea=new T.Group();root.add(sea);
@@ -18,32 +18,42 @@ export function buildVerto(asset,storageKey){
  void main(){vec4 w=modelMatrix*vec4(position,1.0);w.y+=.075*sin(w.x*.43+w.z*.52-uTime*1.1)+.042*sin(w.x*.81-w.z*.31+uTime*.84);vSea=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}
  `,fragmentShader:`
  uniform float uTime;varying vec3 vSea;
+ // Irregular value noise warps a predominantly shoreward swell. No intersecting stripes.
+ float rand2(vec2 q){return fract(sin(dot(q,vec2(127.1,311.7)))*43758.5453);}
+ float noise2(vec2 q){vec2 i=floor(q),f=fract(q);vec2 u=f*f*(3.-2.*f);return mix(mix(rand2(i),rand2(i+vec2(1.,0.)),u.x),mix(rand2(i+vec2(0.,1.)),rand2(i+vec2(1.,1.)),u.x),u.y);}
  void main(){
  vec2 p=vSea.xz;float t=uTime;
- // Layer directional swells with fine, broken capillary ripples. No broad white glow.
- float a=dot(p,vec2(.65,.91))-t*.95;
- float b=dot(p,vec2(-1.54,.73))+t*.77;
- float c=dot(p,vec2(.85,3.9))-t*1.48;
- float d=dot(p,vec2(4.7,-2.2))+t*1.14;
- float warp=.43*sin(a)+.24*sin(b);
- float crest=sin(c+warp);
- float chop=sin(d+.7*sin(b));
- float swell=.56*sin(a)+.29*sin(b)+.15*crest;
- vec3 color=mix(vec3(.005,.018,.032),vec3(.013,.048,.065),smoothstep(-.9,.95,swell));
- vec3 n=normalize(vec3(-(.12*cos(a)-.10*cos(b)+.055*cos(c+warp)+.045*cos(d)),1.,-(.17*cos(a)+.07*cos(b)+.13*cos(c+warp)-.035*cos(d))));
- // The gameplay camera is orthographic: use one view direction across the water.
- vec3 v=normalize(vec3(8.,14.,20.)),l=normalize(vec3(-.48,.75,-.48)),h=normalize(v+l);
- float gloss=pow(max(dot(n,h),0.),180.);
- float streak=smoothstep(.965,.995,crest)*smoothstep(.05,.73,sin(b+.5*sin(d)))*(.38+.62*smoothstep(-.5,.8,chop));
- float micro=smoothstep(.975,.999,chop)*smoothstep(.15,.92,sin(c+warp));
- color+=vec3(.065,.125,.17)*streak+vec3(.025,.052,.065)*micro;
- color+=vec3(.11,.19,.24)*gloss*.38;
- // Thin, broken tide lines, never a diffuse fog blanket.
- float edge=min(abs(p.y-22.3),abs(abs(p.x)-30.35));
- float edgeMask=(abs(p.x)>5.65&&abs(p.x)<30.8&&p.y>21.8&&p.y<23.7||abs(p.x)>30.0&&abs(p.x)<31.3&&p.y>0.&&p.y<22.)?1.:0.;
- float foam=(1.-smoothstep(.018,.09,abs(edge-.30-.09*sin(p.x*1.6+p.y*.8-t))))*smoothstep(.1,.8,sin(a*2.0))*edgeMask;
- color+=vec3(.035,.075,.085)*foam;
- float dist=length(cameraPosition-vSea);color=mix(color,vec3(.008,.012,.023),smoothstep(75.,150.,dist));
+ float warp=noise2(p*vec2(.19,.28)+vec2(t*.025,-t*.075));
+ float detail=noise2(p*vec2(.61,.92)+vec2(t*.043,-t*.19));
+ float a=p.y*1.12+p.x*.18-t*.72+warp*5.1;
+ float b=p.y*2.65+p.x*.40-t*1.14+warp*3.7+detail*2.4;
+ float c=p.y*5.4+p.x*.67-t*1.66+detail*4.6;
+ float height=.095*sin(a)+.042*sin(b)+.017*sin(c);
+ // Derive the actual shaded surface normal from the moving height field.
+ vec3 surface=vec3(p.x,height,p.y);
+ vec3 n=normalize(cross(dFdx(surface),dFdy(surface)));if(n.y<0.)n=-n;
+ vec3 v=normalize(vec3(8.,14.,20.)),l=normalize(vec3(-.29,.78,-.54));
+ vec3 halfVector=normalize(l+v);
+ float facing=max(dot(n,v),0.);
+ float lightSlope=clamp(dot(n,l),0.,1.);
+ float reflected=pow(max(dot(n,halfVector),0.),95.);
+ // Deep blue-green troughs, softly faceted crests and uneven reflected moonlight.
+ float depth=smoothstep(-.12,.12,height);
+ vec3 color=mix(vec3(.004,.018,.032),vec3(.010,.048,.061),depth*.72+warp*.18);
+ color*=.77+.30*lightSlope;
+ color+=vec3(.025,.053,.079)*pow(1.-facing,3.);
+ color+=vec3(.13,.22,.27)*reflected*(.14+.52*detail);
+ // Restrict a little silver foam to the actual dock-water interface.
+ float distanceToFront=abs(p.y-22.25);
+ float distanceToSide=abs(abs(p.x)-30.25);
+ float distanceToPier=abs(abs(p.x)-5.80);
+ float edge=999.;
+ if(abs(p.x)>5.6&&abs(p.x)<30.8&&p.y>22.)edge=min(edge,distanceToFront);
+ if(abs(p.x)>30.&&p.y>0.&&p.y<22.)edge=min(edge,distanceToSide);
+ if(p.y>22.&&p.y<35.&&abs(p.x)>5.5)edge=min(edge,distanceToPier);
+ float foam=(1.-smoothstep(.025,.17,abs(edge-.16-.12*sin(a))))*smoothstep(.54,.82,detail);
+ color+=vec3(.04,.08,.088)*foam;
+ float dist=length(cameraPosition-vSea);color=mix(color,vec3(.008,.012,.023),smoothstep(85.,150.,dist));
  gl_FragColor=vec4(color,1.);
  #include <tonemapping_fragment>
  #include <colorspace_fragment>
@@ -56,7 +66,7 @@ export function buildVerto(asset,storageKey){
  earth.setAttribute('color',new T.Float32BufferAttribute(ec,3));sand.add(new T.Mesh(earth,earthMaterial(earth)));
  const shore=box(root,220,.18,5,0x75664f,0,-.48,2.0);
  // Coherent road network with staggered, worn paving; bare soil between streets is withered ground.
- const street=(x,z,margin=0)=>Math.abs(x)<4.0+margin||Math.abs(z+14)<3.4+margin||Math.abs(z+3)<3.0+margin||Math.abs(x+19)<2.1+margin||Math.abs(x-18)<2.1+margin;
+ const street=(x,z,margin=0)=>Math.abs(x)<3.1+margin||Math.abs(z+17)<2.45+margin||Math.abs(z+3)<2.65+margin||Math.abs(x+20)<1.8+margin||Math.abs(x-19)<1.8+margin||(Math.abs(x)<8.7+margin&&z>-10-margin&&z<-5+margin);
  const paving=group(root);for(let j=0;j<35;j++){const z=-31+j*.92;for(let i=0;i<55;i++){const x=-29+i*1.08+(j%2)*.48;if(!street(x,z))continue;const c=[0x777970,0x696e68,0x8d8779,0x62675e][Math.floor(hash(x,z)*4)];const m=box(paving,1.055,.06,.895,c,x,.017,z);m.rotation.y=(hash(z,x)-.5)*.025;}}
  // The approach continues into the woods beyond the playable exit, rather than ending at the camera boundary.
  for(let j=0;j<42;j++)for(let i=-3;i<=3;i++){const x=i*1.08+(j%2)*.48,z=-31.92-j*.92;box(paving,1.055,.06,.895,[0x777970,0x696e68,0x8d8779,0x62675e][Math.floor(hash(x,z)*4)],x,.017,z);}
@@ -85,11 +95,11 @@ export function buildVerto(asset,storageKey){
  rail(-29.85,.12,-29.85,21.88);rail(29.85,.12,29.85,21.88);rail(-29.85,21.88,-5.5,21.88);rail(5.5,21.88,29.85,21.88);rail(-5.38,22,-5.38,34.88);rail(5.38,22,5.38,34.88);rail(-5.38,34.88,5.38,34.88);
  function cottage(x,z,w,d,wall,top,yaw=0){const g=group(root,x,0,z);g.rotation.y=yaw;g.userData.fieldProp=true;house(g,0,0,w,d,2.7+hash(x,z)*.65,wall,top);const co=Math.cos(yaw),si=Math.sin(yaw),ww=w+.85,dd=d+1.15,n=yaw===0?1:3;for(let i=0;i<n;i++)for(let j=0;j<n;j++){const u=((i+.5)/n-.5)*ww,v=((j+.5)/n-.5)*dd;solid(x+co*u+si*v,z-si*u+co*v,(Math.abs(co)*ww+Math.abs(si)*dd)/n,(Math.abs(si)*ww+Math.abs(co)*dd)/n);}return g;}
  // Set land cottages back from the cross streets, with doors facing open approaches.
- for(const [x,z,w,d,yaw] of [[-24.8,-25,5,5,.18],[-11,-24,5.8,5.2,.35],[11.8,-24,6,5.3,.12],[25,-24,5,5,.28],[-12,-8.5,4.7,3.2,.12],[11.2,-8.5,4.7,3.2,.22]])cottage(x,z,w,d,0x9b8871,0x515b5e,yaw);
+ for(const [x,z,w,d,yaw,wall,top] of [[-25.5,-25,4.6,5.2,.16,0x927d66,0x58544f],[-11.2,-27,6.2,5.2,.42,0xa18a72,0x4e5960],[10.1,-24.8,5.4,5.4,.20,0x988571,0x62564e],[25,-26.2,4.6,4.8,.08,0x9c8970,0x4d5960],[-12.1,-11.6,5.7,4.6,.25,0x9c8870,0x65554e],[12.7,-9.8,5.3,4.1,.35,0x907c67,0x4b5658]])cottage(x,z,w,d,wall,top,yaw);
  // Two varied fishing cottages, leaving the waterfront plaza and amulet storefront open.
- for(const [x,z,w,d,yaw,wall,top] of [[10.8,5.2,5.7,4.8,.45,0x907359,0x4f5558],[23.5,12.1,5.4,4.7,.12,0xa28a66,0x63513f]]){const g=cottage(x,z,w,d,wall,top,yaw);for(let i=0;i<2;i++)cyl(g,.28,.33,.68,0x725235,-w/2+.35,.34,-d/2-.35-i*.6,8);}
+ for(const [x,z,w,d,yaw,wall,top] of [[-22.2,5.8,6.1,4.7,.24,0x907359,0x4f5558],[-9.7,9.1,5.2,4.6,.50,0xa28a66,0x63513f]]){const g=cottage(x,z,w,d,wall,top,yaw);for(let i=0;i<2;i++)cyl(g,.28,.33,.68,0x725235,-w/2+.35,.34,-d/2-.35-i*.6,8);}
  // Amulet shop has a true open window, interior counter and visible merchant.
- const store=group(root,-14,0,10);const wall=0x81654b,wood=0x4e3930;
+ const store=group(root,VERTO_STORE.x,0,VERTO_STORE.z-4.4);const wall=0x81654b,wood=0x4e3930;
  box(store,8,.18,7,0x674e3a,0,.09,0);box(store,8,3.4,.25,wall,0,1.7,-3.5);for(const x of [-4,4])box(store,.25,3.4,7,wall,x,1.7,0);
  box(store,3.2,3.4,.25,wall,-2.4,1.7,3.5);box(store,1.2,3.4,.25,wall,.95,1.7,3.5);box(store,1.0,3.4,.25,wall,3.5,1.7,3.5);
  box(store,1.55,.65,.26,wall,2.2,.325,3.5);box(store,1.55,.75,.26,wall,2.2,3.025,3.5);box(store,1.75,.15,.38,wood,2.2,.72,3.5);box(store,1.75,.13,.35,wood,2.2,2.61,3.5);for(const x of [1.38,3.02])box(store,.13,2.05,.36,wood,x,1.69,3.5);
@@ -134,13 +144,13 @@ export function buildVerto(asset,storageKey){
  // One modest local light illuminates the real shopfront and the merchant, not the entire harbor.
  const shopLight=new T.PointLight(0xffce91,6,7,2);shopLight.position.set(0,2.65,4.55);store.add(shopLight);
  const windowLight=new T.PointLight(0xffd8a0,3.4,4.5,2);windowLight.position.set(2.2,2.35,2.5);store.add(windowLight);
- const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 44px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,80);for(const x of [42,470]){ctx.beginPath();ctx.moveTo(x,38);ctx.lineTo(x+14,62);ctx.lineTo(x,86);ctx.lineTo(x-14,62);ctx.closePath();ctx.fillStyle='#99c9bd';ctx.fill();ctx.strokeStyle='#d1ad62';ctx.lineWidth=4;ctx.stroke();}const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const fallen=group(store,-3.0,.07,4.83);fallen.rotation.y=.24;box(fallen,2.85,.12,.79,0x513b30,0,0,0);const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.rotation.x=-Math.PI/2;sign.position.y=.066;sign.userData.ownedTexture=tex;fallen.add(sign);store.userData.fieldProp=true;solid(-14,10,8.3,7.95);
+ const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 44px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,80);for(const x of [42,470]){ctx.beginPath();ctx.moveTo(x,38);ctx.lineTo(x+14,62);ctx.lineTo(x,86);ctx.lineTo(x-14,62);ctx.closePath();ctx.fillStyle='#99c9bd';ctx.fill();ctx.strokeStyle='#d1ad62';ctx.lineWidth=4;ctx.stroke();}const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const fallen=group(store,-3.0,.07,4.83);fallen.rotation.y=.24;box(fallen,2.85,.12,.79,0x513b30,0,0,0);const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.rotation.x=-Math.PI/2;sign.position.y=.066;sign.userData.ownedTexture=tex;fallen.add(sign);store.userData.fieldProp=true;solid(VERTO_STORE.x,VERTO_STORE.z-4.4,8.3,7.95);
  points.push({id:'amuletShop',label:'Amulet Store',x:VERTO_STORE.x,z:VERTO_STORE.z,r:1.5,door:true});points.push({id:'vertoReturn',label:'Road to Lupen',x:0,z:-31,r:1.45,door:true});
  // Ordered lights along street shoulders, dock promenades and the pier, spaced for darkness.
  // One lamp per grass island between the three north-south streets and two cross streets.
- const landPatches=[[-29,-21.1,-32,-17.4],[-16.9,-4,-32,-17.4],[4,15.9,-32,-17.4],[20.1,29,-32,-17.4],[-29,-21.1,-10.6,-6],[-16.9,-4,-10.6,-6],[4,15.9,-10.6,-6],[20.1,29,-10.6,-6]];
- const patchLamps=[];for(const [x0,x1,z0,z1] of landPatches){const candidates=[];for(let x=x0+.55;x<x1-.45;x+=.5)for(let z=z0+.55;z<z1-.45;z+=.5){if(colliders.some(c=>Math.abs(c.x-x)<c.w+.65&&Math.abs(c.z-z)<c.d+.65))continue;candidates.push([x,z]);}candidates.sort((a,b)=>Math.abs(a[1]-(z1-.9))+Math.abs(a[0]-(x0+x1)/2)*.6-Math.abs(b[1]-(z1-.9))-Math.abs(b[0]-(x0+x1)/2)*.6);if(candidates.length)patchLamps.push(candidates[0]);}
- const lampPositions=[...patchLamps,[-3.15,-28],[3.15,-1],[-22,2.5],[-6.5,3],[6.5,14],[20,3],[-24,20.2],[-12,20.2],[12,20.2],[25,20.2],[-4.25,27.5],[4.25,32.5]];
+ const landPatches=[[-29,-21.8,-32,-19.45],[-18.2,-3.1,-32,-19.45],[3.1,17.2,-32,-19.45],[20.8,29,-32,-19.45],[-29,-21.8,-14.55,-5.65],[-18.2,-8.7,-14.55,-5.65],[8.7,17.2,-14.55,-5.65],[20.8,29,-14.55,-5.65]];
+ const patchLamps=[];for(const [x0,x1,z0,z1] of landPatches){const candidates=[];for(let x=x0+.55;x<x1-.45;x+=.5)for(let z=z0+.55;z<z1-.45;z+=.5){if(street(x,z,.25)||colliders.some(c=>Math.abs(c.x-x)<c.w+.65&&Math.abs(c.z-z)<c.d+.65))continue;candidates.push([x,z]);}candidates.sort((a,b)=>Math.abs(a[1]-(z1-.9))+Math.abs(a[0]-(x0+x1)/2)*.6-Math.abs(b[1]-(z1-.9))-Math.abs(b[0]-(x0+x1)/2)*.6);if(candidates.length)patchLamps.push(candidates[0]);}
+ const lampPositions=[...patchLamps,[-2.4,-28],[2.4,-1],[-16,2.1],[8,2.1],[23.2,8],[-23,20.2],[-11,20.2],[11,20.2],[23,20.2],[-4.25,27.5],[4.25,32.5]];
  for(const [x,z] of lampPositions){if(colliders.some(c=>Math.abs(c.x-x)<c.w+.65&&Math.abs(c.z-z)<c.d+.65))continue;const l=lantern(root,x,z);l.userData.fieldProp=true;lamps.push(l);const glow=l.children.find(n=>n.isMesh&&n.material?.blending===T.AdditiveBlending);if(glow){glow.position.y=.12;glow.scale.set(1.7,1.7,1);glow.renderOrder=2;}solid(x,z,.68,.68);}
  // Batched dry grass blades on corrupted soil, with scattered bare trees and rocks from the Lokin route.
  const grassVerts=[],grassColors=[],grassMat=new T.MeshStandardMaterial({vertexColors:true,side:T.DoubleSide,roughness:1,flatShading:true});
@@ -175,7 +185,7 @@ export function buildVerto(asset,storageKey){
  }
  batchStatic(distant);
  // Fishing props at the edges; leave spacious unobstructed pedestrian lanes.
- for(const [x,z] of [[-27,11.8],[28,7.3],[-23,13.7],[19,8.5]]){const g=group(root,x,0,z);g.userData.fieldProp=true;for(let i=0;i<2;i++)box(g,.68,.57,.66,0x74573f,i*.72,.285,0);for(const xx of [0,1.1])box(g,.07,1.48,.08,0x6c5137,xx,.74,-.65);for(let j=0;j<8;j++){const line=box(g,.023,1.22,.025,0x9f927b,.08+j*.14,.79,-.64);line.rotation.z=.25;}batchStatic(g);solid(x+.5,z,1.9,1.45);}
+ for(const [x,z] of [[-27,10.8],[-24,14.3],[26,5.3],[25,15.4]]){const g=group(root,x,0,z);g.userData.fieldProp=true;for(let i=0;i<2;i++)box(g,.68,.57,.66,0x74573f,i*.72,.285,0);for(const xx of [0,1.1])box(g,.07,1.48,.08,0x6c5137,xx,.74,-.65);for(let j=0;j<8;j++){const line=box(g,.023,1.22,.025,0x9f927b,.08+j*.14,.79,-.64);line.rotation.z=.25;}batchStatic(g);solid(x+.5,z,1.9,1.45);}
  const boats=[];for(const [x,z] of [[-10,29],[11,29],[29,27],[-30,27]]){const boat=group(sea,x,-.52,z),yaw=hash(x,z)*2;boat.rotation.y=yaw;box(boat,1.4,.43,3.8,0x6f4b35,0,0,0);for(const sign of [-1,1]){const bow=box(boat,1.02,.40,.85,0x725039,0,0,sign*2.03);bow.rotation.y=sign*.14;box(boat,.14,.34,3.6,0x92714c,sign*.65,.23,0);}for(let i=0;i<3;i++)box(boat,1.15,.1,.28,0x9b7954,0,.30,-1+i);batchStatic(boat);boats.push({boat,x,z,yaw,phase:hash(x,z)*6.28});}
  // Reuse the native card-battle enemy rigs and patrol/visibility contracts.
  const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot,{fullArena:true,exclude:[actors,sea,dock,paving,sand,shore]});
@@ -186,7 +196,7 @@ export function buildVerto(asset,storageKey){
   if(shadow){model=createShadowling(T);rig=model.root;rig.scale.setScalar(.9);let kind='Idle',time=0;mixer={update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}};play=k=>{if(k!==kind){kind=k;time=0}};look={variant:'shadowling',level:7};}
   else{rig=asset.scene.clone(true);rig.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});look={...CORRUPT_VARIANTS[i%CORRUPT_VARIANTS.length].look,level:7};const fields=Object.fromEntries(Object.entries(look).map(([k,value])=>[k,{value}]));for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();corruptWizardModel(T,rig,cfg.staffNode,look.corruptStyle);mixer=new T.AnimationMixer(rig);let current=null,kind='';play=k=>{if(kind===k)return;const clip=T.AnimationClip.findByName(asset.animations,k)||T.AnimationClip.findByName(asset.animations,'Idle');const next=mixer.clipAction(clip).reset().play();if(current)current.crossFadeTo(next,.18,false);current=next;kind=k};}
   actor.add(rig);const cone=new T.Mesh(new T.CircleGeometry(4.1,28,Math.PI/2-.55,1.1),new T.MeshBasicMaterial({color:0xbc69df,opacity:.15,transparent:true,side:T.DoubleSide,depthWrite:false}));cone.rotation.x=Math.PI/2;cone.position.y=.17;actor.add(cone);play('Idle');rogues.push({id,actor,rig,model,mixer,play,look,anchor,cone,corrupt:true,ready:read(id),wait:0,goal:null});}
- [[-5,-23],[6,-22],[-19,-14],[19,-14],[-5,-5],[5,8],[-5,17],[19,11],[-20,12]].forEach((a,i)=>spawnEnemy(i,a,false));[[-8,-13],[8,-13],[-2,14],[2,27]].forEach((a,i)=>spawnEnemy(i,a,true));
+ [[-5,-23],[6,-22],[-20,-17],[19,-17],[-5,-5],[5,8],[-5,17],[22,13],[-17,13]].forEach((a,i)=>spawnEnemy(i,a,false));[[-8,-13],[8,-13],[-2,14],[2,27]].forEach((a,i)=>spawnEnemy(i,a,true));
  function patrol(r,dt){const p=r.actor.position;r.wait-=dt;if(!r.goal||r.wait<0){const x=r.anchor[0]+(Math.random()-.5)*7,z=r.anchor[1]+(Math.random()-.5)*7;r.goal=clear(x,z)?[x,z]:r.anchor;r.wait=3+Math.random()*4;}const dx=r.goal[0]-p.x,dz=r.goal[1]-p.z,d=Math.hypot(dx,dz);let moving=false;if(d>.12){const step=Math.min(d,dt*.9),x=p.x+dx/d*step,z=p.z+dz/d*step;if(clear(x,z)){p.x=x;p.z=z;r.actor.rotation.y=Math.atan2(dx,dz);moving=true;}else r.goal=null;}r.play(moving?'Walk':'Idle');r.mixer.update(dt);}
  function update(dt,p,allow,detect){for(const r of rogues){r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;if(!r.actor.visible)continue;patrol(r,dt);const dx=p.x-r.actor.position.x,dz=p.z-r.actor.position.z,d=Math.hypot(dx,dz);if(allow&&d<4.1&&(d<.7||(dx*Math.sin(r.actor.rotation.y)+dz*Math.cos(r.actor.rotation.y))/Math.max(.01,d)>.85)&&sight(r.actor.position,p)){detect(r);return;}}}
  function restore(keys,won){clearer.finish();actors.visible=true;for(const r of rogues){if(keys.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;if(won){r.ready=Date.now()+60000;localStorage.setItem(storageKey+'.'+r.id,String(r.ready));}}r.actor.visible=Date.now()>=r.ready;r.cone.visible=true;}}

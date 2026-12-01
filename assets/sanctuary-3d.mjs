@@ -1,11 +1,11 @@
 import * as T from 'three';
-import {createBossEntrance} from './boss-entrance.mjs?v=0.355.246';
-import {MANOR_ZONES,buildManor} from './sanctuary-3d-manor.mjs?v=0.355.246';
-import {mountWorldMap} from './world-map.mjs?v=0.355.246';
+import {createBossEntrance} from './boss-entrance.mjs?v=0.355.247';
+import {MANOR_ZONES,buildManor} from './sanctuary-3d-manor.mjs?v=0.355.247';
+import {mountWorldMap} from './world-map.mjs?v=0.355.247';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.246';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.247';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.215';
 import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.226';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
@@ -13,9 +13,9 @@ import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.236';
 import {potion,group} from './sanctuary-3d-props.mjs?v=0.355.135';
 import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.226';
-import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.246';
+import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.247';
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.215';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.246';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.247';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.215';
 import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.226';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
@@ -556,7 +556,7 @@ try{
  // Boss entrance subtitles are a non-modal overlay so the live scene stays visible.
  const bossPanel=document.createElement('section');bossPanel.id='bossCutscenePanel';bossPanel.hidden=true;bossPanel.style.cssText='position:absolute;left:0;right:0;bottom:0;z-index:7;padding:28px max(18px,env(safe-area-inset-left)) max(20px,env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(8,8,13,.96) 28%);text-align:center;color:#f9e8cb;pointer-events:auto;';
  const bossName=document.createElement('h2'),bossLine=document.createElement('p'),bossNext=document.createElement('button');bossName.style.cssText='font:700 21px Georgia;margin:0 0 8px;color:#e5ba83';bossLine.style.cssText='font:clamp(17px,2.7vw,22px) Georgia;line-height:1.4;max-width:730px;min-height:2.8em;margin:0 auto 12px';bossNext.textContent='Continue';bossPanel.append(bossName,bossLine,bossNext);view.append(bossPanel);
- const previewNotice=document.createElement('div');previewNotice.hidden=true;previewNotice.style.cssText='position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;background:#161820cf;color:#f3e3c5;padding:7px 12px;border:1px solid #a98c62;border-radius:6px;pointer-events:none';previewNotice.textContent='Boss entrance preview · v0.355.246';view.append(previewNotice);
+ const previewNotice=document.createElement('div');previewNotice.hidden=true;previewNotice.style.cssText='position:absolute;top:14px;left:50%;transform:translateX(-50%);z-index:7;background:#161820cf;color:#f3e3c5;padding:7px 12px;border:1px solid #a98c62;border-radius:6px;pointer-events:none';previewNotice.textContent='Boss entrance preview · v0.355.247';view.append(previewNotice);
  function startBossIntro(npc,approved=null){
   if(bossScene||encounter)return Promise.resolve(false);
   resetInput();cancelVictoryDance();cinematic='bossEntrance';npc.introShown=true;
@@ -565,6 +565,7 @@ try{
   for(const [e] of hidden)e.style.visibility='hidden';
   bossPanel.hidden=false;bossName.textContent=npc.id==='fana'?'Fana':'Corrupt Yelvin';bossLine.textContent='';bossNext.hidden=true;previewNotice.hidden=!cutscenePreview;
   const oldVis=zone.rogues.filter(r=>r!==npc).map(r=>[r,r.actor.visible]);for(const [r] of oldVis)r.actor.visible=false;
+  if(npc.id==='fana'){const p=npc.actor.position,a=view.clientWidth/Math.max(1,view.clientHeight);camera.position.set(p.x+1.1,4.9,p.z+6.4);camera.lookAt(p.x,1.45,p.z);camera.left=-3.8*a;camera.right=3.8*a;camera.top=3.8;camera.bottom=-3.8;camera.updateProjectionMatrix();}
   return new Promise(resolve=>{
    const director=createBossEntrance(T,{id:npc.id,npc,camera,player,aspect:()=>view.clientWidth/Math.max(1,view.clientHeight),preview:!story,
     onLine(words,i,ending){bossLine.textContent=words;bossNext.textContent=i===3?'Battle':'Continue';bossNext.hidden=ending;bossNext.onclick=()=>director.next();},
@@ -577,11 +578,28 @@ try{
       if(encounter){encounter.cinematicEntrance=true;resolve(true);}
       else{fade.classList.remove('black');npc.introShown=false;resolve(false);}
      }else{
-      // Preview the actual room as a battlefield, without creating a saved combat.
-      const center=new T.Vector3(0,0,npc.id==='fana'?-6:0);zone.prepareBattle(center,camera);zone.fadeBattle?.(1);
-      const ring=createFieldRing(scene,center);ringFade(ring,1);player.visible=true;player.position.set(-3,0,center.z+1);npc.actor.position.set(3,0,center.z-1);player.rotation.y=Math.PI/2;npc.actor.rotation.y=-Math.PI/2;play('Idle');npc.play('Idle');
-      const a=view.clientWidth/Math.max(1,view.clientHeight),v=Math.max(5.3,8/a);camera.left=-v*a;camera.right=v*a;camera.top=v;camera.bottom=-v;camera.position.set(center.x+FIELD_CAMERA_X,FIELD_CAMERA_Y,center.z+FIELD_CAMERA_Z);camera.lookAt(center);camera.updateProjectionMatrix();
-      previewBattle={ring,npc};fade.classList.remove('black');bossPanel.hidden=false;bossName.textContent='Battlefield';bossLine.textContent='Entrance complete · preview only';bossNext.hidden=false;bossNext.textContent='Replay cutscene';bossNext.onclick=()=>location.reload();resolve(true);
+      // Stage the same eight ray-projected slots, world ring, clearing and camera as a real encounter.
+      const center=new T.Vector3(0,0,npc.id==='fana'?-6:0),yaw=WORLD_CAMERA_YAW;center.fieldYaw=yaw;center.fieldDepth=1;
+      const bc=new T.OrthographicCamera(-9.5,9.5,6.935,-6.935,.1,200);bc.position.set(center.x+FIELD_CAMERA_X,FIELD_CAMERA_Y,center.z+FIELD_CAMERA_Z);bc.lookAt(center);bc.updateMatrixWorld(true);
+      const ground=new T.Plane(new T.Vector3(0,1,0),0),ray=new T.Raycaster(),slots=[[],[]];
+      for(const side of [0,1])for(const [x,y] of FIELD_SLOTS[side]){ray.setFromCamera(new T.Vector2(x/1000*2-1,1-y/730*2),bc);const p=new T.Vector3();ray.ray.intersectPlane(ground,p);slots[side].push(p);}
+      zone.prepareBattle(center,bc,slots.flat());zone.fadeBattle?.(1);
+      const ring=createFieldRing(scene,center);ringFade(ring,1);
+      player.visible=true;player.position.copy(slots[0][0]);player.rotation.y=Math.PI/2+yaw;play('BattleIdle');
+      npc.actor.visible=true;npc.actor.position.copy(slots[1][0]);npc.actor.rotation.y=-Math.PI/2+yaw;npc.play('BattleIdle');
+      const extras=npc.id==='yelvin'?zone.rogues.filter(r=>r.id.startsWith('shadowling')).slice(0,3):[];
+      zone.rogues.filter(r=>r!==npc&&!extras.includes(r)).forEach(r=>r.actor.visible=false);
+      extras.forEach((r,i)=>{r.actor.visible=true;r.cone.visible=false;r.actor.position.copy(slots[1][i+1]);r.actor.rotation.y=-Math.PI/2+yaw;r.play('Idle');});
+      // Use full-arena preview framing with a small margin; same camera angle and world slots.
+      const w=view.clientWidth,h=view.clientHeight,fit=Math.min(w/1000,(h-82)/730)*.96,ox=(w-1000*fit)/2,oy=(h-82-730*fit)/2;
+      camera.position.copy(bc.position);camera.quaternion.copy(bc.quaternion);camera.far=200;
+      camera.left=-9.5-ox/fit*.019;camera.right=-9.5+(w-ox)/fit*.019;camera.top=6.935+oy/fit*.019;camera.bottom=6.935-(h-oy)/fit*.019;camera.updateProjectionMatrix();
+      const distance=camera.position.distanceTo(center);scene.fog.near=distance+10;scene.fog.far=distance+45;
+      previewBattle={ring,npc,extras};bossPanel.hidden=true;
+      const replay=document.createElement('button');replay.textContent='Replay cutscene';replay.style.cssText='position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:7;';replay.onclick=()=>location.reload();view.append(replay);
+      previewNotice.textContent=(npc.id==='fana'?'Fana':'Corrupt Yelvin')+' · Battlefield preview';previewNotice.hidden=false;
+      // Render the new camera while black, then fade up onto the field.
+      renderer.render(scene,camera);requestAnimationFrame(()=>requestAnimationFrame(()=>fade.classList.remove('black')));resolve(true);
      }
     }
    });bossScene=director;
@@ -590,7 +608,7 @@ try{
  let last=performance.now();const vec=new T.Vector2();
  renderer.setAnimationLoop(now=>{if(encounter?.sent&&!encounter.returning)return;const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   if(bossScene){zone.tick(now/1000);for(const f of flickers)f(now/1000);bossScene.tick(dt);renderer.render(scene,camera);return;}
-  if(previewBattle){zone.tick(now/1000);for(const f of flickers)f(now/1000);renderer.render(scene,camera);return;}
+  if(previewBattle){zone.tick(now/1000);mixer.update(dt);if(previewBattle.npc.id!=='fana')previewBattle.npc.mixer.update(dt);for(const r of previewBattle.extras)r.mixer.update(dt);for(const f of flickers)f(now/1000);renderer.render(scene,camera);return;}
   vec.set((keys.has('d')||keys.has('arrowright')?1:0)-(keys.has('a')||keys.has('arrowleft')?1:0)+joy.x,(keys.has('s')||keys.has('arrowdown')?1:0)-(keys.has('w')||keys.has('arrowup')?1:0)+joy.y);if(vec.length()>1)vec.normalize();
   // WASD / joystick remain screen-relative under the fixed angled camera.
   const sx=vec.x,sz=vec.y,c=Math.cos(WORLD_CAMERA_YAW),s=Math.sin(WORLD_CAMERA_YAW);vec.set(sx*c+sz*s,-sx*s+sz*c);

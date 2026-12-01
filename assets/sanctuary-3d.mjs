@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {mountWorldMap} from './world-map.mjs?v=0.355.233';
+import {mountWorldMap} from './world-map.mjs?v=0.355.234';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
@@ -152,7 +152,7 @@ try{
  window.WizardryResetWorldInput=resetInput;
  const mapDialog=el('worldMapDialog'),worldMap=mountWorldMap(mapDialog,{onTeleport:id=>{resetInput();void switchZone(id)},onClose:resetInput});
  const modalOpen=()=>!!(uiStory?.open||el('info').open||el('daiDialog').open||settings.open||el('worldInventoryDialog')?.open||sideDialog.open||mapDialog.open);
- function openWorldMap(shrine=false){if(encounter||cinematic||transitioning||modalOpen())return;resetInput();worldMap.open({inside,shrine,repaired:!!quest?.shrine,escort:parent.WizardryReadShevaQuest?.()?.stage===2,story:!!story&&!battlePreview});}
+ function openWorldMap(shrine=false){if(encounter||cinematic||transitioning||modalOpen())return;resetInput();worldMap.open({inside,shrine,position:(!inside||['forest','lokinRoad','lokinTown'].includes(inside))?{x:player.position.x,z:player.position.z}:undefined,repaired:!!quest?.shrine,escort:parent.WizardryReadShevaQuest?.()?.stage===2,story:!!story&&!battlePreview});}
  el('openWorldMap').onclick=()=>openWorldMap();
 
  addEventListener('keydown',e=>{

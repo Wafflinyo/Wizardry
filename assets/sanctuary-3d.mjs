@@ -4,7 +4,7 @@ import {mountWorldMap} from './world-map.mjs?v=0.355.240';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
-import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.159';
+import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.240';
 import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.215';
 import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.226';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';

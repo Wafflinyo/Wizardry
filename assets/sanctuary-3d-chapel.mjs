@@ -6,8 +6,9 @@ import {fieldProp,sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.3
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
+import {createHalaGhoul} from './hala-ghoul-3d.mjs?v=0.355.214';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
-export const CHAPEL_ENTRY=[0,12.2],CHAPEL_STAIRS=[9,-12],MAZE_ENTRY=[-12,12],BOSS_GATE=[12,-12],BOSS_ENTRY=[0,10.5];
+export const CHAPEL_ENTRY=[0,12.2],CHAPEL_STAIRS=[9,-12],MAZE_ENTRY=[-12,12],BOSS_GATE=[12,-12],BOSS_ENTRY=[0,10.5],HALA_GATE=[-7.2,-7.2];
 export function mazeWalls(){
  const n=6,step=4.8,origin=-12,visited=new Set(),open=new Set(),key=(a,b)=>[a,b].sort().join(':');
  let seed=93421;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296;};
@@ -16,16 +17,16 @@ export function mazeWalls(){
 }
 export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
  const root=new T.Group(),actors=group(root),scenery=group(root),colliders=[],rogues=[],loot=[],points=[],lamps=[];
- const maze=kind==='chapelBasement',boss=kind==='chapelBoss',bounds={x:maze?14.1:14,z:maze?14.1:16},townWalkable=(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z;
+ const maze=kind==='chapelBasement',hala=kind==='halaChamber',boss=kind==='chapelBoss'||hala,bounds={x:maze?14.1:14,z:maze?14.1:16},townWalkable=(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z;
  const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
- const anchors=maze||boss?[]:[[-10,3],[9,-7]],shadowAnchors=maze?[]:boss?[[5,-5],[-5,-5],[7,-1]].slice(0,Math.min(3,partySize)):[[-9,-7],[10,8],[0,-1]];
+ const anchors=maze||boss?[]:[[-10,3],[9,-7]],shadowAnchors=maze||hala?[]:boss?[[5,-5],[-5,-5],[7,-1]].slice(0,Math.min(3,partySize)):[[-9,-7],[10,8],[0,-1]];
  const floor=group(root);if(boss)box(floor,42,.12,42,0x55515c,0,-.13,0);for(let z=-Math.ceil(bounds.z);z<=bounds.z;z+=1.2)for(let x=-Math.ceil(bounds.x);x<=bounds.x;x+=1.2)box(floor,1.18,.08,1.18,((Math.round(x*10)+Math.round(z*10))%3===0)?0x53545d:0x44464f,x,-.05,z);
  batchStatic(floor);
  function wall(x,z,w,d,height=2.35){const g=fieldProp(root,x,z);box(g,w,height,d,0x61616b,x,height/2,z);box(g,w+.09,.14,d+.09,0x81808a,x,height+.04,z);for(let i=1;i<Math.ceil(height/.48);i++)box(g,w+.02,.025,d+.02,0x44444c,x,i*.48,z);batchStatic(g);colliders.push({x,z,w:w/2,d:d/2});}
  // Near walls are low cutaways so the angled game camera never hides corridors.
  wall(-bounds.x-.22,0,.44,bounds.z*2+.6);wall(bounds.x+.22,0,.44,bounds.z*2+.6,.72);wall(0,-bounds.z-.22,bounds.x*2,.44);wall(0,bounds.z+.22,bounds.x*2,.44,.72);
  function gate(id,x,z,label,stairs=false){points.push({id,x,z,r:1.1,door:true,label});const g=group(root,x,0,z);if(stairs){for(let i=0;i<5;i++)box(g,2.5,.13+i*.09,.42,0x76737b,0,.05+i*.045,(i-2)*.40);box(g,2.9,.08,2.3,0x27242d,0,.025,0);}else{box(g,3,.12,.85,0x8d7964,0,.06,0);for(const s of [-1,1])box(g,.32,2.4,.36,0x9b8b7c,s*1.3,1.2,0);box(g,2.95,.28,.36,0x9b8b7c,0,2.35,0);box(g,2.25,2.15,.12,0x27212f,0,1.1,-.13);}}
- if(maze){for(const c of mazeWalls())wall(c.x,c.z,c.w*2,c.d*2,2.35);gate('chapel',...MAZE_ENTRY,'Stairs up',true);gate('yelvinGate',...BOSS_GATE,'Corrupt Yelvin’s chamber');}
+ if(maze){for(const c of mazeWalls())wall(c.x,c.z,c.w*2,c.d*2,2.35);gate('chapel',...MAZE_ENTRY,'Stairs up',true);gate('yelvinGate',...BOSS_GATE,'Corrupt Yelvin’s chamber');gate('halaGate',...HALA_GATE,'Locked chamber');const bed=group(root,7.2,0,7.2);box(bed,1.55,.26,2.25,0x514239,0,.32,0);box(bed,1.42,.18,2.08,0x77736e,0,.53,0);box(bed,1.32,.13,.52,0x9b9990,0,.67,-.66);box(bed,1.52,.82,.12,0x493b34,0,.46,-1.12);for(const x of [-.63,.63])for(const z of [-.93,.93])box(bed,.13,.33,.13,0x493a2e,x,.16,z);colliders.push({x:7.2,z:7.2,w:.8,d:1.15});}
  else if(boss){const platform=group(root);box(platform,19,.16,6,0x66616b,0,.08,-7);for(const x of [-10,10]){cyl(platform,.35,.48,3.6,0x65606a,x,1.8,-8);mesh(platform,new T.OctahedronGeometry(.45),0x7d419e,x,3.8,-8,true);}gate('chapelBasement',0,14,'Return to maze');}
  else{
   const stage=fieldProp(root,0,-10);box(stage,17,.32,5,0x756b68,0,.16,-10);box(stage,4,.8,1.5,0x75645b,0,.72,-11.4);box(stage,4.6,.14,1.9,0xa59b87,0,1.18,-11.4);
@@ -95,8 +96,8 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   rogues.push({id,corrupt:true,actor,rig:model.root,model,cone,look:{variant:'shadowling'},anchor:anchor.slice(),mixer:{update(dt){time+=dt;model.pose(kind,time)},stopAllAction(){}},play(name){if(kind!==name){kind=name;time=0}},goal:null,wait:0,ready:readCooldown(id)});
  }
 
- if(boss){
-  const rig=asset.scene.clone(true);rig.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});
+ if(hala){const model=createHalaGhoul(T),actor=group(actors),cone=group(actor);actor.add(model.root);actor.position.set(0,0,-5);cone.visible=false;let time=0;rogues.unshift({id:'halaGhoul',actor,rig:model.root,model,cone,look:{variant:'halaGhoul'},anchor:[0,-5],mixer:{update(dt){time+=dt;model.pose('Idle',time)},stopAllAction(){}},play(){},ready:readCooldown('halaGhoul'),corrupt:true});const bed=group(root,-9,0,-9);box(bed,1.6,.35,2.4,0x413b38,0,.2,0);box(bed,1.43,.14,2.15,0x6d696b,0,.44,0);colliders.push({x:-9,z:-9,w:.8,d:1.2});}
+  else if(boss){const rig=asset.scene.clone(true);rig.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>m.clone()):n.material.clone()});
   const look={...YELVIN_LOOK},fields={};for(const [k,v] of Object.entries(look))fields[k]={value:v};for(const k of ['robeOn','bootsOn','staff'])fields[k]={checked:true};
   const cfg=configureWizardModel(T,{scene:rig},k=>fields[k]||(fields[k]={}));for(const f of Object.values(fields))f.oninput?.();applyYelvinModel(T,rig,cfg.staffNode);
   const actor=group(actors);actor.add(rig);actor.position.set(0,0,-5);actor.rotation.y=0;rig.scale.setScalar(1.15);const cone=group(actor);cone.visible=false;
@@ -123,5 +124,5 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   for(const r of rogues){r.cone.visible=false;if(joined.has(r.id)){r.actor.visible=false;continue}r.actor.visible=Date.now()>=r.ready;if(!r.actor.visible)continue;patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)){admit(r);r.actor.visible=false}}
  }
 
- return {root,actors,colliders,points,rogues,loot,bounds,walkBounds:townWalkable,spawn:maze?[-12,10.3]:boss?BOSS_ENTRY.slice():CHAPEL_ENTRY.slice(),title:maze?'Lokin Chapel · Catacombs':boss?'Lokin Chapel · Corrupt Yelvin':'Lokin Chapel · Nave',tick:()=>{},update,fieldPatrol,prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(amount){clearer.fade(amount)},restoreBattle(rogue,won,joined){clearer.finish();for(const r of rogues){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won&&(boss||joined?.has(r.id)||r===rogue)){r.ready=Date.now()+(boss?86400000:60000);setCooldown(r.id,boss?86400000:60000);}r.actor.visible=Date.now()>=r.ready;r.cone.visible=!boss;}},dispose(){mask?.dispose();clearer.finish();for(const r of rogues)r.mixer.stopAllAction();}};
+ return {root,actors,colliders,points,rogues,loot,bounds,walkBounds:townWalkable,spawn:maze?[-12,10.3]:boss?BOSS_ENTRY.slice():CHAPEL_ENTRY.slice(),title:maze?'Lokin Chapel · Catacombs':hala?'Lokin Cathedral · Hala’s Chamber':boss?'Lokin Chapel · Corrupt Yelvin':'Lokin Chapel · Nave',tick:()=>{},update,fieldPatrol,prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(amount){clearer.fade(amount)},restoreBattle(rogue,won,joined){clearer.finish();for(const r of rogues){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won&&(boss||joined?.has(r.id)||r===rogue)){r.ready=Date.now()+(boss?86400000:60000);setCooldown(r.id,boss?86400000:60000);}r.actor.visible=Date.now()>=r.ready;r.cone.visible=!boss;}},dispose(){mask?.dispose();clearer.finish();for(const r of rogues)r.mixer.stopAllAction();}};
 }

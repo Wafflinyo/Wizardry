@@ -1778,6 +1778,81 @@
     const deck=boss?.id==='grelus'?grelusDeck(rng):Builds.progressionDeck(CARDS,masteries,level,seed);
     return {...Builds.normalize({...profile,...(boss||{}),masteries,skills,deck,name},CARDS,true),towerRole:role,minionId,bossId:boss?.id||null};
   }
+  // Only reserve effects among teammates. Never inspect an opposing player's plan.
+  function aiActiveRune(t,k){
+    return !!t?.statuses?.some(st=>st.kind===k&&(st.remaining==null||st.remaining>0)&&(st.expiresRound==null||(k==="petrify"?state.round<=st.expiresRound:state.round<st.expiresRound)));
+  }
+  function aiEffectClaims(c,u,t){
+    if(!c||!u)return [];
+    if(c.fieldRounds)return [{id:"field",kind:"environment"}];
+    if(c.kind==="aromatherapy")return [{id:u.id,kind:"aromatherapy"}];
+    if(c.kind==="cursedhold"||c.kind==="lightningrod")return [{id:u.id,kind:RUNE_CAST_KINDS[c.kind]}];
+    if(c.kind==="teamregen")return alive(u.team).map(a=>({id:a.id,kind:"healing_aura"}));
+    if(c.kind==="lifevine")return t?[{id:u.id,kind:"lifevine"},{id:t.id,kind:"lifevine"}]:[];
+    if(c.kind==="eyeofthestorm")return alive(u.team).map(a=>({id:a.id,kind:"tailwind"}));
+    const kind=BARRIER_SPELLS[c.kind]||RUNE_CAST_KINDS[c.kind]||({thundermine:"thunder_mine",pressuredrop:"pressure_drop",jack:"fear",reaper:"decaying_strength"}[c.kind]);
+    return kind&&t?[{id:t.id,kind}]:[];
+  }
+  function aiSameEffect(a,b){
+    if(a.id!==b.id)return false;
+    if(a.kind===b.kind)return true;
+    const priority=BARRIER_PRIORITY[a.kind];
+    return !!priority&&a.kind!=="petrify"&&b.kind!=="petrify"&&priority===BARRIER_PRIORITY[b.kind];
+  }
+  function aiQueuedClaims(u){
+    const claims=[];
+    for(const p of Object.values(state.plans||{})){
+      if(!p.cardId||p.casterId===u.id)continue;
+      const ally=getUnit(p.casterId);
+      if(!ally?.hp||ally.team!==u.team)continue;
+      claims.push(...aiEffectClaims(BY_ID[p.cardId],ally,getUnit(p.targetId)));
+    }
+    return claims;
+  }
+  function aiFreshClaim(claim,queued,c){
+    if(queued.some(q=>aiSameEffect(claim,q)))return false;
+    if(claim.id==="field")return state.environment?.id!==c.id;
+    const t=getUnit(claim.id);
+    return !!t?.hp&&!aiActiveRune(t,claim.kind)&&!barrierConflict(t,claim.kind)&&
+      (BARRIER_RUNES.has(claim.kind)||canReceiveDebuff(t,claim.kind));
+  }
+  function aiChoiceAvailable(u,c,t){
+    if(!c||(!t&&c.target!=="team"&&c.target!=="all_enemies"))return false;
+    if(t&&(!t.hp||!targetsFor(c,u).some(a=>a.id===t.id)))return false;
+    if(t&&["lightningrod","cursedhold"].includes(c.kind)&&t!==u)return false;
+    if(c.fieldRounds&&(!canReceiveDebuff(u,ENVIRONMENT_RUNE)||state.environment?.id===c.id))return false;
+    const claims=aiEffectClaims(c,u,t),queued=aiQueuedClaims(u);
+    const pure=!c.damage||["static","souldrain"].includes(c.kind);
+    if(claims.length){
+      const fresh=claims.filter(q=>aiFreshClaim(q,queued,c));
+      // Team-wide effects can still benefit unmarked teammates; linked effects require both ends.
+      if(pure&&(c.kind==="lifevine"?fresh.length!==claims.length:!fresh.length))return false;
+      // Damaging spells with a secondary rune should prefer an unmarked legal target.
+      if(!pure&&t&&c.target==="enemy"&&!fresh.length&&alive(1-u.team).some(a=>a!==t&&!petrified(a)&&aiEffectClaims(c,u,a).some(q=>aiFreshClaim(q,queued,c))))return false;
+    }
+    if(c.kind==="heal"||c.kind==="teamheal"){
+      const recipients=c.kind==="teamheal"?alive(u.team):[t];
+      if(healingSuppressed(c.school)||!recipients.some(a=>a&&a.hp<a.maxHp&&aiUnreservedMissing(u,a)>0))return false;
+    }
+    if(c.kind==="regen"||c.kind==="fountainofyouth"){
+      if(!t||healingSuppressed(c.school)||aiUnreservedMissing(u,t)<=0)return false;
+    }
+    if(c.kind==="teamregen"&&(healingSuppressed(c.school)||!alive(u.team).some(a=>aiUnreservedMissing(u,a)>0&&!aiActiveRune(a,"healing_aura"))))return false;
+    if(c.kind==="briarremedy"&&!briarEffects(t).length)return false;
+    if((choosesRune(c)||c.kind==="claritystrike")&&!zenRunes(t).length)return false;
+    return true;
+  }
+  function aiUnreservedMissing(u,t){
+    let missing=Math.max(0,t.maxHp-t.hp);
+    // Direct heals can coexist if there is enough missing HP; don't reserve future regen ticks.
+    for(const p of Object.values(state.plans||{})){
+      if(!p.cardId||p.casterId===u.id)continue;
+      const ally=getUnit(p.casterId),c=BY_ID[p.cardId];
+      if(!ally?.hp||ally.team!==u.team||!c||healingSuppressed(c.school))continue;
+      if(c.kind==="teamheal"||c.kind==="heal"&&p.targetId===t.id)missing-=Builds.healAmount(c.heal||0,ally,c.school);
+    }
+    return Math.max(0,missing);
+  }
   function towerChoice(u,cards){
     const allies=alive(u.team),opponents=alive(1-u.team),role=u.towerRole;
     const planned=ally=>Object.values(state.plans).some(plan=>plan.targetId===ally.id&&
@@ -1787,6 +1862,7 @@
       const group=card.target==="team"||card.target==="all_enemies";
       const targets=targetsFor(card,u);
       for(const target of group?[null]:targets){
+        if(!aiChoiceAvailable(u,card,target))continue;
         let score=0;
         if(card.kind==="tidalexchange"){
           if(!target)continue;
@@ -1875,6 +1951,7 @@
       const cost=effectiveSpellCost(u,card),chance=accuracy(card),remaining=u.mana-cost,follow=fireFollow(remaining+2,card.id);
       if(chance<=0)continue;
       for(const target of card.target==="all_enemies"?[null]:card.target==="ally"?[u]:enemies){
+        if(!aiChoiceAvailable(u,card,target))continue;
         let score=0,priority=0;
         const rune=(k)=>target&&!immune(target)&&!ward(target)&&!status(target,k)&&canReceiveDebuff(target,k);
         switch(card.id){
@@ -1934,10 +2011,10 @@
     return choices[0]?.score>(u.mana<4?125:55)?choices[0]:null;
   }
   // Boss policies rank legal card/target pairs using only visible state and their own cards.
-  function tacticalBoss(u){return u.team===1&&(u.yelvinBoss||u.halaBoss||u.worldLook?.variant==="fana"||!!u.bossId);}
+  function tacticalBoss(u){return u.team===1&&(u.yelvinBoss||u.halaBoss||u.ghostBaby||u.worldLook?.variant==="fana"||!!u.bossId);}
   function bossChoice(u,cards){
     if(u.worldLook?.variant==="fana")return fanaChoice(u,cards);
-    const round=state.round,enemies=alive(1-u.team),allies=alive(u.team),hala=!!u.halaBoss,yelvin=!!u.yelvinBoss,guardian=u.towerRole==="Guardian";
+    const round=state.round,enemies=alive(1-u.team),allies=alive(u.team),hala=!!u.halaBoss,yelvin=!!u.yelvinBoss,ghouling=!!u.ghostBaby,halaTarget=allies.find(a=>a.halaBoss),guardian=u.towerRole==="Guardian"||ghouling;
     const status=(t,k)=>t?.statuses?.find(s=>s.kind===k&&(s.remaining==null||s.remaining>0)&&(s.expiresRound==null||round<s.expiresRound));
     const fresh=(t,k)=>!status(t,k)&&canReceiveDebuff(t,k);
     const threat=t=>Math.min(1.3,.2+(t.mana||0)/9+.12*((t.skills?.[t.masteries?.[0]]||0)/5));
@@ -1952,7 +2029,7 @@
     const alliedAttack=(school,cost)=>allies.some(a=>a!==u&&(!school||a.masteries?.includes(school))&&a.mana>=cost);
     const canFollow=(school,cost,exclude)=>follow(school,cost,exclude).length>0||alliedAttack(school,3);
     const periodic=(t,k,amount,turns)=>fresh(t,k)?Math.min(t.hp,amount*turns)*.75:0;
-    const healValue=(t,amount,slow=false)=>Math.min(missing(t),amount)*(hala?1.5:guardian?1.3:1.1)*urgent(t)*(slow&&t.hp/t.maxHp<.22?.65:1)*(t===u?1.12:1);
+    const healValue=(t,amount,slow=false)=>Math.min(aiUnreservedMissing(u,t),amount)*(hala?1.7:ghouling?2.1:guardian?1.3:1.1)*urgent(t)*(slow&&t.hp/t.maxHp<.22?.65:1)*(t===u?1.12:1);
     const choices=[];
     for(const c of cards){
       const cost=effectiveSpellCost(u,c),chance=accuracy(c),remaining=u.mana-cost;
@@ -1960,13 +2037,15 @@
       const group=c.target==="all_enemies"||c.target==="team";
       const targets=group?[null]:targetsFor(c,u);
       for(const t of targets){
+        if(!aiChoiceAvailable(u,c,t))continue;
+        if(c.target==="ally"&&(hala&&t!==u||ghouling&&t!==halaTarget))continue;
         let score=0,priority=0,landed=false;
         const mark=(k)=>t&&!immune(t)&&fresh(t,k);
         const victims=c.target==="all_enemies"?enemies:t?[t]:[];
         if(towerHealing.has(c.kind)){
           if(healingSuppressed(c.school))continue;
           if(c.kind==="aromatherapy"&&(!fresh(u,"aromatherapy")))continue;
-          const recipients=group?allies:[t];
+          const recipients=hala?[u]:ghouling?(halaTarget?[halaTarget]:[]):group?allies:[t];
           for(const a of recipients){
             if(!a||!missing(a)||status(a,"ring_of_fire"))continue;
             if(c.kind==="regen"&&status(a,"calming_waters")||c.kind==="teamregen"&&status(a,"healing_aura")||c.kind==="fountainofyouth"&&status(a,"fountain_youth"))continue;
@@ -1979,6 +2058,7 @@
           score=(c.shieldHp|| (c.kind==="winddome"?340:c.kind==="reflectiveice"?270:c.kind==="petrify"?400:160))*(guardian?1.05:.8)*urgent(t);
           if(t===u)score*=yelvin?1.18:hala?1.15:1.04;
           if(t.ghostBaby)score*=.8;
+          if(ghouling&&t===halaTarget)score+=450;
         }else if(c.fieldRounds){
           if(state.environment?.id===c.id||!canReceiveDebuff(u))continue;
           const own=allies.filter(a=>a.masteries?.includes(c.school)).length,other=enemies.filter(a=>a.masteries?.includes(c.school)).length;
@@ -2036,7 +2116,7 @@
               if(c.kind==="thundermine"&&fresh(v,"thunder_mine"))score+=230*threat(v);
               if(c.kind==="chainedjavelin")score+=Math.min(2,v.mana||0)*(remaining<5?100:60);
               if(c.kind==="reaper"&&fresh(v,"decaying_strength"))score+=115;
-              if(c.kind==="bulletseed"&&fresh(v,"healing_seed")&&!healingSuppressed(c.school))score+=(c.seedChance||.4)*(Math.min(300,allies.reduce((a,t)=>a+missing(t),0)))*1.15;
+              if(c.kind==="bulletseed"&&fresh(v,"healing_seed")&&!healingSuppressed(c.school))score+=(c.seedChance||.4)*(Math.min(300,hala?missing(u):allies.reduce((a,t)=>a+missing(t),0)))*1.15;
               if((c.stunChance||c.flinchChance||c.fearChance)&&before(v)&&!status(v,"stun")&&!status(v,"frozen")&&!status(v,"sleep"))score+=(c.stunChance||c.flinchChance||c.fearChance)*220*threat(v);
               if(c.kind==="drain"||c.kind==="soulghoul")score+=healValue(u,Math.min(v.hp,hpDamage)*.5);
             }
@@ -2052,7 +2132,7 @@
         }else if(["rage","growth","livewire","ragingwaters","tailwind"].includes(c.kind)){
           const key=RUNE_CAST_KINDS[c.kind],school=c.kind==="tailwind"?null:c.school;
           if(!t||status(t,key)||!canReceiveDebuff(t,key)||!(t===u?canFollow(school,cost,c.id):t.mana>=3&&(!school||t.masteries?.includes(school))))continue;
-          score=170;
+          score=ghouling&&t===halaTarget?300:170;
         }else {
           // Keep existing role-aware support behavior for other tower spell types, never randomize.
           if(!u.towerRole)continue;
@@ -2089,8 +2169,9 @@
       (!BARRIER_SPELLS[card.kind]||shieldTargets(card).length>0)&&
       (card.kind!=="hightide"||getUnit(state.environment?.ownerId)?.team===1-u.team)&&
       (card.kind!=="cursedhold"||(canReceiveDebuff(u,"cursed_hold")&&!activeCursedHold(u)))&&
-      (!(choosesRune(card)||card.kind==="claritystrike")||allies.some(ally=>zenRunes(ally).length)));
-    if(!affordable.length)return null;
+      (!(choosesRune(card)||card.kind==="claritystrike")||allies.some(ally=>zenRunes(ally).length))&&
+      (["team","all_enemies"].includes(card.target)?aiChoiceAvailable(u,card,null):targetsFor(card,u).some(t=>aiChoiceAvailable(u,card,t))));
+    if(!affordable.length){if(u.hand.length===MAX_HAND_SIZE){const dead=u.hand.find(id=>{const c=BY_ID[id];return c&&effectiveSpellCost(u,c)<=u.mana;});if(dead)discardFromHand(u,dead);}return null;}
     const boss=tacticalBoss(u);
     const choice=boss?bossChoice(u,affordable):u.towerRole?towerChoice(u,affordable):null;
     if(boss&&!choice){
@@ -2106,17 +2187,13 @@
       return null;
     }
     const card=choice?.card||affordable[Math.floor(Math.random()*affordable.length)];
-    const eligibleAllies=BARRIER_SPELLS[card.kind]?shieldTargets(card):card.kind==="lifevine"?targetsFor(card,u):allies;
+    const legal=targetsFor(card,u).filter(t=>aiChoiceAvailable(u,card,t)),randomTarget=arr=>arr[Math.floor(Math.random()*arr.length)];
     const target=choice?choice.target:["team","all_enemies"].includes(card.target)?null:
-      (choosesRune(card)||card.kind==="claritystrike")?allies.find(ally=>zenRunes(ally).length):card.selfOnly?u:card.kind==="heal"?
-        [...wounded].sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0]:
-        card.kind==="tidalexchange"?[...allies].sort((a,b)=>(b.maxMana-b.mana+(b===u?effectiveSpellCost(u,card):0))-(a.maxMana-a.mana+(a===u?effectiveSpellCost(u,card):0)))[0]:
-        card.kind==="fountainofyouth"?[...wounded].filter(ally=>canReceiveDebuff(ally,"fountain_youth")&&!ally.statuses.some(st=>st.kind==="fountain_youth")).sort((a,b)=>(b.maxHp-b.hp)-(a.maxHp-a.hp))[0]:
-        card.kind==="coldstorage"?storageTargets[Math.floor(Math.random()*storageTargets.length)]:
-        card.kind==="briarremedy"?briarTargets[Math.floor(Math.random()*briarTargets.length)]:
-        card.kind==="electricalcharge"?chargeTargets[Math.floor(Math.random()*chargeTargets.length)]:
-        card.target==="ally"?eligibleAllies[Math.floor(Math.random()*eligibleAllies.length)]:
-        opponents[Math.floor(Math.random()*opponents.length)];
+      (choosesRune(card)||card.kind==="claritystrike")?legal.find(ally=>zenRunes(ally).length):
+      card.kind==="heal"?[...legal].sort((a,b)=>aiUnreservedMissing(u,b)-aiUnreservedMissing(u,a))[0]:
+      card.kind==="tidalexchange"?[...legal].sort((a,b)=>(b.maxMana-b.mana+(b===u?effectiveSpellCost(u,card):0))-(a.maxMana-a.mana+(a===u?effectiveSpellCost(u,card):0)))[0]:
+      card.kind==="fountainofyouth"?[...legal].sort((a,b)=>aiUnreservedMissing(u,b)-aiUnreservedMissing(u,a))[0]:
+      randomTarget(legal);
     if(!target&&!["team","all_enemies"].includes(card.target))return null;
     return {casterId:u.id,cardId:card.id,targetId:target?.id||null,
       runeKind:choosesRune(card)?zenRunes(target)[0]?.kind:null,team:u.team,auto:true};

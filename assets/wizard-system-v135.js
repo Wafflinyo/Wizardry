@@ -81,6 +81,9 @@ function yelvinMinionDeck(cards,masteries,rng=Math.random){
  for(const [id,count] of Object.entries(counts)){if(!cards.some(c=>c.id===id&&c.school==='dark'))throw Error('Missing minion card: '+id);for(let i=0;i<count;i++)deck.push(id);}
  return shuffle(deck,rng);
 }
+const LOOT_HATS=Object.freeze([{"id":"calmWatersHat","name":"Calm Waters Hat","school":"water","model":"pointed","hp":100,"mana":3,"damage":0,"heal":0,"reduction":0,"burn":0},{"id":"flamingHat","name":"Flaming Hat","school":"fire","model":"pointed","hp":0,"mana":0,"damage":0.1,"heal":0,"reduction":0,"burn":0.05},{"id":"blessingsHat","name":"Blessings Hat","school":"nature","model":"pointed","hp":150,"mana":0,"damage":0,"heal":0.05,"reduction":0,"burn":0},{"id":"stoneCap","name":"Stone Cap","school":"earth","model":"top","hp":100,"mana":0,"damage":0,"heal":0,"reduction":0.05,"burn":0},{"id":"voltHat","name":"Volt Hat","school":"lightning","model":"top","hp":0,"mana":2,"damage":0.1,"heal":0,"reduction":0,"burn":0},{"id":"turbineHat","name":"Turbine Hat","school":"wind","model":"pointed","hp":50,"mana":1,"damage":0.05,"heal":0,"reduction":0,"burn":0},{"id":"iglooHat","name":"Igloo Hat","school":"ice","model":"hood","hp":0,"mana":2,"damage":0.05,"heal":0,"reduction":0.03,"burn":0},{"id":"darkHood","name":"Dark Hood","school":"dark","model":"hood","hp":125,"mana":1,"damage":0,"heal":0.05,"reduction":0,"burn":0}]);
+function equippedLootHat(p){return LOOT_HATS.find(h=>h.id===p?.lootHat&&p.masteries?.includes(h.school))||null;}
+function rollHat(profile,rng,rarity,biased){const pool=biased?affinityDropPool(LOOT_HATS,profile,rng):LOOT_HATS;return {kind:'item',id:pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))].id,qty:1,rarity};}
 function affinityDropPool(pool,profile,rng){const own=pool.filter(c=>profile?.masteries?.includes(c.school)),other=pool.filter(c=>!profile?.masteries?.includes(c.school));return own.length&&other.length?(rng()<.8?own:other):pool;}
 function rollYelvinLoot(cards,profile,rng=Math.random){
  const pick=arr=>arr[Math.min(arr.length-1,Math.floor(rng()*arr.length))],range=(lo,hi)=>lo+Math.floor(rng()*(hi-lo+1)),rolls=range(2,5),loot=[],owned={...profile?.rogue?.owned};let gold=range(180,300);
@@ -91,7 +94,7 @@ function rollYelvinLoot(cards,profile,rng=Math.random){
   if(p<.45)drop=items(['huliburRoot','picoRoot','redRooSap','blueRooSap','orangeRooSap'],'common');
   else if(p<.83){drop=rng()<.5?items(['health','mana'],'uncommon'):cardDrop(1,'uncommon');if(!drop)drop=items(['health','mana'],'uncommon');}
   else if(p<.98){const v=rng();drop=v<.30?items(['majorHealth','majorMana'],'rare'):v<.55?items(['caballLeaves'],'rare'):v<.70?items(['raidKeyWhite'],'rare'):{kind:'gold',qty:range(60,120),rarity:'rare'};}
-  else {drop=rng()<.75?cardDrop(2,'epic'):null;if(!drop)drop={kind:'gold',qty:range(200,400),rarity:'epic'};}
+  else {const v=rng();drop=v<.34?rollHat(profile,rng,'epic',true):v<.835?cardDrop(2,'epic'):null;if(!drop)drop={kind:'gold',qty:range(200,400),rarity:'epic'};}
   if(drop.kind==='gold')gold+=drop.qty;loot.push(drop);
  }return {gold,loot,rolls};
 }
@@ -115,7 +118,7 @@ function rollHalaLoot(cards,profile,rng=Math.random){
    else if(p<.75)drop=pick([()=>item('health',1,2,'uncommon'),()=>item('mana',1,2,'uncommon'),()=>bonus(30,70,'uncommon')])();
    else if(p<.95)drop=pick([()=>item('raidKeyWhite',1,1,'rare'),()=>bonus(90,170,'rare'),()=>item('huliburRoot',8,15,'rare'),()=>item('picoRoot',8,15,'rare'),()=>item('majorHealth',1,2,'rare')])();
    else if(p<.995)drop=pick([()=>item('majorMana',2,3,'epic'),()=>bonus(220,380,'epic'),()=>card(2,'epic',true)])()||bonus(220,380,'epic');
-   else drop=pick([()=>bonus(600,1000,'legendary'),()=>card(3,'legendary',false)])()||bonus(600,1000,'legendary');
+   else drop=pick([()=>bonus(600,1000,'legendary'),()=>card(3,'legendary',false),()=>rollHat(profile,rng,'legendary',false)])()||bonus(600,1000,'legendary');
    if(drop.kind==='gold')gold+=drop.qty;loot.push(drop);
  }return {gold,loot,rolls};
 }
@@ -250,7 +253,7 @@ function normalize(input,cards,progression=false){
  if(deck.length!==required||(progression&&deck.length!==p.deck?.length))throw Error('Your grimoire must contain exactly '+required+' unlocked cards from your selected mastery elements.');
  const counts={};for(const id of deck){counts[id]=(counts[id]||0)+1;if(counts[id]>(rogue?rogue.owned[id]:MAX_COPIES))throw Error('Your grimoire contains more copies than are owned.');}
  const name=String(p.name||'').trim().replace(/[\u0000-\u001f]/g,'').slice(0,24);if(name.length<2)throw Error('Choose a wizard name with 2–24 characters.');
- return {...gearLook(p),...(rogue?{rogue}:{}),id:typeof p.id==='string'?p.id.slice(0,60):'',name,level,masteries,skills,deck,...(Number.isFinite(p.xp)?{xp:level>=MAX_LEVEL?0:Math.max(0,Math.floor(p.xp)),xpToNext:fieldXpToNext(level)}:{}),finalBossUnlocked:level>=20&&(p.finalBossUnlocked===true||p.towerCleared===true||level===MAX_LEVEL),towerCleared:level>=20&&p.finalBossUnlocked===true&&p.towerCleared===true,lastTowerWin:typeof p.lastTowerWin==='string'?p.lastTowerWin.slice(0,60):'',hat:['hood','top','round','wide','scholar'].includes(p.hat)?p.hat:'pointed',robe:'classic',headHair:["medium","long","curlyMedium","curlyLong"].includes(p.headHair)?p.headHair:"none",facialHair:p.facialHair==='none'?'none':'original',robeColor:Object.hasOwn(clothingOptions,p.robeColor)?p.robeColor:colors[0],hatColor:Object.hasOwn(clothingOptions,p.hatColor)?p.hatColor:colors[0],skinColor:skins.includes(p.skinColor)?p.skinColor:skins[0]};
+ return {...gearLook(p),lootHat:equippedLootHat({...p,masteries})?.id||null,...(rogue?{rogue}:{}),id:typeof p.id==='string'?p.id.slice(0,60):'',name,level,masteries,skills,deck,...(Number.isFinite(p.xp)?{xp:level>=MAX_LEVEL?0:Math.max(0,Math.floor(p.xp)),xpToNext:fieldXpToNext(level)}:{}),finalBossUnlocked:level>=20&&(p.finalBossUnlocked===true||p.towerCleared===true||level===MAX_LEVEL),towerCleared:level>=20&&p.finalBossUnlocked===true&&p.towerCleared===true,lastTowerWin:typeof p.lastTowerWin==='string'?p.lastTowerWin.slice(0,60):'',hat:['hood','top','round','wide','scholar'].includes(p.hat)?p.hat:'pointed',robe:'classic',headHair:["medium","long","curlyMedium","curlyLong"].includes(p.headHair)?p.headHair:"none",facialHair:p.facialHair==='none'?'none':'original',robeColor:Object.hasOwn(clothingOptions,p.robeColor)?p.robeColor:colors[0],hatColor:Object.hasOwn(clothingOptions,p.hatColor)?p.hatColor:colors[0],skinColor:skins.includes(p.skinColor)?p.skinColor:skins[0]};
 }
 function fieldXpToNext(level){return level>=MAX_LEVEL?0:240+110*(Math.max(1,level)-1)+3*(Math.max(1,level)-1)**2}
 function fieldReward(level,kind){const l=Math.max(1,Math.min(MAX_LEVEL,Math.floor(level)||1)),factor=kind==='shadowling'?1.15:kind==='corrupt'?1.10:1;return {xp:Math.round((25+5*l)*factor),gold:Math.round((18+5*l)*factor)}}
@@ -264,7 +267,7 @@ function awardFieldXp(cards,profile,amount){
  p.xp=p.level>=MAX_LEVEL?0:xp;p.xpToNext=fieldXpToNext(p.level);return queueReachedOffers(cards,p);
 }
 function fieldEnemyBalance(partySize=1){const n=Math.max(1,Math.min(4,Math.floor(partySize)||1));return {hp:.85+.12*(n-1),damage:.85+.03*(n-1)}}
-function stats(p){const b=baseline(p.level);return {hp:b.hp+100*(p.skills.hp||0),mana:b.mana+(p.skills.mana||0),remaining:b.points-Object.values(p.skills).reduce((a,b)=>a+b,0)};}
+function stats(p){const b=baseline(p.level),h=equippedLootHat(p);return {hp:b.hp+100*(p.skills.hp||0)+(h?.hp||0),mana:b.mana+(p.skills.mana||0)+(h?.mana||0),remaining:b.points-Object.values(p.skills).reduce((a,b)=>a+b,0)};}
 const masteryPercentPerPoint=1.5;
 function masteryBonusPercent(p,school){return masteryPercentPerPoint*(p?.skills?.[school]||0);}
 function multiplier(p,school){return 1+masteryBonusPercent(p,school)/100;}
@@ -286,5 +289,5 @@ function makeDeck(cards,masteries,rng=Math.random){const legal=shuffle(cards.fil
 function cpu(cards,index=0,rng=Math.random,level=MAX_LEVEL){const masteries=shuffle(elements,rng).slice(0,2),skills={hp:0,mana:0};for(const e of masteries)skills[e]=0;for(let i=0;i<baseline(level).points;i++){const keys=['hp','mana',...masteries];skills[keys[Math.floor(rng()*keys.length)]]++;}
  const bag=cards.filter(c=>masteries.includes(c.school)).flatMap(c=>[c.id,c.id,c.id]),deck=shuffle(bag,rng).slice(0,24);
  return normalize({name:['Ash','Mira','Rune','Vesper','Bram','Nyx','Sora','Rowan'][index%8]+' '+names[masteries[0]],level,masteries,skills,deck,robeColor:colors[Math.floor(rng()*colors.length)],hatColor:colors[Math.floor(rng()*colors.length)],skinColor:skins[Math.floor(rng()*skins.length)]},cards);}
-root.WizardryBuilds={MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,yelvinMinionDeck,rollYelvinLoot,rollHalaLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
+root.WizardryBuilds={LOOT_HATS,equippedLootHat,MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,yelvinMinionDeck,rollYelvinLoot,rollHalaLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
 })(typeof window!=='undefined'?window:globalThis);

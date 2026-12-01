@@ -6,6 +6,7 @@ import {fieldProp,sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.3
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {CORRUPT_VARIANTS,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.159';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
+import {buildShrine} from './sanctuary-3d-landmarks.mjs?v=0.355.211';
 export const LOKIN_TOWN_SPAWN=[0,-35],LOKIN_TOWN_RETURN=[0,-38];
 export function townWalkable(x,z){return Math.abs(x)<=30&&Math.abs(z)<=39}
 const hash=(x,z,n=0)=>{const v=Math.sin(x*127.1+z*311.7+n*74.7)*43758.5453;return v-Math.floor(v)};
@@ -63,8 +64,9 @@ function ruin(p,x,z,w,d,h,yaw,seed,cathedral=false,style='cottage'){
  if(cathedral){for(const s of [-1,1]){box(g,2.8,8,3.1,0x6d7073,s*w*.39,4,-d*.25);cyl(g,0,2.1,4.3,0x343943,s*w*.39,10.15,-d*.25,5)}mesh(g,new T.TorusGeometry(1.03,.16,5,18),0x969081,0,h*.76,front+.14);mesh(g,new T.CircleGeometry(.86,12),0x222837,0,h*.76,front+.16)}
  return g;
 }
-export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test',preview=false){
- const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],rogues=[],loot=[],lamps=[],points=[{id:'townReturn',label:'Return to the road',x:0,z:-38,r:1.6,door:true},{id:'cathedral',label:'Lokin Chapel',x:CHAPEL_DOOR.x,z:CHAPEL_DOOR.z,r:1.8,door:true}],uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
+export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test',preview=false,quest=null){
+ const root=new T.Group(),scenery=group(root),actors=group(root),colliders=[],rogues=[],loot=[],lamps=[],points=[{id:'townReturn',label:'Return to the road',x:0,z:-38,r:1.6,door:true},{id:'cathedral',label:'Lokin Cathedral',x:CHAPEL_DOOR.x,z:CHAPEL_DOOR.z,r:1.8,door:true}],uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
+ const shrineX=-7,shrineZ=-34,activeShrine=group(root),ruinedShrine=group(root,shrineX,0,shrineZ),shrinePoints=[];const tickShrine=buildShrine(activeShrine,[],shrinePoints,shrineX,shrineZ,'lokinShrine');const shrinePoint={...shrinePoints[0]};points.push(shrinePoint);colliders.push({x:shrineX,z:shrineZ,w:1.3,d:1.3});cyl(ruinedShrine,2.27,2.36,.18,0x565b60,0,.09,0,12);cyl(ruinedShrine,1.9,2.12,.16,0x747575,0,.26,0,12);for(let i=0;i<8;i++){const a=i*Math.PI/4;const rubble=box(ruinedShrine,.52,.32,.45,0x55595b,Math.sin(a)*1.4,.35,Math.cos(a)*1.4);rubble.rotation.set(.2*i,a,.3*i)}box(ruinedShrine,.45,.9,.48,0x666a6e,-1,.65,-1.3).rotation.z=.18;box(ruinedShrine,.45,.55,.48,0x666a6e,1,.45,-1.3).rotation.z=-.3;mesh(ruinedShrine,new T.OctahedronGeometry(.29),0x34454b,.35,.34,.25).rotation.z=.8;function updateQuest(q){const repaired=!!q?.shrine;activeShrine.visible=repaired;ruinedShrine.visible=!repaired;shrinePoint.label=repaired?'Teleportation Shrine':'Repair Teleportation Shrine'}updateQuest(quest);
  const anchors=[[-7,-24],[9,-12],[-8,5],[11,21]],shadowAnchors=[[-8,-9],[10,2],[-8,25],[6,-31]];
  const land=new T.PlaneGeometry(150,170,100,110);land.rotateX(-Math.PI/2);const pos=land.getAttribute('position'),colors=[];for(let i=0;i<pos.count;i++){const c=forestGrass(pos.getX(i)-45,pos.getZ(i),1);colors.push(c.r,c.g,c.b)}land.setAttribute('color',new T.Float32BufferAttribute(colors,3));root.add(new T.Mesh(land,earthMaterial(land)));
  const paving=group(root),r=.30,dx=Math.sqrt(3)*r,dz=.45,palette=[0x777975,0x747b79,0x95958a,0x656a67,0x8a8479,0x777d7a];
@@ -124,7 +126,7 @@ export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test',previ
  function fieldPatrol(dt,center,joined,admit){
   for(const r of rogues){r.cone.visible=false;if(joined.has(r.id)){r.actor.visible=false;continue}r.actor.visible=Date.now()>=r.ready;if(!r.actor.visible)continue;patrol(r,dt);if(insideField(r.actor.position.x,r.actor.position.z,center)){admit(r);r.actor.visible=false}}
  }
- return {root,actors,colliders,points,rogues,loot,bounds:{x:30,z:39},walkBounds:townWalkable,spawn:LOKIN_TOWN_SPAWN.slice(),title:'Lokin · Fallen Sanctuary',tick:()=>{},update,fieldPatrol,
+ return {root,actors,colliders,points,rogues,loot,bounds:{x:30,z:39},walkBounds:townWalkable,spawn:LOKIN_TOWN_SPAWN.slice(),title:'Lokin · Fallen Sanctuary',tick:t=>{if(activeShrine.visible)tickShrine(t)},updateQuest,update,fieldPatrol,
   prepareBattle(center,camera,slots){clearer.begin(center,camera,slots)},fadeBattle(amount){clearer.fade(amount)},
   restoreBattle(rogue,won,joined=new Set([rogue.id])){clearer.finish();for(const l of lamps)l.visible=true;actors.visible=true;for(const r of rogues){r.cone.visible=true;if(joined.has(r.id)){r.actor.position.set(r.anchor[0],0,r.anchor[1]);r.goal=null;r.wait=0;if(won){r.ready=Date.now()+60000;setCooldown(r.id,60000)}}r.actor.visible=Date.now()>=r.ready}},
   dispose(){clearer.finish();for(const r of rogues){r.mixer.stopAllAction();r.rig.traverse(n=>{if(n.isMesh){if(!bases.has(n.geometry))n.geometry.dispose();for(const m of Array.isArray(n.material)?n.material:[n.material])m.dispose()}});r.cone.geometry.dispose();r.cone.material.dispose()}root.remove(actors)}

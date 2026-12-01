@@ -4,7 +4,7 @@ export const QUEST={name:'Lost Communication',description:'Travel to Lokin Town,
 const elements=['fire','water','earth','wind','ice','lightning','nature','dark'],title=s=>s[0].toUpperCase()+s.slice(1);
 export function readStory(){try{return JSON.parse(sessionStorage.getItem(KEY)||'null')}catch{return null}}
 export function writeStory(s){sessionStorage.setItem(KEY,JSON.stringify(s))}
-export function storyUI(state,{save,accept,travel,depart,close,transfer,gift,library,quest,turnIn,fanaQuest,fanaAction}){
+export function storyUI(state,{save,accept,travel,depart,close,transfer,gift,library,quest,turnIn,fanaQuest,fanaAction,fanaTurnIn}){
  const d=document.getElementById('storyDialog'),words=document.getElementById('storyWords'),opts=document.getElementById('storyChoices'),heading=document.getElementById('storyHeading'),Q=window.WizardryMasteryQuiz;
  let stage='',parts=['','',''],mode='',count=0,selected=[],answers=[],ties=[],quiz=[],busy=false;
  function say(s){heading.textContent='Dai-diara';words.textContent=s;opts.replaceChildren();if(!d.open)d.showModal()}
@@ -24,6 +24,7 @@ export function storyUI(state,{save,accept,travel,depart,close,transfer,gift,lib
  else if(s==='yes'||s==='maybe'){say(s==='yes'?'That’s great to hear! Once you’re all healed up head upstairs to the library and I’ll give you your first quest.':'Well once you heal up head on up and let me know if you’re willing to help.');button('Continue',()=>{d.close();depart()})}
  else if(s==='upstairs'){
   const q=quest?.(),f=fanaQuest?.();
+  if(f?.complete&&!f.reported){render('fanaReport');return;}
   say(q?.stage===4?'Lupen is safe thanks to you.':q?.stage===3?'You have returned.':('How can I help you, '+state.name+'?'));
   if(!q||q.stage!==4||f)button('Quest',()=>render('questMenu'));
   button('Browse spell library',()=>{d.close();library?.()});
@@ -34,7 +35,9 @@ export function storyUI(state,{save,accept,travel,depart,close,transfer,gift,lib
   const q=quest?.(),f=fanaQuest?.();
   if(q?.stage===3){say('Thank you, '+state.name+'. You saved Lupen Sanctuary from the Shadowlings. Please accept double your promised reward.');button('Claim rewards',()=>{if(turnIn?.())render('fanaIntro1');else{say('Your quest reward is not available yet.');next('Back','upstairs')}});}
   else if(q?.stage===4){
-   if(f?.accepted){say('Please travel to Fana’s Manor and request her aid in restoring Lupen.');next('Back','upstairs');}
+   if(f?.reported){say('Thank you for bringing us Fana’s aid.');next('Back','upstairs');}
+   else if(f?.complete)render('fanaReport');
+   else if(f?.accepted){say(f.defeated?'Please convince Fana to help us.':'Please travel to Fana’s Manor and request her aid in restoring Lupen.');next('Back','upstairs');}
    else if(f?.offered)render('fanaReminder');
    else if(f)render('fanaIntro1');
    else{say('Lupen is safe thanks to you.');next('Back','upstairs');}
@@ -45,13 +48,14 @@ export function storyUI(state,{save,accept,travel,depart,close,transfer,gift,lib
   else if(!state.help){say('Are you willing to help us, '+state.name+'?');button('Yes',()=>decide(true,true));next('I’ll think about it','upstairs');}
   else render('questLine');
  }
+ else if(s==='fanaReport'){const f=fanaQuest?.();if(!f?.complete||f.reported){render('upstairs');return;}say('Fana agreed to help? That is wonderful news. Thank you, '+state.name+'.');button('Claim rewards',()=>{if(fanaTurnIn?.()){say('An Unlikely Ally · Quest Complete');const rewards=document.createElement('div');rewards.className='story-rewards';rewards.textContent='Received: '+f.xp+' XP · '+f.gold+' Gold';opts.append(rewards);button('Close',()=>d.close());}else{say('Your quest reward is not available yet.');next('Back','upstairs');}});}
  else if(s==='fanaIntro1'){say('I can’t believe Lokin Sanctuary is gone and Yelvin with it… Oh old friend rest in peace… I hate to ask this but we’re going to need more help… Do you think you could travel to Fana’s Manor and request her aid in restoring Lupen?');next('Continue','fanaIntro2');}
  else if(s==='fanaIntro2'){say('She was banished from Lupen Kingdom for trying to wield the Corrupt Grimoire like Grelus is now. But she was only trying to revive her Mother…');next('Continue','fanaIntro3');}
  else if(s==='fanaIntro3'){say('I doubt she cares about what’s happening to Lupen Kingdom but we have to try and convince her..');next('Continue','fanaOffer');}
  else if(s==='fanaReminder'){say('Will you try to convince Fana to help Lupen?');next('View quest','fanaOffer');}
  else if(s==='fanaOffer'){
   const q=fanaQuest?.();if(!q||q.accepted){render('upstairs');return;}
-  fanaAction?.('offer');say('Travel to Fana’s Manor and request her aid in restoring Lupen.');heading.textContent=q.title;
+  fanaAction?.('offer');say('Travel to Fana’s Manor and request her aid in restoring Lupen.');heading.textContent=q.title;const reward=document.createElement('div');reward.className='story-rewards';reward.textContent=q.xp+' XP · '+q.gold+' Gold';opts.append(reward);
   button('Accept quest',()=>{if(fanaAction?.('accept')){say('Thank you.');button('Close',()=>d.close());}else{say('This quest is not available right now.');next('Back','upstairs');}});
   button('Decline',()=>{fanaAction?.('decline');d.close();});
  }

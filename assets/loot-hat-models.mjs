@@ -53,34 +53,41 @@ export function applyLootHat(T,scene,id,base,trim){
  const rearY=Y(.53);
  function hoodSeam(points,r,halfWidth,low,high){tube(points.map(([a,y])=>{const p=surface(a,y,.008);return p&&p.z<-.10&&Math.abs(p.x)<halfWidth&&p.y>low&&p.y<high?null:p}),r)}
  if(id==='iglooHat'){
-  const low=Y(.035),high=Y(.985),count=6,n=12,half=.126;
-  const clearLow=rearY-.119,clearHigh=rearY+.119;
-  const start=.72,end=Math.PI*2-.72;
-  for(let row=0;row<count;row++){const bottom=low+(high-low)*row/count,top=low+(high-low)*(row+1)/count;
-   hoodSeam(Array.from({length:121},(_,i)=>[start+(end-start)*i/120,top]),.008,half,clearLow,clearHigh);
-   for(let j=0;j<n;j++){const a=start+(end-start)*(j+(row%2)*.5)/n;if(a>end)continue;hoodSeam(Array.from({length:21},(_,i)=>[a,bottom+(top-bottom)*i/20]),.008,half,clearLow,clearHigh);}
-  }
-  // Continue the same brick courses through the previously omitted front sector.
-  // Only accept hits on the outer forehead/crown, never the rear wall through the face opening.
-  function frontCrown(a,y){const p=surface(a,y,.008);return p&&p.z>-.075&&p.y>.29?p:null}
-  for(let row=0;row<count;row++){
-   const bottom=low+(high-low)*row/count,top=low+(high-low)*(row+1)/count;
-   tube(Array.from({length:51},(_,i)=>frontCrown(-start+2*start*i/50,top)),.008);
-   const step=(end-start)/n;
-   for(let j=-3;j<=3;j++){const a=start+step*(j+(row%2)*.5);if(a<=-start||a>=start)continue;
-    tube(Array.from({length:25},(_,i)=>frontCrown(a,bottom+(top-bottom)*i/24)),.008);
+  // One continuous staggered masonry layout on the actual faceted hood shell.
+  // Follow the shell's opening-to-back rings, not horizontal raycasts plus an overlapping top grid.
+  const hood=sampleMeshes.find(m=>m.name==='Hood_fitted_shell'),pos=hood?.geometry.getAttribute('position');
+  const N=14,bandDepth=[0,.12,.45,.73,1],courses=[.025,.18,.36,.54,.72,.86,.96];
+  if(pos&&pos.count===N*3*6+N*3){
+   const point=i=>v(pos.getX(i),pos.getY(i),pos.getZ(i));
+   function tile(u,t){
+    u=((u%N)+N)%N;const i=Math.floor(u),f=u-i;
+    let k=0;while(k<3&&t>bandDepth[k+1])k++;
+    const q=(t-bandDepth[k])/(bandDepth[k+1]-bandDepth[k]);
+    let a,b,d,e,p,normal;
+    if(k<3){
+     const j=(k*N+i)*6;a=point(j);b=point(j+1);d=point(j+2);e=point(j+4);
+     if(f+q<=1){p=a.clone().multiplyScalar(1-f-q).addScaledVector(b,f).addScaledVector(d,q);normal=b.clone().sub(a).cross(d.clone().sub(a));}
+     else{p=e.clone().multiplyScalar(f+q-1).addScaledVector(b,1-q).addScaledVector(d,1-f);normal=e.clone().sub(b).cross(d.clone().sub(b));}
+    }else{
+     const j=N*3*6+i*3;a=point(j);b=point(j+1);d=point(j+2);
+     p=a.clone().lerp(b,f).lerp(d,q);normal=b.clone().sub(a).cross(d.clone().sub(a));
+    }
+    p=node.worldToLocal(hood.localToWorld(p));
+    if(p.z<-.10&&Math.abs(p.x)<.126&&Math.abs(p.y-rearY)<.119)return null;
+    normal.normalize();const outward=v(p.x,p.y-.17,p.z<-.16?p.z+.16:0);
+    if(normal.dot(outward)<0)normal.negate();
+    return p.addScaledVector(normal,.0045);
    }
-  }
-  // Top-facing facets are nearly parallel to horizontal rays. Project a staggered brick cap
-  // onto the front crown from above; confine it to the omitted wedge and above the brow.
-  function topCrown(x,z){const p=cast(v(x,2,z),v(0,-1,0),.008);return p&&p.y>.345&&p.z>-.075&&Math.abs(Math.atan2(p.x,p.z+.08))<start-.025?p:null}
-  const capRows=[-.045,.025,.095,.165];
-  for(let row=0;row<capRows.length;row++){
-   const z=capRows[row];
-   tube(Array.from({length:51},(_,i)=>topCrown(-.20+.40*i/50,z)),.007);
-   if(row===0)continue;
-   for(const x of (row%2?[-.105,.035,.175]:[-.14,0,.14]))
-    tube(Array.from({length:18},(_,i)=>topCrown(x,capRows[row-1]+(z-capRows[row-1])*i/17)),.007);
+   for(let row=0;row<courses.length;row++){
+    const t=courses[row];
+    tube(Array.from({length:169},(_,i)=>tile(N*i/168,t)),.0065);
+    if(!row)continue;
+    const bottom=courses[row-1],count=row<5?8:6;
+    for(let j=0;j<count;j++){
+     const u=N*(j+(row%2)*.5)/count;
+     tube(Array.from({length:25},(_,i)=>tile(u,bottom+(t-bottom)*i/24)),.0065);
+    }
+   }
   }
   // Exact ice tracing glyph (element-tracing-v45.js), with eight rays and two forked ends.
   const paths=[[[12,1.5],[12,22.5]],[[1.5,12],[22.5,12]],[[4.6,4.6],[19.4,19.4]],[[19.4,4.6],[4.6,19.4]],[[8.5,4.7],[12,7.7],[15.5,4.7]],[[8.5,19.3],[12,16.3],[15.5,19.3]]];

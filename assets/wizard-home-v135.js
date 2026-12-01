@@ -754,34 +754,36 @@ function showFieldGrimoire(){
  requestAnimationFrame(()=>api.drawCardArts());};draw();if(!d.open)d.showModal();
 }
 const TRANSFER_FEE=50;
+function liveLibraryBuyPrice(card){return 150+50*B.spellTier(cards,card)+25*card.cost;}
+function liveLibrarySellPrice(card){return Math.max(1,Math.floor(liveLibraryBuyPrice(card)*.15));}
 function liveCollectionDialog(mode){
  if(view!=='story3d'||townBattlePreview||!active?.rogue)return false;
  const d=grimoireDialog();d.oncancel=null;
  function paint(message=''){
   const ctx=inventoryContext();if(!ctx)return;
-  const stock=window.WizardrySanctuary.libraryRotation(cards,Date.now(),active.level).stock,transfer=mode==='transfer',others=saved.filter(p=>p.id!==active.id);
-  d.replaceChildren();const heading=document.createElement('h2');heading.textContent=transfer?'Dai-diara · Transfer spell cards':'Sanctuary Library';d.append(heading);
-  const info=document.createElement('p');info.textContent=ctx.data.gold+' gold · '+(transfer?'Transfer fee: '+TRANSFER_FEE+' gold per card. Cards in your equipped grimoire cannot be transferred.':'Rotating stock · Tiers I–'+['I','II','III','IV'][B.levelTier(active.level)-1]+' · All affinities. Owned cards can be equipped at any level if they match your affinity.');d.append(info);
+  const stock=window.WizardrySanctuary.libraryRotation(cards,Date.now(),active.level).stock,transfer=mode==='transfer',selling=mode==='sell',others=saved.filter(p=>p.id!==active.id);
+  d.replaceChildren();const heading=document.createElement('h2');heading.textContent=transfer?'Dai-diara · Transfer spell cards':'Sanctuary Library';d.append(heading);if(!transfer){for(const [label,value] of [['Buy cards','library'],['Sell cards','sell']]){const tab=document.createElement('button');tab.className='portal-btn';tab.textContent=label;tab.disabled=mode===value;tab.onclick=()=>{mode=value;paint()};d.append(tab);}}
+  const info=document.createElement('p');info.textContent=ctx.data.gold+' gold · '+(transfer?'Transfer fee: '+TRANSFER_FEE+' gold per card. Cards in your equipped grimoire cannot be transferred.':selling?'Dai-diara offers 15% of her asking price. Equipped copies cannot be sold.':'Rotating stock · Tiers I–'+['I','II','III','IV'][B.levelTier(active.level)-1]+' · All affinities. Owned cards can be equipped at any level if they match your affinity.');d.append(info);
   const list=document.createElement('div');list.style.cssText='display:grid;gap:10px';d.append(list);
-  const available=transfer?cards.filter(c=>(active.rogue.owned[c.id]||0)>active.deck.filter(id=>id===c.id).length):stock;
+  const available=(transfer||selling)?cards.filter(c=>(active.rogue.owned[c.id]||0)>active.deck.filter(id=>id===c.id).length):stock;
   if(!available.length)list.textContent='No cards available.';
   for(const card of available){
    const row=document.createElement('div');row.style.cssText='display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #665b4c;padding:8px 0';
    const label=document.createElement('span');label.style.flex='1 1 180px';label.textContent=card.name+' · Tier '+card.tier+' · '+title(card.school)+' · Owned '+(active.rogue.owned[card.id]||0);row.append(label);
    const select=document.createElement('select');if(transfer){for(const p of others){const o=document.createElement('option');o.value=p.id;o.textContent=p.name;select.append(o);}row.append(select);}
-   const buy=document.createElement('button');buy.className='portal-btn';const cost=transfer?TRANSFER_FEE:Math.ceil(B.libraryPrice(card)/3);buy.textContent=(transfer?'Transfer':'Buy 1')+' · '+cost+'g';buy.disabled=ctx.data.gold<cost||(transfer?!others.length:(active.rogue.owned[card.id]||0)>=4);
+   const buy=document.createElement('button');buy.className='portal-btn';const cost=transfer?TRANSFER_FEE:selling?liveLibrarySellPrice(card):liveLibraryBuyPrice(card);buy.textContent=(transfer?'Transfer':selling?'Sell 1':'Buy 1')+' · '+cost+'g';buy.disabled=selling?false:ctx.data.gold<cost||(transfer?!others.length:(active.rogue.owned[card.id]||0)>=4);
    buy.onclick=()=>{try{
-    const c=inventoryContext();if(!c||c.data.gold<cost)throw Error('Not enough gold.');
+    const c=inventoryContext();if(!c||(!selling&&c.data.gold<cost))throw Error('Not enough gold.');
     let next,rows;
     if(transfer){const recipient=saved.find(p=>p.id===select.value&&p.id!==active.id);if(!recipient||(recipient.rogue.owned[card.id]||0)>=4)throw Error('Recipient already owns four copies or is unavailable.');
      if((active.rogue.owned[card.id]||0)<=active.deck.filter(id=>id===card.id).length)throw Error('Remove a copy from your grimoire first.');
      next=B.normalize({...active,rogue:{...active.rogue,owned:{...active.rogue.owned,[card.id]:active.rogue.owned[card.id]-1}}},cards,true);
      const target=B.normalize(B.grantSpell(cards,recipient,card.id),cards,true);
      rows=saved.map(p=>p.id===active.id?next:p.id===target.id?target:p);
-    }else{if(!window.WizardrySanctuary.libraryRotation(cards,Date.now(),active.level).stock.some(x=>x.id===card.id)||(active.rogue.owned[card.id]||0)>=4)throw Error('This card is not available.');
+    }else if(selling){if((active.rogue.owned[card.id]||0)<=active.deck.filter(id=>id===card.id).length)throw Error('Remove a copy from your grimoire first.');next=B.normalize({...active,rogue:{...active.rogue,owned:{...active.rogue.owned,[card.id]:active.rogue.owned[card.id]-1}}},cards,true);rows=saved.map(p=>p.id===active.id?next:p);}else{if(!window.WizardrySanctuary.libraryRotation(cards,Date.now(),active.level).stock.some(x=>x.id===card.id)||(active.rogue.owned[card.id]||0)>=4)throw Error('This card is not available.');
      next=B.normalize(B.grantSpell(cards,active,card.id),cards,true);rows=saved.map(p=>p.id===active.id?next:p);}
-    const old=c.storage.getItem(c.key);c.storage.setItem(c.key,JSON.stringify(window.WizardrySanctuary.normalize({...c.data,gold:c.data.gold-cost})));
-    try{saveCollection(rows);}catch(e){if(old===null)c.storage.removeItem(c.key);else c.storage.setItem(c.key,old);throw e;}active=next;api.configureProfile(active);paint((transfer?'Transferred ':'Purchased ')+card.name+'.');storyFrame()?.WizardryRefreshGold?.();
+    const old=c.storage.getItem(c.key);c.storage.setItem(c.key,JSON.stringify(window.WizardrySanctuary.normalize({...c.data,gold:c.data.gold+(selling?cost:-cost)})));
+    try{saveCollection(rows);}catch(e){if(old===null)c.storage.removeItem(c.key);else c.storage.setItem(c.key,old);throw e;}active=next;api.configureProfile(active);paint((transfer?'Transferred ':selling?'Sold ':'Purchased ')+card.name+'.');storyFrame()?.WizardryRefreshGold?.();
    }catch(e){paint(e.message);}};row.append(buy);list.append(row);
   }
   const msg=document.createElement('p');msg.setAttribute('role','status');msg.textContent=message;d.append(msg);const close=document.createElement('button');close.className='portal-btn';close.textContent='Close';close.onclick=()=>{d.close();storyFrame()?.focus()};d.append(close);

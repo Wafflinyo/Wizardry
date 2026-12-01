@@ -15,7 +15,7 @@ export function buildOutdoor(quest=null){
  function path(pts,w){const curve=new T.CatmullRomCurve3(pts.map(v=>new T.Vector3(v[0],0,v[1])));curves.push({curve,w})}
  path([[0,12.0],[0,11.5],[-.4,7],[.2,4],[0,1]],2.1);path([[0,1],[-3.6,1.4],[-6.2,.0],[-9,-1.15]],1.8);
  path([[0,1],[1.1,-2.6],[3,-5.1]],1.8);path([[0,1],[4.1,.9],[8,-.6],[12,-1.7]],1.75);
- path([[0,1],[3.1,3.4],[6,5.5],[8.5,7.2]],1.9);path([[0,1],[-1.8,.1],[-2.6,-1.6]],1.5);
+ path([[0,1],[-3.1,3.3],[-6.2,5.5],[-8.35,7.35]],1.65);path([[0,1],[3.1,3.4],[6,5.5],[8.5,7.2]],1.9);path([[0,1],[-1.8,.1],[-2.6,-1.6]],1.5);
  const pathSamples=curves.flatMap(({curve,w})=>curve.getSpacedPoints(Math.ceil(curve.getLength()*5)).map(q=>[q.x,q.z,w]));
  // Shared staggered lattice: each irregular slab stays inside its own
  // cell, including the bevel. Junctions cannot generate duplicate faces.
@@ -36,7 +36,7 @@ export function buildOutdoor(quest=null){
   mesh(paving,geom,stoneColors[Math.floor(rand()*stoneColors.length)],cx,.019,cz);
  }
  batchStatic(paving);addConnectingRoad(root,0,9,39);
- const excluded=(x,z)=>(z>=9&&Math.abs(x-roadCenter(z))<roadWidth(z)+.18)||Math.hypot(x,z-1)<2.9||Math.hypot(x-8.5,z-7.2)<4.75||Math.hypot(x-12,z+4)<2.6||Math.abs(x+9)<3&&Math.abs(z+4.5)<3||Math.abs(x-3)<4.3&&Math.abs(z+9)<3.4||pathSamples.some(([px,pz,w])=>Math.hypot(px-x,pz-z)<w*.62);
+ const excluded=(x,z)=>Math.hypot(x+10.5,z-5.2)<3.6||(z>=9&&Math.abs(x-roadCenter(z))<roadWidth(z)+.18)||Math.hypot(x,z-1)<2.9||Math.hypot(x-8.5,z-7.2)<4.75||Math.hypot(x-12,z+4)<2.6||Math.abs(x+9)<3&&Math.abs(z+4.5)<3||Math.abs(x-3)<4.3&&Math.abs(z+9)<3.4||pathSamples.some(([px,pz,w])=>Math.hypot(px-x,pz-z)<w*.62);
  // Batched low-poly grass tufts: blades of different lengths and shades,
  // plus small violet/cream blossoms. No per-blade draw calls.
  const grass=[],grassColors=[],flowers=[],flowerColors=[];
@@ -49,12 +49,16 @@ export function buildOutdoor(quest=null){
  function building(id,label,x,z,w,d,h,c,r,library=false){house(root,x,z,w,d,h,c,r,library);colliders.push({x,z,w:w/2+.45,d:d/2+.34});points.push({id,label,x,z:z+d/2+1.25,r:1.75,door:true})}
  building('shop','Elora’s Potions',-9,-4.5,5.1,4.6,3,0xb7a58a,0x784b73);
  building('library','Sanctuary Library',3,-9,7.6,5.7,4,0xa4b2aa,0x485c8e,true);
+ const tailor=group(root,-10.5,0,5.2);tailor.rotation.y=Math.PI/4;house(tailor,0,0,4.2,3.5,2.8,0xb8a18f,0x5b726e);
+ const signCanvas=document.createElement('canvas');signCanvas.width=512;signCanvas.height=128;const signCtx=signCanvas.getContext('2d');signCtx.fillStyle='#513b30';signCtx.fillRect(0,0,512,128);signCtx.strokeStyle='#d2b482';signCtx.lineWidth=7;signCtx.strokeRect(6,6,500,116);signCtx.font='bold 48px Georgia';signCtx.textAlign='center';signCtx.fillStyle='#f0dec0';signCtx.fillText('TAILOR',256,80);const signTex=new T.CanvasTexture(signCanvas);signTex.colorSpace=T.SRGBColorSpace;const signMesh=new T.Mesh(new T.PlaneGeometry(2.1,.52),new T.MeshBasicMaterial({map:signTex}));signMesh.position.set(0,2.65,2.04);tailor.add(signMesh);signMesh.userData.ownedTexture=signTex;
+ for(let x=-1.5;x<=1.5;x+=1)for(let z=-1.25;z<=1.25;z+=.83)colliders.push({x:-10.5+(x+z)*Math.SQRT1_2,z:5.2+(z-x)*Math.SQRT1_2,w:.7,d:.7});
+ points.push({id:'tailor',label:'Sheva’s Tailoring Shop',x:-8.35,z:7.35,r:1.65,door:true});
  const tickShrine=buildShrine(root,colliders,points);
  board(root,-2.6,-2.9);points.push({id:'quests',label:'Quest Board',x:-2.6,z:-1.8,r:1.7});colliders.push({x:-2.6,z:-2.9,w:1,d:.24});
  buildBattleground(root,colliders,points);
  const treePositions=[];
  for(let i=0;i<28;i++){const a=i*Math.PI*2/28,x=Math.cos(a)*17.4,z=Math.sin(a)*13.4;const size=.8+rand()*.65;if((z>9&&Math.abs(x)<10)||Math.hypot(x-8.5,z-7.2)<6.25||Math.hypot(x-12,z+4)<3.85)continue;tree(root,x,z,size);treePositions.push([x,z,size]);colliders.push({x,z,w:.65,d:.65});if(i%3===0&&Math.hypot(x*.91-8.5,z*.91-7.2)>5.15)rock(root,x*.91,z*.91,.6)}
- for(const [x,z] of [[-14,-6],[-13,5],[-9,9],[-5,10],[14,8],[15,-7],[-6,-10],[8,-12]]){const size=.8+rand()*.4;if(Math.hypot(x-8.5,z-7.2)<6.25||Math.hypot(x-12,z+4)<3.85)continue;tree(root,x,z,size);treePositions.push([x,z,size]);colliders.push({x,z,w:.75,d:.75});rock(root,x+1.1,z+.4,.4)}
+ for(const [x,z] of [[-14,-6],[-13,5],[-9,9],[-5,10],[14,8],[15,-7],[-6,-10],[8,-12]]){const size=.8+rand()*.4;if(Math.hypot(x+10.5,z-5.2)<4.2||Math.hypot(x-8.5,z-7.2)<6.25||Math.hypot(x-12,z+4)<3.85)continue;tree(root,x,z,size);treePositions.push([x,z,size]);colliders.push({x,z,w:.75,d:.75});rock(root,x+1.1,z+.4,.4)}
  // Continuous natural boundary, with a rock barricade and two layered
  // woodland belts. Ground continues far past the playable area, so no
  // platform edge or empty space is visible even on landscape screens.

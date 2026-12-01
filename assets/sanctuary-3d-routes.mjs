@@ -62,7 +62,7 @@ function sign(root,s,colliders){
 export function addRouteHub(root,colliders,lamps){
  const props=group(root),points=[{id:'lokinRoad',label:'Continue toward Lokin',x:-30.05,z:3.85,r:1.55,door:true}];
  addUnifiedForestRoad(root);
- for(const s of specs){sign(root,s,colliders);if(s.block){barrier(root,s,colliders);const [x,z]=s.block;points.push({id:s.id,label:s.name+' · Road blocked',x:x-s.dir[0]*1.85,z:z-s.dir[1]*1.85,r:1.65,blocked:true})}}
+ for(const original of specs){const unlocked=original.id==='vertoPico'&&!!window.parent?.WizardryReadFanaFavor?.()?.favorAccepted;const s=unlocked?{...original,block:null}:original;sign(root,s,colliders);if(unlocked){const [x,z]=original.block;points.push({id:'vertoPico',label:'Verto Pico',x,z:z-1.6,r:1.6,door:true});}if(s.block){barrier(root,s,colliders);const [x,z]=s.block;points.push({id:s.id,label:s.name+' · Road blocked',x:x-s.dir[0]*1.85,z:z-s.dir[1]*1.85,r:1.65,blocked:true})}}
  for(const [x,z] of [[5.1,-6.1],[5.3,11],[-5,7.9],[-10.3,2.8],[-15.8,9.2],[-21.7,3.5],[-28.2,6.5],[-35,0],[-43,3.4],[-50,-4.9]]){
   const l=lantern(fieldProp(root,x,z),x,z),base=l.userData.flicker,fade=corruption(x);
   if(fade>.05){const flame=l.children.find(n=>n.isGroup&&n.position.y===2.23),glow=l.children.find(n=>n.isMesh&&n.material?.blending===T.AdditiveBlending);

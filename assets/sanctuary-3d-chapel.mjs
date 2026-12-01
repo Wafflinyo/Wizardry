@@ -19,13 +19,13 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
  const maze=kind==='chapelBasement',boss=kind==='chapelBoss',bounds={x:maze?14.1:14,z:maze?14.1:16},townWalkable=(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z;
  const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot);
  const anchors=maze||boss?[]:[[-10,3],[9,-7]],shadowAnchors=maze?[]:boss?[[5,-5],[-5,-5],[7,-1]].slice(0,Math.min(3,partySize)):[[-9,-7],[10,8],[0,-1]];
- const floor=group(root);for(let z=-Math.ceil(bounds.z);z<=bounds.z;z+=1.2)for(let x=-Math.ceil(bounds.x);x<=bounds.x;x+=1.2)box(floor,1.18,.08,1.18,((Math.round(x*10)+Math.round(z*10))%3===0)?0x53545d:0x44464f,x,-.05,z);
+ const floor=group(root);if(boss)box(floor,42,.12,42,0x55515c,0,-.13,0);for(let z=-Math.ceil(bounds.z);z<=bounds.z;z+=1.2)for(let x=-Math.ceil(bounds.x);x<=bounds.x;x+=1.2)box(floor,1.18,.08,1.18,((Math.round(x*10)+Math.round(z*10))%3===0)?0x53545d:0x44464f,x,-.05,z);
  batchStatic(floor);
  function wall(x,z,w,d,height=2.35){const g=fieldProp(root,x,z);box(g,w,height,d,0x61616b,x,height/2,z);box(g,w+.09,.14,d+.09,0x81808a,x,height+.04,z);for(let i=1;i<Math.ceil(height/.48);i++)box(g,w+.02,.025,d+.02,0x44444c,x,i*.48,z);batchStatic(g);colliders.push({x,z,w:w/2,d:d/2});}
  // Near walls are low cutaways so the angled game camera never hides corridors.
  wall(-bounds.x-.22,0,.44,bounds.z*2+.6);wall(bounds.x+.22,0,.44,bounds.z*2+.6,.72);wall(0,-bounds.z-.22,bounds.x*2,.44);wall(0,bounds.z+.22,bounds.x*2,.44,.72);
  function gate(id,x,z,label,stairs=false){points.push({id,x,z,r:1.1,door:true,label});const g=group(root,x,0,z);if(stairs){for(let i=0;i<5;i++)box(g,2.5,.13+i*.09,.42,0x76737b,0,.05+i*.045,(i-2)*.40);box(g,2.9,.08,2.3,0x27242d,0,.025,0);}else{box(g,3,.12,.85,0x8d7964,0,.06,0);for(const s of [-1,1])box(g,.32,2.4,.36,0x9b8b7c,s*1.3,1.2,0);box(g,2.95,.28,.36,0x9b8b7c,0,2.35,0);box(g,2.25,2.15,.12,0x27212f,0,1.1,-.13);}}
- if(maze){for(const c of mazeWalls())wall(c.x,c.z,c.w*2,c.d*2,1.65);gate('chapel',...MAZE_ENTRY,'Stairs up',true);gate('yelvinGate',...BOSS_GATE,'Corrupt Yelvin’s chamber');}
+ if(maze){for(const c of mazeWalls())wall(c.x,c.z,c.w*2,c.d*2,2.35);gate('chapel',...MAZE_ENTRY,'Stairs up',true);gate('yelvinGate',...BOSS_GATE,'Corrupt Yelvin’s chamber');}
  else if(boss){const platform=group(root);box(platform,19,.16,6,0x66616b,0,.08,-7);for(const x of [-10,10]){cyl(platform,.35,.48,3.6,0x65606a,x,1.8,-8);mesh(platform,new T.OctahedronGeometry(.45),0x7d419e,x,3.8,-8,true);}gate('chapelBasement',0,14,'Return to maze');}
  else{
   const stage=fieldProp(root,0,-10);box(stage,17,.32,5,0x756b68,0,.16,-10);box(stage,4,.8,1.5,0x75645b,0,.72,-11.4);box(stage,4.6,.14,1.9,0xa59b87,0,1.18,-11.4);
@@ -36,22 +36,21 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   for(const s of [-1,1])for(let z=-12;z<13;z+=6){const g=group(root,s*13.6,0,z);box(g,.48,2.6,.5,0x807b78,0,1.3,0);box(g,.12,1.35,.9,0x584273,-s*.28,1.65,0,true);}
   gate('chapelExit',0,14,'Chapel entrance');gate('chapelBasement',...CHAPEL_STAIRS,'Basement stairs',true);
  }
- // Maze visibility is evaluated from the player at floor level, not the overhead camera.
- const maskSize=96,maskExtent=15,maskData=maze?new Uint8Array(maskSize*maskSize*4):null;
+ // Stable floor visibility mask: softly darken hidden geometry instead of cutting holes through it.
+ const maskSize=128,maskExtent=17,maskData=maze?new Uint8Array(maskSize*maskSize*4):null;
  const mask=maze?new T.DataTexture(maskData,maskSize,maskSize,T.RGBAFormat):null;
  let lastSightX=Infinity,lastSightZ=Infinity;
  if(maze){
-  mask.minFilter=mask.magFilter=T.NearestFilter;mask.needsUpdate=true;
-  const materials=new Set();
-  root.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m)});
+  mask.minFilter=mask.magFilter=T.LinearFilter;mask.needsUpdate=true;
+  const materials=new Set();root.traverse(n=>{if(n.isMesh)for(const m of Array.isArray(n.material)?n.material:[n.material])materials.add(m)});
   for(const m of materials){
    const prior=m.onBeforeCompile.bind(m),cache=m.customProgramCacheKey.bind(m);
    m.onBeforeCompile=shader=>{prior(shader);shader.uniforms.mazeSight={value:mask};
     shader.vertexShader='varying vec2 mazeXZ;\n'+shader.vertexShader;
-    shader.vertexShader=shader.vertexShader.replace('#include <worldpos_vertex>','#include <worldpos_vertex>\nmazeXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
+    shader.vertexShader=shader.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nmazeXZ=(modelMatrix*vec4(transformed,1.0)).xz;');
     shader.fragmentShader='uniform sampler2D mazeSight; varying vec2 mazeXZ;\n'+shader.fragmentShader;
-    shader.fragmentShader=shader.fragmentShader.replace('#include <clipping_planes_fragment>','#include <clipping_planes_fragment>\nvec2 sightUV=(mazeXZ+vec2(15.0))/30.0; if(texture2D(mazeSight,sightUV).r<0.5) discard;');
-   };m.customProgramCacheKey=()=>cache()+'-maze-sight';m.needsUpdate=true;
+    shader.fragmentShader=shader.fragmentShader.replace('#include <fog_fragment>','#include <fog_fragment>\nfloat sight=texture2D(mazeSight,(mazeXZ+vec2(17.0))/34.0).r; gl_FragColor.rgb=mix(vec3(0.015,0.012,0.022),gl_FragColor.rgb,smoothstep(0.08,0.95,sight));');
+   };m.customProgramCacheKey=()=>cache()+'-maze-sight-v2';m.needsUpdate=true;
   }
  }
  function sightClear(ax,az,bx,bz){
@@ -62,17 +61,16 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
     if(Math.abs(d)<1e-8){if(p<min||p>max){lo=2;break;}continue;}
     const t1=(min-p)/d,t2=(max-p)/d;lo=Math.max(lo,Math.min(t1,t2));hi=Math.min(hi,Math.max(t1,t2));if(lo>hi)break;
    }
-   if(lo<=hi&&lo<.97&&hi>0&&Math.hypot(dx,dz)*(1-lo)>.32)return false;
-  }
-  return true;
+   if(lo<=hi&&lo<.97&&hi>0&&Math.hypot(dx,dz)*(1-lo)>.42)return false;
+  }return true;
  }
  function updateSight(p){
-  if(!maze||Math.hypot(p.x-lastSightX,p.z-lastSightZ)<.12)return;
+  if(!maze||Math.hypot(p.x-lastSightX,p.z-lastSightZ)<.16)return;
   lastSightX=p.x;lastSightZ=p.z;
   for(let z=0;z<maskSize;z++)for(let x=0;x<maskSize;x++){
-   const wx=(x+.5)*2*maskExtent/maskSize-maskExtent,wz=(z+.5)*2*maskExtent/maskSize-maskExtent;
-   const visible=Math.hypot(wx-p.x,wz-p.z)<13&&sightClear(p.x,p.z,wx,wz),i=(z*maskSize+x)*4;
-   maskData[i]=maskData[i+1]=maskData[i+2]=visible?255:0;maskData[i+3]=255;
+   const wx=(x+.5)*2*maskExtent/maskSize-maskExtent,wz=(z+.5)*2*maskExtent/maskSize-maskExtent,d=Math.hypot(wx-p.x,wz-p.z);
+   const visible=d<10&&sightClear(p.x,p.z,wx,wz),i=(z*maskSize+x)*4;
+   maskData[i]=maskData[i+1]=maskData[i+2]=visible?Math.round(255*Math.min(1,(10-d)/2)):0;maskData[i+3]=255;
   }mask.needsUpdate=true;
  }
  const bases=new Set();asset.scene.traverse(n=>{if(n.isMesh)bases.add(n.geometry)});

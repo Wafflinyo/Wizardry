@@ -65,16 +65,21 @@ const YELVIN_EPIC_CARDS=Object.freeze(['flamingflamingo','flamewheel','waterpris
 function yelvinDeck(cards,rng=Math.random){
  const result=[];
  for(const school of ['dark','wind']){
-  const ordered=unlockOrder(cards,school),blast=ordered.find(c=>c.cost===1&&spellTier(cards,c)===1),tier2=shuffle(ordered.filter(c=>spellTier(cards,c)===2),rng)[0];
-  if(!blast||!tier2)throw Error('Yelvin deck catalog incomplete');
-  result.push(blast.id,blast.id,blast.id,tier2.id,tier2.id,...shuffle(ordered.filter(c=>spellTier(cards,c)===1&&c.id!==blast.id),rng).slice(0,7).map(c=>c.id));
- }
- if(result.length!==24)throw Error('Yelvin deck must contain 24 cards');return shuffle(result,rng);
+  const ordered=unlockOrder(cards,school),t2=shuffle(ordered.filter(c=>spellTier(cards,c)===2),rng).slice(0,2),t1=shuffle(ordered.filter(c=>spellTier(cards,c)===1&&c.id!==school+'blast'),rng).slice(0,4);
+  if(t2.length!==2||t1.length!==4)throw Error('Yelvin deck catalog incomplete');
+  result.push(...[...t2,...t1].flatMap(c=>[c.id,c.id]));
+ }return shuffle(result,rng);
 }
+function yelvinMinionDeck(cards,masteries,rng=Math.random){
+ const pool=masteries.flatMap(s=>unlockOrder(cards,s)),t1=shuffle(pool.filter(c=>spellTier(cards,c)===1),rng),t2=shuffle(pool.filter(c=>spellTier(cards,c)===2),rng)[0];
+ if(!t2||t1.length<6)throw Error('Minion deck catalog incomplete');
+ const deck=[t2.id,t2.id,t2.id];for(let i=0;i<21;i++)deck.push(t1[i%t1.length].id);return shuffle(deck,rng);
+}
+function affinityDropPool(pool,profile,rng){const own=pool.filter(c=>profile?.masteries?.includes(c.school)),other=pool.filter(c=>!profile?.masteries?.includes(c.school));return own.length&&other.length?(rng()<.8?own:other):pool;}
 function rollYelvinLoot(cards,profile,rng=Math.random){
  const pick=arr=>arr[Math.min(arr.length-1,Math.floor(rng()*arr.length))],range=(lo,hi)=>lo+Math.floor(rng()*(hi-lo+1)),rolls=range(2,5),loot=[],owned={...profile?.rogue?.owned};let gold=range(180,300);
  const items=(ids,rarity)=>({kind:'item',id:pick(ids),rarity,qty:1});
- function cardDrop(tier,rarity){const pool=cards.filter(c=>spellTier(cards,c)===tier&&(tier!==2||YELVIN_EPIC_CARDS.includes(c.id))&&(owned[c.id]||0)<MAX_COPIES);if(!pool.length)return null;const card=pick(pool);owned[card.id]=(owned[card.id]||0)+1;return {kind:'card',id:card.id,rarity,qty:1};}
+ function cardDrop(tier,rarity){const pool=cards.filter(c=>spellTier(cards,c)===tier&&(tier!==2||YELVIN_EPIC_CARDS.includes(c.id))&&(owned[c.id]||0)<MAX_COPIES);if(!pool.length)return null;const card=pick(affinityDropPool(pool,profile,rng));owned[card.id]=(owned[card.id]||0)+1;return {kind:'card',id:card.id,rarity,qty:1};}
  for(let i=0;i<rolls;i++){
   const p=rng();let drop;
   if(p<.45)drop=items(['huliburRoot','picoRoot','redRooSap','blueRooSap','orangeRooSap'],'common');
@@ -179,7 +184,7 @@ function grantSpell(cards,p,id,qty=1){
 function rollCardDrop(cards,p,level,boss=false,rng=Math.random){
  if(!boss&&rng()>=.20)return null;const tier=levelTier(level),offered=new Set(p.rogue?.pending?.groups.flatMap(g=>g.ids)||[]);
  const pool=cards.filter(c=>spellTier(cards,c)===tier&&(p.rogue?.owned[c.id]||0)<MAX_COPIES&&!offered.has(c.id));
- return pool.length?pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))].id:null;
+ const preferred=affinityDropPool(pool,p,rng);return preferred.length?preferred[Math.min(preferred.length-1,Math.floor(rng()*preferred.length))].id:null;
 }
 function awardFloor(cards,profile,floor,winId,rng=Math.random){
  if(profile.lastTowerWin===winId)return profile;
@@ -251,5 +256,5 @@ function makeDeck(cards,masteries,rng=Math.random){const legal=shuffle(cards.fil
 function cpu(cards,index=0,rng=Math.random,level=MAX_LEVEL){const masteries=shuffle(elements,rng).slice(0,2),skills={hp:0,mana:0};for(const e of masteries)skills[e]=0;for(let i=0;i<baseline(level).points;i++){const keys=['hp','mana',...masteries];skills[keys[Math.floor(rng()*keys.length)]]++;}
  const bag=cards.filter(c=>masteries.includes(c.school)).flatMap(c=>[c.id,c.id,c.id]),deck=shuffle(bag,rng).slice(0,24);
  return normalize({name:['Ash','Mira','Rune','Vesper','Bram','Nyx','Sora','Rowan'][index%8]+' '+names[masteries[0]],level,masteries,skills,deck,robeColor:colors[Math.floor(rng()*colors.length)],hatColor:colors[Math.floor(rng()*colors.length)],skinColor:skins[Math.floor(rng()*skins.length)]},cards);}
-root.WizardryBuilds={MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,rollYelvinLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
+root.WizardryBuilds={MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,yelvinMinionDeck,rollYelvinLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
 })(typeof window!=='undefined'?window:globalThis);

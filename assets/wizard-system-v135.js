@@ -83,8 +83,8 @@ function yelvinMinionDeck(cards,masteries,rng=Math.random){
 }
 const LOOT_HATS=Object.freeze([{"id":"calmWatersHat","name":"Calming Waters Hat","school":"water","model":"pointed","hp":175,"mana":3,"damage":0,"heal":0,"reduction":0,"burn":0,"accuracy":0,"deathHeal":0,"siphonHeal":0},{"id":"flamingHat","name":"Flaming Hat","school":"fire","model":"pointed","hp":50,"mana":0,"damage":0.05,"heal":0,"reduction":0,"burn":0.05,"accuracy":0,"deathHeal":0,"siphonHeal":0},{"id":"blessingsHat","name":"Blessing Hat","school":"nature","model":"pointed","hp":250,"mana":0,"damage":0,"heal":0.05,"reduction":0,"burn":0,"accuracy":0,"deathHeal":0,"siphonHeal":0},{"id":"stoneCap","name":"Stone Cap","school":"earth","model":"top","hp":125,"mana":0,"damage":0,"heal":0,"reduction":0.05,"burn":0,"accuracy":0,"deathHeal":0,"siphonHeal":0},{"id":"voltHat","name":"Volt Cap","school":"lightning","model":"top","hp":50,"mana":0,"damage":0.05,"heal":0,"reduction":0,"burn":0,"accuracy":0.05,"deathHeal":0,"siphonHeal":0},{"id":"turbineHat","name":"Turbine Hat","school":"wind","model":"pointed","hp":75,"mana":2,"damage":0.03,"heal":0,"reduction":0,"burn":0,"accuracy":0,"deathHeal":0,"siphonHeal":0},{"id":"iglooHat","name":"Igloo Hood","school":"ice","model":"hood","hp":75,"mana":2,"damage":0,"heal":0,"reduction":0.03,"burn":0,"accuracy":0,"deathHeal":0,"siphonHeal":0},{"id":"darkHood","name":"Dark Hood","school":"dark","model":"hood","hp":150,"mana":0,"damage":0,"heal":0,"reduction":0,"burn":0,"accuracy":0,"deathHeal":0.05,"siphonHeal":0.03}]);
 function equippedLootHat(p){return LOOT_HATS.find(h=>h.id===p?.lootHat&&p.masteries?.includes(h.school))||null;}
-function rollHat(profile,rng,rarity,biased){const pool=biased?affinityDropPool(LOOT_HATS,profile,rng):LOOT_HATS;return {kind:'item',id:pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))].id,qty:1,rarity};}
-function affinityDropPool(pool,profile,rng){const own=pool.filter(c=>profile?.masteries?.includes(c.school)),other=pool.filter(c=>!profile?.masteries?.includes(c.school));return own.length&&other.length?(rng()<.8?own:other):pool;}
+function rollHat(profile,rng,rarity,biased,affinityChance=.8){const pool=biased?affinityDropPool(LOOT_HATS,profile,rng,affinityChance):LOOT_HATS;return {kind:'item',id:pool[Math.min(pool.length-1,Math.floor(rng()*pool.length))].id,qty:1,rarity};}
+function affinityDropPool(pool,profile,rng,affinityChance=.8){const own=pool.filter(c=>profile?.masteries?.includes(c.school)),other=pool.filter(c=>!profile?.masteries?.includes(c.school));return own.length&&other.length?(rng()<affinityChance?own:other):pool;}
 function rollYelvinLoot(cards,profile,rng=Math.random){
  const pick=arr=>arr[Math.min(arr.length-1,Math.floor(rng()*arr.length))],range=(lo,hi)=>lo+Math.floor(rng()*(hi-lo+1)),rolls=range(2,5),loot=[],owned={...profile?.rogue?.owned};let gold=range(180,300);
  const items=(ids,rarity)=>({kind:'item',id:pick(ids),rarity,qty:1});
@@ -114,11 +114,11 @@ function rollHalaLoot(cards,profile,rng=Math.random){
  }
  for(let i=0;i<rolls;i++){
    const p=rng();let drop;
-   if(p<.45)drop=pick([()=>card(1,'common',false),()=>item('caballLeaves',1,3,'common'),()=>item('blueRooSap',3,5,'common')])()||item('caballLeaves',1,3,'common');
-   else if(p<.75)drop=pick([()=>item('health',1,2,'uncommon'),()=>item('mana',1,2,'uncommon'),()=>bonus(30,70,'uncommon')])();
-   else if(p<.95)drop=pick([()=>item('raidKeyWhite',1,1,'rare'),()=>bonus(90,170,'rare'),()=>item('huliburRoot',8,15,'rare'),()=>item('picoRoot',8,15,'rare'),()=>item('majorHealth',1,2,'rare')])();
-   else if(p<.995)drop=pick([()=>item('majorMana',2,3,'epic'),()=>bonus(220,380,'epic'),()=>card(2,'epic',true)])()||bonus(220,380,'epic');
-   else drop=pick([()=>bonus(600,1000,'legendary'),()=>card(3,'legendary',false),()=>rollHat(profile,rng,'legendary',false)])()||bonus(600,1000,'legendary');
+   if(p<.40)drop=pick([()=>card(1,'common',false),()=>item('caballLeaves',1,3,'common'),()=>item('blueRooSap',3,5,'common')])()||item('caballLeaves',1,3,'common');
+   else if(p<.65)drop=pick([()=>item('health',1,2,'uncommon'),()=>item('mana',1,2,'uncommon'),()=>bonus(30,70,'uncommon')])();
+   else if(p<.85)drop=pick([()=>item('raidKeyWhite',1,1,'rare'),()=>bonus(90,170,'rare'),()=>item('huliburRoot',8,15,'rare'),()=>item('picoRoot',8,15,'rare'),()=>item('majorHealth',1,2,'rare')])();
+   else if(p<.95)drop=pick([()=>item('majorMana',2,3,'epic'),()=>bonus(220,380,'epic'),()=>card(2,'epic',true)])()||bonus(220,380,'epic');
+   else drop=pick([()=>bonus(600,1000,'legendary'),()=>card(3,'legendary',false),()=>rollHat(profile,rng,'legendary',true,.70)])()||bonus(600,1000,'legendary');
    if(drop.kind==='gold')gold+=drop.qty;loot.push(drop);
  }return {gold,loot,rolls};
 }

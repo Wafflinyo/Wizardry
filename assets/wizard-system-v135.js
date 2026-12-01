@@ -21,17 +21,18 @@ function baseline(level=MAX_LEVEL){level=Math.max(1,Math.min(MAX_LEVEL,Math.floo
 function orderedSpells(cards,school){
  return cards.filter(c=>c.school===school).sort((a,b)=>a.cost-b.cost||(a.id<b.id?-1:a.id>b.id?1:0));
 }
-// Unlock order mixes direct damage, support, and debuffs. Binder display sorts separately.
-const UNLOCK_ORDER=Object.fromEntries(Object.entries({
- water:"waterblast octo shark calming bubbleshield crabgiant flowstate ragingwaters sirensmelody croc poseidon waterprison hightide whale ripcurrent hydrocannon fountainofyouth hydroserpent undertow tidalexchange",
- earth:"rockblast scorpion bender solidity boulderweight kineticsand quicksand rogginbowler cyclops meteorshower sentinelfissure landray earthquake sandwarrior faultlinebulwark tectoniccrush quicksilver crystalcavern petrify giantarmadillo",
- lightning:"shockblast electrodisc volt electricalcharge static lightningball rod thunder electriceel stormlizard zeus lightningfield claritystrike livewire chainedjavelin thunderbirds thundergoddrums magneticpulse shortcircuit thundermine",
- nature:"solarblast bulletseed venustrap growth estel bloom thornwrap centaur healingaura drowzyflowers tree groveland thornyhug briarremedy lifevine stampede killerbees guardianroots photosynthesis mothernature",
- wind:"windblast scaldingair ronin zen winddome windfist turbulence wind acidair sticksandstones wynzor windrazor aromatherapy pressuredrop razorang skyserpent tailwind eyeofthestorm vacuumburst galegriffin",
- dark:"darkblast undead jack soul decaystrength vampire manascourge soulharvest wickedwitch darksorcerer reaper darkgrounds cursedhold soulghoul blooddebt abyssaldevourer soulexchange phantomcavalry shadowpuppeteer gravekeeper",
- fire:"blazingembers devil arrows rage gunpowderkiss grillmaster kamikaze dragon reikel volcaniceruption burningpheonix sunfire flamingflamingo flamewheel flashover hellhound infernotitan ringoffire backdraft furnace",
- ice:"iceblast totallyrad penguins freezing frozentouch yeti crystalicemirrors bear blizzard frosty heizmann doublepick reflectiveice coldstorage glacierlance shatterpoint permafrost mammothiceshard frostboundcolossus wintersembrace",
-}).map(([school,ids])=>[school,ids.split(" ")]));
+// Explicit balance tiers. Within each tier, order is used for starter and NPC decks.
+const SPELL_TIERS=Object.freeze(Object.fromEntries(Object.entries({
+ water:["waterblast crabgiant calming ragingwaters flowstate bubbleshield hydrocannon octo ripcurrent hightide","waterprison undertow tidalexchange shark","fountainofyouth sirensmelody croc","whale hydroserpent poseidon"],
+ earth:["rockblast scorpion bender solidity sandwarrior landray giantarmadillo boulderweight quicksilver rogginbowler","kineticsand cyclops faultlinebulwark quicksand","earthquake petrify crystalcavern","tectoniccrush sentinelfissure meteorshower"],
+ lightning:["shockblast volt electrodisc electricalcharge static livewire rod claritystrike magneticpulse shortcircuit","lightningball chainedjavelin electriceel thundermine","thunder thunderbirds lightningfield","stormlizard thundergoddrums zeus"],
+ nature:["solarblast bulletseed venustrap growth thornyhug killerbees photosynthesis briarremedy bloom guardianroots","thornwrap centaur estel lifevine","drowzyflowers groveland stampede","tree healingaura mothernature"],
+ wind:["windblast razorang zen winddome tailwind turbulence scaldingair pressuredrop aromatherapy ronin","wind acidair vacuumburst windfist","sticksandstones windrazor galegriffin","eyeofthestorm skyserpent wynzor"],
+ dark:["darkblast undead soul decaystrength manascourge jack blooddebt cursedhold soulexchange wickedwitch","soulghoul vampire gravekeeper shadowpuppeteer","soulharvest abyssaldevourer darkgrounds","darksorcerer phantomcavalry reaper"],
+ fire:["blazingembers devil arrows rage gunpowderkiss flamewheel backdraft ringoffire grillmaster flashover","kamikaze flamingflamingo reikel dragon","furnace hellhound sunfire","volcaniceruption infernotitan burningpheonix"],
+ ice:["iceblast totallyrad penguins frozentouch coldstorage wintersembrace shatterpoint glacierlance frosty doublepick","freezing reflectiveice yeti bear","crystalicemirrors permafrost mammothiceshard","blizzard heizmann frostboundcolossus"],
+}).map(([school,tiers])=>[school,Object.freeze(tiers.map(t=>Object.freeze(t.split(" "))))])));
+const UNLOCK_ORDER=Object.fromEntries(Object.entries(SPELL_TIERS).map(([school,tiers])=>[school,tiers.flat()]));
 function unlockOrder(cards,school){
  const order=UNLOCK_ORDER[school]||[];
  const byId=new Map(orderedSpells(cards,school).map(card=>[card.id,card]));
@@ -40,7 +41,7 @@ function unlockOrder(cards,school){
 }
 const MAX_COPIES=4;
 const GRIMOIRE_LEVELS=Object.freeze([2,5,8,10,15,21]);
-function spellTier(cards,card){const i=unlockOrder(cards,card.school).findIndex(c=>c.id===card.id);return i<10?1:i<14?2:i<17?3:4;}
+function spellTier(cards,card){const i=SPELL_TIERS[card.school]?.findIndex(t=>t.includes(card.id))??-1;return i<0?4:i+1;}
 function levelTier(level){return Math.max(1,Math.min(4,Math.ceil(level/5)));}
 // Fixed stagger per damaging cast per target; delayed-only spells stagger on impact.
 const STAGGER_WEIGHT={earth:.16,lightning:.145,ice:.115,wind:.105,fire:.09,water:.085,dark:.075,nature:.065};
@@ -61,7 +62,7 @@ function staggerAmount(card){
  if(!base)return 0;
  return Math.max(5,Math.round((base*(STAGGER_WEIGHT[card.school]||.09)+(card.stunChance||card.flinchChance||card.freezeChance||0)*25)*(card.target==='all_enemies'?.82:1)/2)*2);
 }
-const YELVIN_EPIC_CARDS=Object.freeze(['flamingflamingo','flamewheel','waterprison','whale','landray','sandwarrior','claritystrike','livewire','thornyhug','briarremedy','windrazor','pressuredrop','soulghoul','cursedhold','doublepick','coldstorage']);
+const YELVIN_EPIC_CARDS=Object.freeze(['waterprison','undertow','faultlinebulwark','quicksand','chainedjavelin','thundermine','thornwrap','centaur','acidair','windfist','soulghoul','gravekeeper','flamingflamingo','reikel','reflectiveice','yeti']);
 function yelvinDeck(cards,rng=Math.random){
  const counts={"winddome":2,"jack":2,"ronin":2,"darkblast":4,"vampire":2,"soulghoul":2,"turbulence":2,"pressuredrop":2,"phantomcavalry":1,"darkgrounds":1,"windfist":2,"aromatherapy":2},result=[];
  for(const [id,count] of Object.entries(counts)){if(!cards.some(c=>c.id===id))throw Error('Missing Yelvin card: '+id);for(let i=0;i<count;i++)result.push(id);}

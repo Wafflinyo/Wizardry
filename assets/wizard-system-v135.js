@@ -90,7 +90,7 @@ function rollYelvinLoot(cards,profile,rng=Math.random){
   const p=rng();let drop;
   if(p<.45)drop=items(['huliburRoot','picoRoot','redRooSap','blueRooSap','orangeRooSap'],'common');
   else if(p<.83){drop=rng()<.5?items(['health','mana'],'uncommon'):cardDrop(1,'uncommon');if(!drop)drop=items(['health','mana'],'uncommon');}
-  else if(p<.98){const v=rng();drop=v<.34?items(['majorHealth','majorMana'],'rare'):v<.67?items(['caballLeaves'],'rare'):{kind:'gold',qty:range(60,120),rarity:'rare'};}
+  else if(p<.98){const v=rng();drop=v<.30?items(['majorHealth','majorMana'],'rare'):v<.55?items(['caballLeaves'],'rare'):v<.70?items(['raidKeyWhite'],'rare'):{kind:'gold',qty:range(60,120),rarity:'rare'};}
   else {drop=rng()<.75?cardDrop(2,'epic'):null;if(!drop)drop={kind:'gold',qty:range(200,400),rarity:'epic'};}
   if(drop.kind==='gold')gold+=drop.qty;loot.push(drop);
  }return {gold,loot,rolls};

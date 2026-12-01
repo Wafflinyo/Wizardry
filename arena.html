@@ -68,8 +68,8 @@
 .customize-menu{position:static!important;margin-top:7px;clear:both}
 @media(orientation:landscape) and (max-height:620px){.hand-assist{gap:4px;padding-top:4px}#confirmTarget,#passTurn{font-size:9px;min-height:30px;padding:5px 8px}}
 </style>
-<link rel="stylesheet" href="./assets/wizard-home-v135.css?v=0.355.212">
-<link rel="stylesheet" href="./assets/sanctuary-preview.css?v=0.355.212">
+<link rel="stylesheet" href="./assets/wizard-home-v135.css?v=0.355.213">
+<link rel="stylesheet" href="./assets/sanctuary-preview.css?v=0.355.213">
 <link rel="stylesheet" href="./assets/cards-readable-v145.css?v=0.350.0">
 <style>
 #floor21Intro{position:absolute;inset:0;z-index:30;display:flex;align-items:flex-end;padding:clamp(6px,1.5vw,18px);pointer-events:auto;background:transparent;}
@@ -273,10 +273,10 @@ body[data-screen=battle][data-field-battle="1"] #statusPopup .status-close{width
 }
 @media(prefers-reduced-motion:reduce){#fieldVitals .vial-level,body[data-screen=battle][data-field-battle="1"] #game .hand{transition:none}}
 </style>
-<link rel="stylesheet" href="./assets/story-party-hud.css?v=0.355.212"><style>#battlePartyHud{display:none}body[data-screen=battle][data-field-battle="1"] #battlePartyHud:not([hidden]){display:flex;position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;z-index:15}</style><style>#fieldWorldTop{display:none}body[data-screen=battle][data-field-battle="1"] #fieldWorldTop{display:flex;position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));align-items:center;gap:7px;z-index:20;pointer-events:none}#fieldWorldVersion{font:600 10px/1.15 system-ui;color:#e0d8c4;text-shadow:0 1px 3px #000,0 1px 3px #000}#fieldWorldVersion[hidden]{display:none!important}#fieldWorldGear{width:42px;height:42px;display:grid;place-items:center;padding:4px;border-radius:9px;background:#152a35b8;pointer-events:auto;border:1px solid #a78a56}#fieldWorldSettings{width:min(90vw,360px);background:#1c3038;color:#f2e6c9;border:1px solid #b79a61;border-radius:14px;padding:20px}#fieldWorldSettings::backdrop{background:#071015b0}#fieldWorldSettings label{display:flex;gap:10px;align-items:center;margin:16px 0}#fieldWorldSettings input{accent-color:#bda16b}#fieldWorldSettings .field-settings-actions{display:flex;gap:8px;flex-wrap:wrap}</style><link rel="stylesheet" href="./assets/world-inventory.css?v=0.355.212"><style>#fieldJoinWaiting{display:none}body[data-screen=battle][data-field-battle="1"][data-field-joining="1"] #fieldJoinWaiting{display:block;position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 90px);transform:translateX(-50%);max-width:72%;text-align:center;padding:9px 13px;border-radius:9px;background:#102532ed;border:1px solid #bca26c;color:#f4dfb5;font:600 13px system-ui;z-index:16;pointer-events:none}</style><style>@keyframes grimoireInk{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){#liveGrimoireDialog *{animation:none!important}}</style></head>
+<link rel="stylesheet" href="./assets/story-party-hud.css?v=0.355.213"><style>#battlePartyHud{display:none}body[data-screen=battle][data-field-battle="1"] #battlePartyHud:not([hidden]){display:flex;position:fixed;top:max(8px,env(safe-area-inset-top));left:8px;z-index:15}</style><style>#fieldWorldTop{display:none}body[data-screen=battle][data-field-battle="1"] #fieldWorldTop{display:flex;position:absolute;top:max(8px,env(safe-area-inset-top));right:max(8px,env(safe-area-inset-right));align-items:center;gap:7px;z-index:20;pointer-events:none}#fieldWorldVersion{font:600 10px/1.15 system-ui;color:#e0d8c4;text-shadow:0 1px 3px #000,0 1px 3px #000}#fieldWorldVersion[hidden]{display:none!important}#fieldWorldGear{width:42px;height:42px;display:grid;place-items:center;padding:4px;border-radius:9px;background:#152a35b8;pointer-events:auto;border:1px solid #a78a56}#fieldWorldSettings{width:min(90vw,360px);background:#1c3038;color:#f2e6c9;border:1px solid #b79a61;border-radius:14px;padding:20px}#fieldWorldSettings::backdrop{background:#071015b0}#fieldWorldSettings label{display:flex;gap:10px;align-items:center;margin:16px 0}#fieldWorldSettings input{accent-color:#bda16b}#fieldWorldSettings .field-settings-actions{display:flex;gap:8px;flex-wrap:wrap}</style><link rel="stylesheet" href="./assets/world-inventory.css?v=0.355.213"><style>#fieldJoinWaiting{display:none}body[data-screen=battle][data-field-battle="1"][data-field-joining="1"] #fieldJoinWaiting{display:block;position:absolute;left:50%;bottom:calc(max(10px,env(safe-area-inset-bottom)) + 90px);transform:translateX(-50%);max-width:72%;text-align:center;padding:9px 13px;border-radius:9px;background:#102532ed;border:1px solid #bca26c;color:#f4dfb5;font:600 13px system-ui;z-index:16;pointer-events:none}</style><style>@keyframes grimoireInk{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){#liveGrimoireDialog *{animation:none!important}}</style></head>
 <body data-screen="home">
 <section id="portal" aria-label="Wizardry home"></section>
-<div id="mainMenuVersion" aria-label="Game version 0.355.212">v0.355.212</div>
+<div id="mainMenuVersion" aria-label="Game version 0.355.213">v0.355.213</div>
 <main class="game" id="game">
   <header class="mast">
     <div class="brand">
@@ -392,7 +392,7 @@ body[data-screen=battle][data-field-battle="1"] #statusPopup .status-close{width
     </details>
   </section>
   <button id="fieldJoinTest" hidden type="button" style="position:absolute;top:48px;left:8px;z-index:12;padding:5px 8px;font-size:11px">Test CPU ally joins</button>
-  <div id="fieldWorldTop"><span id="fieldWorldVersion">v0.355.212</span><button id="fieldWorldGear" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><path d="M13 2h6l.7 4.2 3.1 1.8 4-1.5 3 5.2-3.3 2.7v3.2l3.3 2.7-3 5.2-4-1.5-3.1 1.8L19 30h-6l-.7-4.2-3.1-1.8-4 1.5-3-5.2 3.3-2.7v-3.2L2.2 11.7l3-5.2 4 1.5 3.1-1.8Z" fill="#344b55" stroke="#e4c999" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="16" r="5.6" fill="#13242c" stroke="#e4c999" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="#bca270"/></svg></button></div>
+  <div id="fieldWorldTop"><span id="fieldWorldVersion">v0.355.213</span><button id="fieldWorldGear" type="button" aria-label="Settings" title="Settings"><svg viewBox="0 0 32 32" width="27" height="27" aria-hidden="true"><path d="M13 2h6l.7 4.2 3.1 1.8 4-1.5 3 5.2-3.3 2.7v3.2l3.3 2.7-3 5.2-4-1.5-3.1 1.8L19 30h-6l-.7-4.2-3.1-1.8-4 1.5-3-5.2 3.3-2.7v-3.2L2.2 11.7l3-5.2 4 1.5 3.1-1.8Z" fill="#344b55" stroke="#e4c999" stroke-width="1.5" stroke-linejoin="round"/><circle cx="16" cy="16" r="5.6" fill="#13242c" stroke="#e4c999" stroke-width="1.6"/><circle cx="16" cy="16" r="2.2" fill="#bca270"/></svg></button></div>
   <div id="battlePartyHud" class="story-party-hud" hidden aria-label="Party members"></div>
   <div id="fieldJoinWaiting" role="status">Joining battle · ready for the next round</div>
   <div id="fieldVitals" aria-label="Your wizard's health and mana">
@@ -553,7 +553,7 @@ body[data-screen=battle][data-field-battle="1"] #statusPopup .status-close{width
 <script src="./assets/wind-fist-v123.js?v=0.147.0" defer></script>
 <script src="./assets/jack-v129.js?v=0.147.0" defer></script>
 <script src="./assets/croc-v134.js?v=0.147.0" defer></script>
-<script src="./assets/wizard-system-v135.js?v=0.355.212" defer></script>
+<script src="./assets/wizard-system-v135.js?v=0.355.213" defer></script>
 <script src="./assets/electrical-charge.js?v=0.151.0" defer></script>
 <script src="./assets/grill-master.js?v=0.153.0" defer></script>
 <script src="./assets/decay-strength.js?v=0.180.0" defer></script>
@@ -641,39 +641,39 @@ body[data-screen=battle][data-field-battle="1"] #statusPopup .status-close{width
 <script src="./assets/photosynthesis.js?v=4" defer></script>
 <script src="./assets/petrify.js?v=0.354.93" defer></script>
 <script src="./assets/giant-armadillo.js?v=5" defer></script>
-<script src="./assets/shatterpoint.js?v=0.355.212" defer></script>
-<script src="./assets/permafrost.js?v=0.355.212" defer></script>
-<script src="./assets/eye-of-the-storm.js?v=0.355.212" defer></script>
-<script src="./assets/ice-mammoth-charge.js?v=0.355.212" defer></script>
+<script src="./assets/shatterpoint.js?v=0.355.213" defer></script>
+<script src="./assets/permafrost.js?v=0.355.213" defer></script>
+<script src="./assets/eye-of-the-storm.js?v=0.355.213" defer></script>
+<script src="./assets/ice-mammoth-charge.js?v=0.355.213" defer></script>
 <script src="./assets/stampede.js?v=2" defer></script>
 <script src="./assets/guardian-roots.js?v=4" defer></script>
 <script src="./assets/crystal-cavern.js?v=0.354.93" defer></script>
 <script src="./assets/quicksilver.js?v=0.354.93" defer></script>
-<script src="./assets/tidal-exchange.js?v=0.355.212" defer></script>
-<script src="./assets/undertow.js?v=0.355.212" defer></script>
-<script src="./assets/hydro-serpent.js?v=0.355.212" defer></script>
+<script src="./assets/tidal-exchange.js?v=0.355.213" defer></script>
+<script src="./assets/undertow.js?v=0.355.213" defer></script>
+<script src="./assets/hydro-serpent.js?v=0.355.213" defer></script>
 <script src="./assets/fountain-youth.js?v=0.354.93" defer></script>
 <script src="./assets/hydro-cannon.js?v=0.354.93" defer></script>
 <script src="./assets/tectonic-crush.js?v=0.354.93" defer></script>
-<script src="./assets/frostbound-colossus.js?v=0.355.212" defer></script>
-<script src="./assets/winters-embrace.js?v=0.355.212" defer></script>
-<script src="./assets/tailwind.js?v=0.355.212" defer></script>
-<script src="./assets/gravekeeper.js?v=0.355.212" defer></script>
-<script src="./assets/shadow-puppeteer.js?v=0.355.212" defer></script>
-<script src="./assets/phantom-cavalry.js?v=0.355.212" defer></script>
-<script src="./assets/soul-exchange.js?v=0.355.212" defer></script>
-<script src="./assets/abyssal-devourer.js?v=0.355.212" defer></script>
-<script src="./assets/gale-griffin.js?v=0.355.212" defer></script>
-<script src="./assets/vacuum-burst.js?v=0.355.212" defer></script>
-<script src="./assets/sky-serpent.js?v=0.355.212" defer></script>
-<script src="./assets/world-vitals.js?v=0.355.212" defer></script>
-<script src="./assets/story-party-hud.js?v=0.355.212" defer></script>
-<script src="./assets/field-join-rules.js?v=0.355.212" defer></script>
-<script src="./arena.js?v=0.355.212" defer></script>
+<script src="./assets/frostbound-colossus.js?v=0.355.213" defer></script>
+<script src="./assets/winters-embrace.js?v=0.355.213" defer></script>
+<script src="./assets/tailwind.js?v=0.355.213" defer></script>
+<script src="./assets/gravekeeper.js?v=0.355.213" defer></script>
+<script src="./assets/shadow-puppeteer.js?v=0.355.213" defer></script>
+<script src="./assets/phantom-cavalry.js?v=0.355.213" defer></script>
+<script src="./assets/soul-exchange.js?v=0.355.213" defer></script>
+<script src="./assets/abyssal-devourer.js?v=0.355.213" defer></script>
+<script src="./assets/gale-griffin.js?v=0.355.213" defer></script>
+<script src="./assets/vacuum-burst.js?v=0.355.213" defer></script>
+<script src="./assets/sky-serpent.js?v=0.355.213" defer></script>
+<script src="./assets/world-vitals.js?v=0.355.213" defer></script>
+<script src="./assets/story-party-hud.js?v=0.355.213" defer></script>
+<script src="./assets/field-join-rules.js?v=0.355.213" defer></script>
+<script src="./arena.js?v=0.355.213" defer></script>
 <script src="./assets/menu-music.js?v=0.341.0" defer></script>
-<script src="./assets/sanctuary-preview.js?v=0.355.212" defer></script>
-<script src="./assets/wizard-mastery-quiz.js?v=0.355.212" defer></script>
-<script src="./assets/wizard-home-v135.js?v=0.355.212" defer></script>
+<script src="./assets/sanctuary-preview.js?v=0.355.213" defer></script>
+<script src="./assets/wizard-mastery-quiz.js?v=0.355.213" defer></script>
+<script src="./assets/wizard-home-v135.js?v=0.355.213" defer></script>
 <script src="./assets/audio-settings.js?v=0.341.0" defer></script>
 <dialog id="battleLogPanel" aria-labelledby="battleLogTitle">
   <header><strong id="battleLogTitle">Battle Log</strong><form method="dialog"><button type="submit" autofocus>Close</button></form></header>
@@ -688,5 +688,5 @@ body[data-screen=battle][data-field-battle="1"] #statusPopup .status-close{width
 .friends-dialog{width:min(520px,92vw);max-height:85dvh;overflow:auto;background:#18202d;color:#fff;border:1px solid #64748b;border-radius:12px;padding:18px;box-sizing:border-box}
 .friends-dialog::backdrop{background:#080c15b8}.friends-dialog header,.social-row,.social-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.friends-dialog header,.social-row{justify-content:space-between}.friends-dialog h2{margin:0}.friends-dialog h3{font-size:1rem;margin:16px 0 8px}.friends-dialog input,.friends-dialog select{min-width:0;background:#0c1422;color:white;border:1px solid #607087;border-radius:6px;padding:8px;font:inherit}.friends-dialog input{flex:1}.friends-dialog select{width:100%;margin-top:5px}.friends-dialog label{display:block;margin:10px 0 4px}.friends-dialog small{display:block;color:#acbccd;margin-top:3px}.friend-presence{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:1px}.friend-presence.is-online{background:#35d46b;box-shadow:0 0 5px #35d46666}.friend-presence.is-offline{background:#77838f}.social-row{border-bottom:1px solid #ffffff24;padding:8px 0}.social-row>div:first-child{overflow-wrap:anywhere;min-width:0}.friends-dialog .portal-btn{min-height:34px}.friends-dialog #friendsStatus{color:#f0cb84;min-height:1.2em;margin:6px 0}.portal-top{flex-wrap:wrap}
 </style>
-<script src="./assets/world-inventory.js?v=0.355.212" defer></script></body>
+<script src="./assets/world-inventory.js?v=0.355.213" defer></script></body>
 </html>

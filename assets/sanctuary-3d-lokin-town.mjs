@@ -77,7 +77,7 @@ export function buildLokinTown(asset,storageKey='wizardry.lokin.town.test',previ
  }
  batchStatic(paving);
  const houses=HOUSES;
- for(const [i,v] of houses.entries()){const [x,z,w,d,h,style]=v;const g=fieldProp(root,x,z);ruin(g,x,z,w,d,h,0,i+1,false,style);batchStatic(g);colliders.push(buildingFootprints[i])}
+ for(const [i,v] of houses.entries()){const [x,z,w,d,h,style]=v;const g=fieldProp(root,x,z);ruin(g,x,z,w,d,h,0,i+1,false,style);batchStatic(g);colliders.push(buildingFootprints[i]);if(i<2)points.push({id:i===0?'shevaHouse':'keyHouse',label:'Abandoned house',x,z:z+d/2+1.15,r:1.2,door:true})}
  const {x:cx,z:cz,w:cw,d:cd,h:ch}=CHAPEL;
   const cathedral=fieldProp(root,cx,cz);ruin(cathedral,cx,cz,cw,cd,ch,CHAPEL.yaw,90,true);batchStatic(cathedral);colliders.push(buildingFootprints.at(-1));
  const fountain=fieldProp(root,0,plazaZ);const basin=group(fountain,0,0,plazaZ);

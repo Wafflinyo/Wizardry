@@ -3,6 +3,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
 import {corruptVariant,corruptWizardModel} from './wizard-3d-corrupt.mjs?v=0.355.158';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
+import {createHalaGhoul} from './hala-ghoul-3d.mjs?v=0.355.213';
 import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -38,6 +39,7 @@ export async function createBattleRenderer(){
  let activeCount=1;
  asset.scene.traverse(n=>{if(n.isMesh)baseGeometries.add(n.geometry)});
  function makeEntry(unit){
+  if(['halaGhoul','ghostBaby'].includes(unit.worldLook?.variant)){const model=createHalaGhoul(T,unit.worldLook.variant==='ghostBaby'),buffer=document.createElement('canvas');buffer.width=buffer.height=224;return {root:model.root,model,buffer,ctx:buffer.getContext('2d'),stamp:-Infinity,kind:null,poseKey:null,ground:0}}
   if(unit.worldLook?.variant==='shadowling'){const model=createShadowling(T),buffer=document.createElement('canvas');buffer.width=buffer.height=224;return {root:model.root,model,buffer,ctx:buffer.getContext('2d'),stamp:-Infinity,kind:null,poseKey:null,ground:0}}
   const root=asset.scene.clone(true),materials=new Map();
   root.traverse(n=>{if(n.isMesh){

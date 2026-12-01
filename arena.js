@@ -2817,10 +2817,11 @@
     return u?.hp>0?u.statuses.filter(st=>st.kind!=="electrical_charge"&&st.kind!=="raging_waters"&&DEBUFFS.has(st.kind)):[];
   }
   function runeCount(u){
-    return u.statuses.filter(st=>!['staggered','death_ray','yelvin_barrier','yelvin_growth'].includes(st.kind)).length+(state.auras?.[u.team]?1:0);
+    return u.statuses.filter(st=>!['staggered','yelvin_barrier'].includes(st.kind)).length+(state.auras?.[u.team]?1:0);
   }
   // All personal runes share one cap, regardless of polarity or barrier
   // priority. Reapplication does not need a new slot.
+  function forceBossRune(u,mark,positiveFirst=false){const old=u.statuses.find(s=>s.kind===mark.kind);if(old)return old;while(runeCount(u)>=MAX_RUNES){const choices=u.statuses.filter(s=>!['staggered','yelvin_barrier'].includes(s.kind));if(!choices.length)break;const positive=s=>BENEFICIAL_RUNES.has(s.kind)||s.kind==='yelvin_growth'||s.kind==='ghost_babies';const victim=choices.find(s=>positive(s)===positiveFirst)||choices[0];consumeStatus(u,victim.kind);}u.statuses.push(mark);return mark;}
   function canReceiveDebuff(u,kind){
     return !!u&&u.hp>0&&(u.statuses.some(st=>st.kind===kind)||runeCount(u)<MAX_RUNES);
   }
@@ -3155,7 +3156,7 @@
     recordBattleEvent(target.name+"'s Wind Dome blocks "+(spell?.card?.name||"the incoming spell")+" and disperses.");
     return true;
   }
-  function yelvinScale(n){return (1+.25*(Math.max(1,Math.min(4,n||1))-1))/1.75;}
+  function yelvinScale(n){return [4,6,8,12][Math.max(0,Math.min(3,(n||1)-1))]/12;}
   function configureYelvin(u,n){const k=yelvinScale(n);Object.assign(u,{name:'Corrupt Yelvin',worldLook:{variant:'yelvin'},yelvinBoss:true,mana:Math.round(35*k),maxMana:Math.round(35*k),yelvinScale:k,hp:Math.round(12000*k),maxHp:Math.round(12000*k),yelvinThreshold:Math.round(2000*k),yelvinShield:Math.round(1200*k),yelvinHeal:Math.round(100*k),yelvinGrowth:0,yelvinDarkCasts:0,yelvinBarrierUsed:false,stagger:0,staggerMax:Math.round(180*(1+.5*(Math.max(1,Math.min(4,n||1))-1))),staggerBreak:false,masteries:['dark','wind'],towerDamageScale:.90,grimoire:Builds.yelvinDeck(CARDS)});u.skills=Object.fromEntries(Object.entries(u.skills||{}).filter(([key])=>['hp','mana','dark','wind'].includes(key)));startHand(u);}
   function addStagger(source,target,amount,card,spell=null,points=card?.stagger){
     if(amount<=0||!source||source.team===target.team||target.hp<=0||!target.staggerMax||!points||target.staggerBreak)return;
@@ -3163,7 +3164,7 @@
     target.stagger=Math.min(target.staggerMax,(target.stagger||0)+points);
     if(target.stagger>=target.staggerMax){target.staggerBreak=true;target.staggerUntil=state.round+1;target.statuses.push({kind:'staggered',school:'earth',value:2,expiresRound:target.staggerUntil});flash(target,'STAGGERED','#d5a8ff');recordBattleEvent(target.name+' is staggered for this round and the next; takes 30% more damage.');}
   }
-  function yelvinDarkCast(c){let mark=c.statuses.find(st=>st.kind==='yelvin_growth');if(!mark){c.yelvinGrowth=0;c.yelvinDarkCasts=0;mark={kind:'yelvin_growth',school:'dark',value:0};c.statuses.push(mark);}c.yelvinDarkCasts=(c.yelvinDarkCasts||0)+1;mark.value=c.yelvinDarkCasts;if(c.yelvinDarkCasts%5===0){c.yelvinGrowth=Math.floor(c.yelvinDarkCasts/5);flash(c,'CORRUPTION +'+c.yelvinGrowth*5+'%','#d4a0ff').yelvinGrowth=c.id;recordBattleEvent('Corrupt Yelvin grows more corrupted.');}}
+  function yelvinDarkCast(c){let mark=c.statuses.find(st=>st.kind==='yelvin_growth');if(!mark){c.yelvinGrowth=0;c.yelvinDarkCasts=0;mark={kind:'yelvin_growth',school:'dark',value:0};forceBossRune(c,mark);}c.yelvinDarkCasts=(c.yelvinDarkCasts||0)+1;mark.value=c.yelvinDarkCasts;if(c.yelvinDarkCasts%5===0){c.yelvinGrowth=Math.floor(c.yelvinDarkCasts/5);flash(c,'CORRUPTION +'+c.yelvinGrowth*5+'%','#d4a0ff').yelvinGrowth=c.id;recordBattleEvent('Corrupt Yelvin grows more corrupted.');}}
   function beginYelvinRay(boss,preview=false){state.skipCue={source:boss.id,remaining:2400,deathRay:alive(0).map(t=>t.id),preview};recordBattleEvent('Corrupt Yelvin unleashes Death Ray.');paintUI();}
   function impactYelvinRay(cue){if(cue.applied)return;cue.applied=true;const boss=getUnit(cue.source);if(!boss)return;for(const id of cue.deathRay){const t=getUnit(id);if(!t?.hp)continue;const mark=consumeStatus(t,'death_ray'),amount=Math.round((100+50*(mark?.value||0))*boss.yelvinScale);const dealt=loseHp(boss,t,absorbBarrierDamage(t,cue.preview?Math.min(amount,Math.max(0,t.hp-1)):amount));if(t.hp<=0)t.defeatElapsedMs=0;flash(t,'DEATH RAY −'+dealt,'#db9cff');}paintUI();}
   function previewYelvinMechanic(which){
@@ -3495,7 +3496,7 @@
       const directDamage=oldHp-target.hp;
       if(source.yelvinBoss&&source.team!==target.team&&card?.school==='dark'&&base>0&&directDamage>0&&spell&&!spell.yelvinGrowthScored){spell.yelvinGrowthScored=true;yelvinDarkCast(source);}
       if(source.yelvinBoss&&source.team!==target.team&&target.hp>0&&base>0&&directDamage>0){
-        const seen=spell?(spell.deathRayTargets??={}):null;if(!seen||!seen[target.id]){if(seen)seen[target.id]=true;const mark=target.statuses.find(st=>st.kind==='death_ray');if(mark)mark.value++;else target.statuses.push({kind:'death_ray',school:'dark',value:1,sourceId:source.id});flash(target,'DEATH RAY ×'+(mark?.value||1),'#cba2ff');}
+        const seen=spell?(spell.deathRayTargets??={}):null;if(!seen||!seen[target.id]){if(seen)seen[target.id]=true;const mark=target.statuses.find(st=>st.kind==='death_ray');if(mark)mark.value++;else forceBossRune(target,{kind:'death_ray',school:'dark',value:1,sourceId:source.id},true);flash(target,'DEATH RAY ×'+(mark?.value||1),'#cba2ff');}
       }
       addStagger(source,target,directDamage,card,spell);
       if(spell?.puppetCurseMark&&source.team!==target.team&&source.id===spell.puppetCurseCaster)spell.puppetCurseTotal=(spell.puppetCurseTotal||0)+Math.max(0,directDamage);

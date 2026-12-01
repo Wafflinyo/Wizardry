@@ -229,7 +229,7 @@ function awardFloor(cards,profile,floor,winId,rng=Math.random){
  const p={...profile,rogue:cleanRogue(profile.rogue,cards,profile.masteries),lastTowerWin:winId};p.rogue.gold+=goldReward(floor);
  if(rogueFloor(profile)!==floor)return p;
  if(p.towerCleared){p.rogue.replayFloor=floor===21?1:floor+1;return p;}
- p.level=Math.min(MAX_LEVEL,p.level+1);p.finalBossUnlocked=!!p.finalBossUnlocked||floor>=20;p.towerCleared=floor===21;
+ const next=awardFieldXp(cards,p,towerXpReward(floor));Object.assign(p,next);p.finalBossUnlocked=!!p.finalBossUnlocked||(floor>=20&&p.level>=MAX_LEVEL)||floor===21;p.towerCleared=floor===21;
  if(p.towerCleared){p.rogue.replayFloor=1;return queueReachedOffers(cards,p,rng);}
  return queueReachedOffers(cards,p,rng);
 }
@@ -260,7 +260,9 @@ function normalize(input,cards,progression=false){
  const name=String(p.name||'').trim().replace(/[\u0000-\u001f]/g,'').slice(0,24);if(name.length<2)throw Error('Choose a wizard name with 2–24 characters.');
  return {...gearLook(p),lootHat:equippedLootHat({...p,masteries})?.id||null,...(rogue?{rogue}:{}),id:typeof p.id==='string'?p.id.slice(0,60):'',name,level,masteries,skills,deck,...(Number.isFinite(p.xp)?{xp:level>=MAX_LEVEL?0:Math.max(0,Math.floor(p.xp)),xpToNext:fieldXpToNext(level)}:{}),finalBossUnlocked:level>=20&&(p.finalBossUnlocked===true||p.towerCleared===true||level===MAX_LEVEL),towerCleared:level>=20&&p.finalBossUnlocked===true&&p.towerCleared===true,lastTowerWin:typeof p.lastTowerWin==='string'?p.lastTowerWin.slice(0,60):'',hat:['hood','top','round','wide','scholar'].includes(p.hat)?p.hat:'pointed',robe:'classic',headHair:["medium","long","curlyMedium","curlyLong"].includes(p.headHair)?p.headHair:"none",facialHair:p.facialHair==='none'?'none':'original',robeColor:Object.hasOwn(clothingOptions,p.robeColor)?p.robeColor:colors[0],hatColor:Object.hasOwn(clothingOptions,p.hatColor)?p.hatColor:colors[0],skinColor:skins.includes(p.skinColor)?p.skinColor:skins[0]};
 }
-function fieldXpToNext(level){const n=Math.max(1,Math.floor(Number(level)||1))-1;return n>=MAX_LEVEL-1?0:100+45*n+12*n*n}
+const FIELD_XP_THRESHOLDS=Object.freeze([100,157,238,343,650,900,1200,1500,1900,2600,3300,4100,5000,6000,7800,9500,11500,13800,16400,19500]);
+function fieldXpToNext(level){const n=Math.max(1,Math.floor(Number(level)||1))-1;return n>=MAX_LEVEL-1?0:FIELD_XP_THRESHOLDS[n]}
+function towerXpReward(floor){const n=Math.max(1,Math.min(MAX_LEVEL,Math.floor(Number(floor)||1)));return n<5?fieldXpToNext(n):300+35*n;}
 function fieldReward(level,kind){const l=Math.max(1,Math.min(MAX_LEVEL,Math.floor(level)||1)),factor=kind==='shadowling'?1.15:kind==='corrupt'?1.10:1;return {xp:Math.round((25+5*l)*factor),gold:Math.round((18+5*l)*factor)}}
 function awardFieldXp(cards,profile,amount){
  const p={...profile};let xp=Math.max(0,Math.floor(Number(p.xp)||0))+Math.max(0,Math.floor(Number(amount)||0));
@@ -294,5 +296,5 @@ function makeDeck(cards,masteries,rng=Math.random){const legal=shuffle(cards.fil
 function cpu(cards,index=0,rng=Math.random,level=MAX_LEVEL){const masteries=shuffle(elements,rng).slice(0,2),skills={hp:0,mana:0};for(const e of masteries)skills[e]=0;for(let i=0;i<baseline(level).points;i++){const keys=['hp','mana',...masteries];skills[keys[Math.floor(rng()*keys.length)]]++;}
  const bag=cards.filter(c=>masteries.includes(c.school)).flatMap(c=>[c.id,c.id,c.id]),deck=shuffle(bag,rng).slice(0,24);
  return normalize({name:['Ash','Mira','Rune','Vesper','Bram','Nyx','Sora','Rowan'][index%8]+' '+names[masteries[0]],level,masteries,skills,deck,robeColor:colors[Math.floor(rng()*colors.length)],hatColor:colors[Math.floor(rng()*colors.length)],skinColor:skins[Math.floor(rng()*skins.length)]},cards);}
-root.WizardryBuilds={LEGENDARY_DROP_CHANCE,LOOT_RARITY_CHANCES,rollLootRarity,LOOT_HATS,equippedLootHat,MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,yelvinMinionDeck,rollYelvinLoot,rollHalaLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
+root.WizardryBuilds={LEGENDARY_DROP_CHANCE,LOOT_RARITY_CHANCES,rollLootRarity,LOOT_HATS,equippedLootHat,MAX_LEVEL,GRIMOIRE_LEVELS,YELVIN_EPIC_CARDS,yelvinDeck,yelvinMinionDeck,rollYelvinLoot,rollHalaLoot,spellTier,levelTier,staggerAmount,grantSpell,rollCardDrop,queueReachedOffers,elements,names,colors,clothingColors,clothingOptions,skins,gear,gearLook,baseline,normalize,stats,fieldXpToNext,towerXpReward,fieldReward,awardFieldXp,fieldEnemyBalance,masteryPercentPerPoint,masteryBonusPercent,multiplier,healAmount,healing,effectText,rollVariant,range,MAX_COPIES,orderedSpells,unlockOrder,unlockLevel,unlockedSpells,deckSize,progressionDeck,makeDeck,cpu,rogueStarter,rogueSchedule,migrateRogue,availableSpells,copyLimit,fillOwned,rogueFloor,goldReward,libraryPrice,awardFloor,chooseOffer,buySpell,shuffle};
 })(typeof window!=='undefined'?window:globalThis);

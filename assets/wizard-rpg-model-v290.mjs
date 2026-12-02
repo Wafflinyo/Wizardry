@@ -7,7 +7,7 @@ export function refineActionWizard(T,model,look){
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0);
  // Equipment lives in independent rig-mounted asset slots, not in the body.
  const equipment={robe:{traveler:[],duelist:[],none:[]},boots:{tall:[],short:[],none:[]},bracers:{leather:[],none:[]},cape:{short:[],none:[]}};
- const selected={robe:'traveler',boots:'tall',bracers:'leather',cape:'short'};let capture=null;
+ const selected={robe:'traveler',boots:'tall',bracers:'none',cape:'none'};let capture=null;
  function slot(kind,id){capture=kind?[kind,id]:null;}
  function register(o){if(capture){const [kind,id]=capture;o.name='RPG_Equipment_'+kind+'_'+id+'_'+equipment[kind][id].length;equipment[kind][id].push(o);}return o;}
  function showBase(prefix,on){model.traverse(n=>{if(n.name.startsWith(prefix)){n.visible=on;n.scale.setScalar(on?1:0);}});}
@@ -106,6 +106,7 @@ export function refineActionWizard(T,model,look){
  // Alternate independently mounted tunic with a distinct cross-front silhouette.
  slot('robe','duelist');loft(spine,[[-.06,.193,.145],[.10,.212,.154],[.29,.261,.169],[.40,.296,.163],[.48,.211,.135],[.55,.127,.108]],cloth,16);loft(spine,[[.47,.163,.125],[.55,.14,.112]],dark,12,false);line(spine,[[-.19,.43,.13],[.02,.26,.185],[.17,.08,.145]],trim,.011);loft(pelvis,[[.045,.212,.16],[.10,.219,.167],[.15,.206,.16]],leather,12);box(pelvis,.073,.065,.023,trim,.07,.10,.175);
  for(const s of [-1,1]){const g=group(pelvis,s*.105,.055,.115);patch(g,[[-.10,0,.02],[.10,0,.02],[.12,-.22,.065],[-.11,-.29,.06]],[0,1,2,0,2,3],panelMat);line(g,[[-.11,-.29,.065],[.12,-.22,.07]],trim,.006);panels.push({g,s,back:false});}
+ for(const kind of ['traveler','duelist']){slot('robe',kind);for(const side of [-1,1]){const knee=find('Knee '+side);loft(knee,[[-.39,.058,.064],[-.26,.066,.071],[-.13,.076,.079],[-.02,.084,.085],[.035,.086,.087]],dark,12);}}
  slot(null);
  // Narrower pointed hat and restrained traveler's cap. Existing fitted hood is reused.
  const pointed=find('Hat attachment'),top=find('Hat_Top'),hood=find('Hat_Hood');

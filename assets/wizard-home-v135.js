@@ -322,6 +322,7 @@ function launchTownBattlePreview(){
  function partyDisplay(data){try{const frame=storyFrame();frame?.WizardryPartyUpdate?.(data);const key=JSON.stringify(Object.entries(data?.members||{}).map(([id,m])=>[id,m.profile?.level,m.pos?.level,m.profile?.skills]));if(view==='battle'&&(!data||key!==battlePartyHudKey||performance.now()-battlePartyHudAt>=450)){battlePartyHudKey=key;battlePartyHudAt=performance.now();window.WizardryPartyHud.draw(el('battlePartyHud'),data,(id,look)=>frame?.WizardryPartyPortrait?.(id,look),p=>B.stats(p));}}catch(e){console.warn('Party HUD:',e)}}
  let bossPrompt=null,bossEntering=null,bossPromptId=null,bossWaiting=null;
  window.WizardryBossPromptOpen=()=>!!bossPrompt?.open;
+ window.WizardryBossArrivalLocked=()=>{const p=storyParty,b=p?.data?.encounter;return !!(b?.status==='vote'&&b.accepted?.[p.peer]&&Object.keys(b.members||{}).every(id=>b.accepted?.[id]));};
  window.WizardryPartyBossPending=()=>storyParty?.data?.encounter?.status==='vote';
  function yelvinDialogue(portrait,lines,bossName='Corrupt Yelvin'){
   return new Promise(resolve=>{const d=document.createElement('dialog');d.className='world-inventory';d.style.cssText='width:min(720px,92vw);max-height:85dvh;padding:24px;';document.body.append(d);bossPrompt=d;d.oncancel=e=>e.preventDefault();let i=0;
@@ -352,14 +353,15 @@ function launchTownBattlePreview(){
    if(!b.accepted?.[data.peer]&&bossPromptId!==b.id&&pos&&!pos.cutscene&&!pos.battle&&!bossPrompt?.open){
     bossPromptId=b.id;const d=document.createElement('dialog');bossPrompt=d;d.className='world-inventory';document.body.append(d);
     const p=document.createElement('h2');p.textContent='Join '+bossTitles[b.rogue]+' Boss Fight?';d.append(p);
-    const hint=document.createElement('p');hint.textContent='Accept now, then travel to the boss entrance. Everyone must arrive before the cutscene begins.';d.append(hint);d.oncancel=e=>e.preventDefault();
+    const hint=document.createElement('p');hint.textContent='Accept to teleport to the boss chamber once everyone agrees. The cutscene starts when the entire party has loaded in.';d.append(hint);d.oncancel=e=>e.preventDefault();
     for(const [label,accept] of [['Accept',true],['Deny',false]]){const button=document.createElement('button');button.textContent=label;button.onclick=async()=>{for(const btn of d.querySelectorAll('button'))btn.disabled=true;try{const next=await partyRequest('bossreply',{accept,pos:storyPos()});d.close();d.remove();if(bossPrompt===d)bossPrompt=null;applyParty(next);storyFrame()?.focus();}catch(e){for(const btn of d.querySelectorAll('button'))btn.disabled=false;p.textContent=e.message;}};d.append(button);}d.showModal();
    }
    if(b.accepted?.[data.peer]){
     if(bossPrompt?.open&&bossPromptId===b.id){bossPrompt.close();bossPrompt.remove();bossPrompt=null;}
     if(!bossWaiting){bossWaiting=document.createElement('aside');bossWaiting.setAttribute('role','status');bossWaiting.style.cssText='position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:9999;padding:9px 14px;background:#152431ee;color:#f4e7c9;border:1px solid #b79a61;border-radius:10px;max-width:90vw;display:flex;align-items:center;gap:12px;font:13px system-ui;';const status=document.createElement('span');bossWaiting.append(status);const cancel=document.createElement('button');cancel.textContent='Cancel';cancel.onclick=async()=>{try{applyParty(await partyRequest('bossreply',{accept:false,pos:storyPos()}));storyFrame()?.focus();}catch(e){status.textContent=e.message;}};bossWaiting.append(cancel);document.body.append(bossWaiting);}
     const total=Object.keys(b.members||{}).length,accepted=Object.keys(b.accepted||{}).length,arrived=Object.keys(b.arrived||{}).length;
-    bossWaiting.firstChild.textContent=bossTitles[b.rogue]+' · '+accepted+'/'+total+' accepted · '+arrived+'/'+total+' arrived'+(b.arrived?.[data.peer]?' · Waiting at entrance':' · Travel to '+(b.rogue==='fana'?'Fana’s room':'the boss gate'));
+    bossWaiting.firstChild.textContent=bossTitles[b.rogue]+' · '+accepted+'/'+total+' accepted · '+arrived+'/'+total+' arrived'+(accepted<total?' · Waiting for approval':b.arrived?.[data.peer]?' · Waiting for party to load':' · Teleporting to chamber');
+    if(accepted===total&&!b.arrived?.[data.peer]&&!party.bossArrivalLoading&&pos&&!pos.cutscene&&!pos.battle){party.bossArrivalLoading=b.id;void Promise.resolve(frame?.WizardryPrepareBossArrival?.(b)).catch(e=>console.warn('Boss teleport',e)).finally(()=>{if(party.bossArrivalLoading===b.id)party.bossArrivalLoading=null;if(storyParty===party&&!storyPartyBusy)void pollStoryParty();});}
    }
    return;
   }
@@ -368,7 +370,7 @@ function launchTownBattlePreview(){
    const start=()=>{if(storyParty!==party||party.data?.encounter?.id!==b.id||party.data.encounter.status!=='active'||view!=='story3d'||fieldEncounter){if(bossEntering===b.id)bossEntering=null;return;}
     const frame=storyFrame();const enter=b.rogue==='fana'?frame?.WizardryEnterFana:b.rogue==='halaGhoul'?frame?.WizardryEnterHala:frame?.WizardryEnterYelvin;
     void Promise.resolve(enter?.(b)).then(ok=>{if(!ok&&bossEntering===b.id)bossEntering=null;}).catch(e=>{console.warn('Boss entrance',e);if(bossEntering===b.id)bossEntering=null;});};
-   setTimeout(start,Math.max(0,Math.min(1800,(b.startAt||0)-Date.now())));
+   setTimeout(start,Math.max(0,Math.min(1800,(b.startAt||0)-(data.members?.[data.peer]?.seen||Date.now()))));
   }
  }
  async function waitForBossParty(party,b){

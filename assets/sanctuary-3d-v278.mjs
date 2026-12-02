@@ -20,7 +20,7 @@ import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoin
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.215';
 import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.269';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.253';
-import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.248';
+import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.279';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
 const isHouse=id=>['shevaHouse','keyHouse','tailor','amuletShop','lorenzoShop'].includes(id);
 const isChapel=id=>['chapel','chapelBasement','chapelBoss','halaChamber','chapelRest'].includes(id);

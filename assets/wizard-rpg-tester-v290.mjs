@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
-import {refineActionWizard} from './wizard-rpg-model-v290.mjs?v=0.355.300';
-import {createRpgMotion} from './wizard-rpg-motion-v290.mjs?v=0.355.300';
+import {refineActionWizard} from './wizard-rpg-model-v290.mjs?v=0.355.301';
+import {createRpgMotion} from './wizard-rpg-motion-v290.mjs?v=0.355.301';
 const el=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 async function init(){
  const stage=el('stage'),canvas=el('view'),renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
@@ -34,14 +34,14 @@ async function init(){
  const modelCamera=new T.OrthographicCamera(-2,2,2,-2,.1,40);
  let modelMode=false,modelYaw=0,battlePose=null,previewPointer=null,previewLastX=0,previewTime=0,previewAction='idle';
  function resetPreview(){motion.stopCast();previewTime=0;previewAction=el('modelAnimation').value;if(previewAction==='cast')motion.startCast();if(previewAction.startsWith('roll-')){const dirs={'roll-forward':[0,1],'roll-back':[0,-1],'roll-left':[-1,0],'roll-right':[1,0]};motion.startRoll(...dirs[previewAction]);}}
- function animatePreview(dt){previewTime+=dt;if(previewAction==='cast'){if(previewTime<=motion.castDuration)motion.cast(dt,0,0,false);else{motion.stopCast();motion.walk(dt,0,0,false);if(previewTime>1.35)resetPreview();}}else if(previewAction.startsWith('roll-')){const duration=previewAction==='roll-back'?.56:.68;if(previewTime-dt<duration)motion.roll(dt,Math.min(1,previewTime/duration));else{motion.walk(dt,0,0,false);if(previewTime>1.55)resetPreview();}}else{const gait={idle:[0,0],walk:[0,1.65],run:[0,4.35],left:[-5.65,0],right:[5.65,0],back:[0,-4.9]}[previewAction]||[0,0];motion.walk(dt,...gait,['left','right','back'].includes(previewAction));}}
+ function animatePreview(dt){previewTime+=dt;if(previewAction==='cast'){if(previewTime<=motion.castDuration)motion.cast(dt,0,0,false);else{motion.stopCast();motion.walk(dt,0,0,false);if(previewTime>1.35)resetPreview();}}else if(previewAction.startsWith('roll-')){const duration=previewAction==='roll-back'?.78:.88;if(previewTime-dt<duration)motion.roll(dt,Math.min(1,previewTime/duration));else{motion.walk(dt,0,0,false);if(previewTime>duration+.85)resetPreview();}}else{const gait={idle:[0,0],walk:[0,1.65],run:[0,4.35],left:[-5.65,0],right:[5.65,0],back:[0,-4.9]}[previewAction]||[0,0];motion.walk(dt,...gait,['left','right','back'].includes(previewAction));}}
  el('modelAnimation').onchange=resetPreview;
  function frameModel(){const aspect=Math.max(.25,stage.clientWidth/Math.max(1,stage.clientHeight)),zoom=Number(el('modelZoom').value)||100,span=Math.max(1.56,1.02/aspect)*100/zoom;modelCamera.left=-span*aspect;modelCamera.right=span*aspect;modelCamera.top=span;modelCamera.bottom=-span;modelCamera.position.set(0,1.94,6);modelCamera.lookAt(0,1.22,0);modelCamera.updateProjectionMatrix();}
  function setModelYaw(yaw){modelYaw=yaw;actor.rotation.y=yaw;}
  function setModelMode(on){if(on===modelMode)return;clearInput();previewPointer=null;cancelCast();roll=null;velocity.set(0,0,0);
   if(on){battlePose={position:actor.position.clone(),yaw:actor.rotation.y};modelMode=true;modelScene.add(actor);actor.position.set(0,0,0);setModelYaw(0);motion.walk(0,0,0,false);resetPreview();}
   else{motion.stopCast();modelMode=false;scene.add(actor);actor.position.copy(battlePose.position);actor.rotation.y=battlePose.yaw;battlePose=null;motion.walk(0,0,0,!!target);camFocus.copy(actor.position);aimSource='none';pointerValid=false;notice('Battle testing resumed');}
-  document.body.dataset.testerMode=on?'model':'battle';el('customizeWizard').textContent=on?'Back to Battle Testing':'Customize Wizard';el('customizeWizard').setAttribute('aria-pressed',String(on));el('testerSubtitle').textContent=on?'Model testing · refined wizard':'Real-time combat · prototype 0.355.300';canvas.setAttribute('aria-label',on?'Refined wizard model. Drag to rotate.':'Real-time wizard training arena');resize();if(!on)canvas.focus({preventScroll:true});
+  document.body.dataset.testerMode=on?'model':'battle';el('customizeWizard').textContent=on?'Back to Battle Testing':'Customize Wizard';el('customizeWizard').setAttribute('aria-pressed',String(on));el('testerSubtitle').textContent=on?'Model testing · refined wizard':'Real-time combat · prototype 0.355.301';canvas.setAttribute('aria-label',on?'Refined wizard model. Drag to rotate.':'Real-time wizard training arena');resize();if(!on)canvas.focus({preventScroll:true});
  }
  el('customizeWizard').onclick=()=>setModelMode(!modelMode);
  el('backToBattle').onclick=()=>setModelMode(false);
@@ -60,7 +60,7 @@ async function init(){
  let target=null,tabDown=false,tabStart=0,tabClicked=false,clock=0,cast=null,roll=null,rollCD=0,spellCD=0,mana=100,aiming=false,heldAbility=false,velocity=V(),last=performance.now(),message='Ready',messageUntil=0,mouse=V(0,0,-4),pointer=new T.Vector2(0,0),pointerValid=false,keys=new Set(),projectiles=[],particles=[];
  const moveStick=new T.Vector2(),lookStick=new T.Vector2(),touchAim=V(0,0,-1);
  let aimSource='none',mobileTargetMode=false;
- const ray=new T.Raycaster(),plane=new T.Plane(V(0,1,0),0),range=9.5,spellCost=12,rollDuration=.68,rollDistance=3.1,boltSpeed=32;
+ const ray=new T.Raycaster(),plane=new T.Plane(V(0,1,0),0),range=9.5,spellCost=12,rollDuration=.88,rollDistance=3.1,boltSpeed=32;
  const reticle=ring(0x86d4e7,.23);scene.add(reticle);const radiusRing=ring(0x8ecbde,range);radiusRing.material.opacity=.34;radiusRing.visible=false;scene.add(radiusRing);
  const aimLine=new T.Mesh(new T.PlaneGeometry(.36,1),new T.MeshBasicMaterial({color:0x72cde9,side:T.DoubleSide,transparent:true,opacity:.27,depthWrite:false}));aimLine.rotation.x=-Math.PI/2;aimLine.visible=false;scene.add(aimLine);
  const castLight=new T.PointLight(0x83dbff,0,3.4);actor.add(castLight);castLight.position.set(0,1.2,.5);
@@ -78,7 +78,7 @@ async function init(){
  function aimPoint(){const delta=target?target.g.position.clone().sub(actor.position):aimDirection();delta.y=0;if(!target&&aimSource==='stick'&&delta.lengthSq()>.001)delta.setLength(range);else if(!target&&aimSource==='none')delta.setLength(range);if(delta.length()>range)delta.setLength(range);return actor.position.clone().add(delta);}
  function beginCast(){if(cast||roll||spellCD>0||mana<spellCost){notice(roll?'Cannot cast during a roll':cast?'Already casting':spellCD>0?'Ability cooling down':'Not enough mana');return false;}aiming=false;heldAbility=false;cast={elapsed:0,point:aimPoint(),target};motion.startCast();notice('Casting Arcane Bolt…');return true;}
  function cancelCast(){if(!cast)return false;cast=null;motion.stopCast();charge.visible=false;castLight.intensity=0;return true;}
- function startRoll(){if(modelMode||roll||rollCD>0)return;mobileTargetMode=false;const cancelled=cancelCast();aiming=false;heldAbility=false;let dir=direction();if(dir.lengthSq()<.01&&velocity.lengthSq()>.04)dir=velocity.clone();if(dir.lengthSq()<.01)dir=V(Math.sin(actor.rotation.y),0,Math.cos(actor.rotation.y));dir.normalize();const local=localVector(dir);motion.startRoll(local.x,local.z);roll={elapsed:0,dir,start:actor.position.clone(),yaw:actor.rotation.y,backflip:local.z<-.65,duration:local.z<-.65?.56:rollDuration};rollCD=1.35;velocity.set(0,0,0);notice((cancelled?'Cast cancelled · ':'')+(roll.backflip?'Backward roll':'Dodge roll'));}
+ function startRoll(){if(modelMode||roll||rollCD>0)return;mobileTargetMode=false;const cancelled=cancelCast();aiming=false;heldAbility=false;let dir=direction();if(dir.lengthSq()<.01&&velocity.lengthSq()>.04)dir=velocity.clone();if(dir.lengthSq()<.01)dir=V(Math.sin(actor.rotation.y),0,Math.cos(actor.rotation.y));dir.normalize();const local=localVector(dir);motion.startRoll(local.x,local.z);roll={elapsed:0,dir,start:actor.position.clone(),yaw:actor.rotation.y,backflip:local.z<-.65,duration:local.z<-.65?.78:rollDuration};rollCD=1.35;velocity.set(0,0,0);notice((cancelled?'Cast cancelled · ':'')+(roll.backflip?'Backward roll':'Dodge roll'));}
  function abilityDown(){if(modelMode||roll||cast)return;mobileTargetMode=false;const mode=el('castMode').value;if(mode==='quick')beginCast();else{aiming=true;heldAbility=mode==='hold';}}
  function abilityUp(){if(heldAbility&&aiming){heldAbility=false;beginCast();}}
  window.addEventListener('keydown',e=>{if(modelMode)return;if(e.target.matches?.('input,select,textarea,[contenteditable=true]')&&e.code!=='Escape')return;const code=e.code;if(['Tab','Space','Digit1','Escape','KeyW','KeyA','KeyS','KeyD'].includes(code))e.preventDefault();keys.add(code);if(e.repeat)return;if(code==='Tab'){tabDown=true;tabStart=clock;tabClicked=false;}else if(code==='Space')startRoll();else if(code==='Digit1')abilityDown();else if(code==='Escape'){aiming=false;heldAbility=false;cancelCast();lock(null);}});

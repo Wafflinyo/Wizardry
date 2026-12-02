@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {buildVerto,VERTO_STORE} from './sanctuary-3d-verto.mjs?v=0.355.267';
+import {buildVerto,VERTO_STORE} from './sanctuary-3d-verto.mjs?v=0.355.268';
 import {createBossEntrance} from './boss-entrance.mjs?v=0.355.248';
 import {MANOR_ZONES,buildManor} from './sanctuary-3d-manor.mjs?v=0.355.258';
 import {mountWorldMap} from './world-map.mjs?v=0.355.250';
@@ -7,8 +7,8 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.249';
 import {addBattleAnimations} from './wizard-3d-motion.mjs?v=0.355.135';
 import {randomWizardLook} from './wizard-3d-battle.mjs?v=0.355.248';
-import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.267';
-import {WORKSHOP} from './lorenzo-workshop.mjs?v=0.355.267';
+import {buildOutdoor} from './sanctuary-3d-outdoor.mjs?v=0.355.268';
+import {WORKSHOP} from './lorenzo-workshop.mjs?v=0.355.268';
 import {buildInterior} from './sanctuary-3d-interiors.mjs?v=0.355.226';
 import {createDaiDiara,DAI_DIALOGUE} from './sanctuary-3d-dai-diara.mjs?v=0.355.135';
 import {readStory,storyUI} from './sanctuary-3d-story.mjs?v=0.355.249';
@@ -17,7 +17,7 @@ import {createElora,ELORA_GREETING} from './sanctuary-3d-elora.mjs?v=0.355.159';
 import {buildForest,FIELD_SLOTS} from './sanctuary-3d-forest.mjs?v=0.355.249';
 import {buildLokinRoad,LOKIN_RETURN,LOKIN_ENTRY_YAW,LOKIN_LAYOUT,rotateLokinPoint} from './sanctuary-3d-lokin-road.mjs?v=0.355.248';
 import {buildLokinTown,LOKIN_TOWN_SPAWN,LOKIN_TOWN_RETURN} from './sanctuary-3d-lokin-town.mjs?v=0.355.215';
-import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.267';
+import {moveKey,routeIds,routeCrossing,doorwayCrossing,withinInteraction,manorArrivalLocks,releaseManorArrivalLocks} from './world-controls.mjs?v=0.355.268';
 import {addSample,sampleMotion,fieldSlot} from './world-net-motion.mjs?v=0.355.253';
 import {buildChapel,CHAPEL_STAIRS,BOSS_GATE} from './sanctuary-3d-chapel.mjs?v=0.355.248';
 import {YELVIN_LOOK,applyYelvinModel} from './yelvin-3d.mjs?v=0.355.193';
@@ -66,7 +66,7 @@ try{
   const [x,z]=rotateLokinPoint(savedLocation.x,savedLocation.z);
   savedLocation={...savedLocation,x,z,yaw:Number.isFinite(savedLocation.yaw)?savedLocation.yaw+Math.PI/2:LOKIN_ENTRY_YAW,lokinLayout:LOKIN_LAYOUT};
  }
- const previewParams=new URLSearchParams(location.search),lorenzoPage=!story&&location.pathname.endsWith('/lorenzo-preview-v267.html'),lorenzoInterior=!story&&(previewParams.get('start')==='amulet'||lorenzoPage&&previewParams.get('room')==='shop');
+ const previewParams=new URLSearchParams(location.search),lorenzoPage=!story&&/\/lorenzo-preview-v26[78]\.html$/.test(location.pathname),lorenzoInterior=!story&&(previewParams.get('start')==='amulet'||lorenzoPage&&previewParams.get('room')==='shop');
  const lorenzoPreview=!story&&!lorenzoInterior&&(lorenzoPage&&previewParams.get('room')!=='outside'||previewParams.get('cutscene')==='lorenzo');
  const vertoPreview=!story&&(lorenzoPreview||lorenzoInterior||lorenzoPage||previewParams.get('start')==='verto');const lokinPreview=!story&&new URLSearchParams(location.search).get('start')==='lokin',townPreview=!story&&new URLSearchParams(location.search).get('start')==='town';
  const cutscenePreview=!story&&['fana','yelvin'].includes(new URLSearchParams(location.search).get('cutscene'))?new URLSearchParams(location.search).get('cutscene'):null;
@@ -529,7 +529,7 @@ try{
  const wait=ms=>new Promise(r=>setTimeout(r,ms));
  let portalRetryAt=0;
  function showTownBanner(){const banner=el('townBanner');if(!banner)return;const name=inside==='vertoPico'?'Verto Pico':inside==='lokinTown'?'Lokin Sanctuary':!inside?'Lupen Sanctuary':null;banner.classList.remove('show');if(!name)return;banner.textContent=name;void banner.offsetWidth;banner.classList.add('show');}
- async function switchZone(id,approvedBoss=null){if(id==='lorenzoShop'&&workshopState().stage!==4){toast='Lorenzo’s workshop is still under construction.';toastUntil=performance.now()+3000;return false;}const stairSide=id.endsWith('Left')?-1:1;if(/^manorSecond(?:Left|Right)$/.test(id))id='manorSecond';else if(/^manorGroundReturn(?:Left|Right)$/.test(id))id='manorGroundReturn';if(vertoPreview&&previewMerchantUnlocked&&['amuletShop','amuletExit'].includes(id)){if(transitioning||merchantScene||bossScene)return false;transitioning=true;resetInput();fade.classList.add('black');await wait(280);location.assign('./lorenzo-preview-v267.html?room='+(id==='amuletShop'?'shop':'outside')+'&v=0.355.267');return true;}if(id==='amuletShop'&&!merchantQuest()?.unlocked){if(!merchantScene&&!bossScene&&!encounter&&!transitioning)void merchantWindowScene();return false;}if(id==='tailor'&&(parent.WizardryReadShevaQuest?.()?.stage!==3||reunion)){toast='The door is locked.';toastUntil=performance.now()+3000;portalRetryAt=performance.now()+1000;return false;}if(id==='vertoPico'&&!vertoPreview&&!parent.WizardryReadFanaFavor?.()?.favorAccepted){toast='The road is blocked.';toastUntil=performance.now()+3000;portalRetryAt=performance.now()+1000;return false;}const teleport=id==='teleportLokin'||id==='teleportLupen';if(teleport&&(parent.WizardryReadShevaQuest?.()?.stage===2||merchantQuest()?.stage===2)){toast='You can’t teleport with an escort.';toastUntil=performance.now()+3500;return false}if(teleport&&!quest?.shrine)return false;if(id==='halaGate'){if(!parent.WizardryHalaKey?.('has')&&!battlePreview){toast='The door is locked.';toastUntil=performance.now()+3000;portalRetryAt=performance.now()+1200;return false}if(encounter||transitioning||performance.now()<portalRetryAt)return false;portalRetryAt=performance.now()+1800;resetInput();try{await parent.WizardryRequestHala?.();}catch(e){toast=e.message;toastUntil=performance.now()+4000;}return;}if(id==='yelvinGate'){if(quest?.stage>=1)return switchZone('chapelBoss');if(encounter||transitioning||performance.now()<portalRetryAt)return;portalRetryAt=performance.now()+1800;resetInput();try{await parent.WizardryRequestYelvin?.();}catch(e){toast=e.message;toastUntil=performance.now()+4000;}return;}if(battlePreview&&!['chapel','chapelBasement','chapelBoss','chapelExit','halaChamber','chapelRest'].includes(id)){toast='Lokin combat preview · return via Settings.';toastUntil=performance.now()+2500;portalRetryAt=performance.now()+1000;return;}if(transitioning||(!['chapelBoss','halaChamber'].includes(id)&&performance.now()<portalRetryAt))return false;cancelVictoryDance();returnCamera=null;camera.far=100;camera.updateProjectionMatrix();transitioning=true;near=null;interact.disabled=true;el('townBanner')?.classList.remove('show');fade.classList.add('black');await wait(280);
+ async function switchZone(id,approvedBoss=null){if(id==='lorenzoShop'&&workshopState().stage!==4){toast='Lorenzo’s workshop is still under construction.';toastUntil=performance.now()+3000;return false;}const stairSide=id.endsWith('Left')?-1:1;if(/^manorSecond(?:Left|Right)$/.test(id))id='manorSecond';else if(/^manorGroundReturn(?:Left|Right)$/.test(id))id='manorGroundReturn';if(vertoPreview&&previewMerchantUnlocked&&['amuletShop','amuletExit'].includes(id)){if(transitioning||merchantScene||bossScene)return false;transitioning=true;resetInput();fade.classList.add('black');await wait(280);location.assign('./lorenzo-preview-v268.html?room='+(id==='amuletShop'?'shop':'outside')+'&v=0.355.268');return true;}if(id==='amuletShop'&&!merchantQuest()?.unlocked){if(!merchantScene&&!bossScene&&!encounter&&!transitioning)void merchantWindowScene();return false;}if(id==='tailor'&&(parent.WizardryReadShevaQuest?.()?.stage!==3||reunion)){toast='The door is locked.';toastUntil=performance.now()+3000;portalRetryAt=performance.now()+1000;return false;}if(id==='vertoPico'&&!vertoPreview&&!parent.WizardryReadFanaFavor?.()?.favorAccepted){toast='The road is blocked.';toastUntil=performance.now()+3000;portalRetryAt=performance.now()+1000;return false;}const teleport=id==='teleportLokin'||id==='teleportLupen';if(teleport&&(parent.WizardryReadShevaQuest?.()?.stage===2||merchantQuest()?.stage===2)){toast='You can’t teleport with an escort.';toastUntil=performance.now()+3500;return false}if(teleport&&!quest?.shrine)return false;if(id==='halaGate'){if(!parent.WizardryHalaKey?.('has')&&!battlePreview){toast='The door is locked.';toastUntil=performance.now()+3000;portalRetryAt=performance.now()+1200;return false}if(encounter||transitioning||performance.now()<portalRetryAt)return false;portalRetryAt=performance.now()+1800;resetInput();try{await parent.WizardryRequestHala?.();}catch(e){toast=e.message;toastUntil=performance.now()+4000;}return;}if(id==='yelvinGate'){if(quest?.stage>=1)return switchZone('chapelBoss');if(encounter||transitioning||performance.now()<portalRetryAt)return;portalRetryAt=performance.now()+1800;resetInput();try{await parent.WizardryRequestYelvin?.();}catch(e){toast=e.message;toastUntil=performance.now()+4000;}return;}if(battlePreview&&!['chapel','chapelBasement','chapelBoss','chapelExit','halaChamber','chapelRest'].includes(id)){toast='Lokin combat preview · return via Settings.';toastUntil=performance.now()+2500;portalRetryAt=performance.now()+1000;return;}if(transitioning||(!['chapelBoss','halaChamber'].includes(id)&&performance.now()<portalRetryAt))return false;cancelVictoryDance();returnCamera=null;camera.far=100;camera.updateProjectionMatrix();transitioning=true;near=null;interact.disabled=true;el('townBanner')?.classList.remove('show');fade.classList.add('black');await wait(280);
   if(!inside){const door=zone.points.find(q=>q.id===id&&q.door);outdoorReturn=door?[door.x,door.z+1.15]:[player.position.x,player.position.z];}
   const from=inside;const manorTarget=id==='amuletExit'?'vertoPico':id==='manorExit'?'manorApproach':id==='manorGroundReturn'?'manorGround':id==='manorSecondReturn'?'manorSecond':id;let preparedManor=null;if(isManor(manorTarget)){try{preparedManor=makeZone(manorTarget);}catch(err){console.error('Manor entrance:',err);fade.classList.remove('black');transitioning=false;portalRetryAt=performance.now()+1000;toast='Manor could not load: '+err.message;toastUntil=performance.now()+6000;return false;}}if(from==='library'&&id==='libraryBasement')libraryReturn=[3.15,4.0];
   if(observed){zone.endSpectate?.(observed.keys,false);observed=null}circle.visible=false;clearPersonalLoot();const previous=zone;scene.remove(previous.root);previous.dispose?.();previous.root.traverse(n=>{if(n.isMesh){n.geometry.dispose();if(n.material?.isMeshBasicMaterial)n.material.dispose();n.userData.ownedTexture?.dispose()}});
@@ -601,35 +601,80 @@ try{
  window.WizardryAfterBossDefeat=()=>{if(fade.classList.contains('black'))requestAnimationFrame(()=>fade.classList.remove('black'));if(bossFavorPending){bossFavorPending=false;offerFanaFavor();}};
  function showMerchantPreviewActions(){
  let actions=el('lorenzoPreviewActions');if(!actions){actions=document.createElement('div');actions.id='lorenzoPreviewActions';actions.style.cssText='position:absolute;top:56px;left:50%;transform:translateX(-50%);z-index:10;display:flex;gap:8px;white-space:nowrap';view.append(actions);}
- actions.replaceChildren();const enter=document.createElement('button'),replay=document.createElement('button');enter.textContent='Enter shop';enter.onclick=()=>{if(inside==='vertoPico'&&previewMerchantUnlocked&&!transitioning)void switchZone('amuletShop');};replay.textContent='Replay cutscene';replay.onclick=()=>{location.href='./lorenzo-preview-v267.html';};if(inside==='vertoPico')actions.append(enter);else if(inside==='amuletShop'){const exit=document.createElement('button');exit.textContent='Leave shop';exit.onclick=()=>void switchZone('amuletExit');actions.append(exit);}actions.append(replay);
+ actions.replaceChildren();const enter=document.createElement('button'),replay=document.createElement('button');enter.textContent='Enter shop';enter.onclick=()=>{if(inside==='vertoPico'&&previewMerchantUnlocked&&!transitioning)void switchZone('amuletShop');};replay.textContent='Replay cutscene';replay.onclick=()=>{location.href='./lorenzo-preview-v268.html';};if(inside==='vertoPico')actions.append(enter);else if(inside==='amuletShop'){const exit=document.createElement('button');exit.textContent='Leave shop';exit.onclick=()=>void switchZone('amuletExit');actions.append(exit);}actions.append(replay);
  }
- function merchantWindowScene(){if(merchantScene||bossScene||!merchantQuest())return;if(vertoPreview){previewMerchantUnlocked=false;previewNotice.textContent='Lorenzo · v0.355.267';previewNotice.hidden=false;}merchantScene=true;cinematic='merchantWindow';resetInput();cancelVictoryDance();safeUntil=performance.now()+30000;const hiddenIds=['controls','worldVitals','openSettings','openWorldMap','hint','worldVersion','worldQuestTracker'];const hidden=hiddenIds.map(id=>[el(id),el(id)?.style.visibility]).filter(([e])=>e);for(const [e] of hidden)e.style.visibility='hidden';const old=camera.position.clone(),oldQ=camera.quaternion.clone(),frustum=[camera.left,camera.right,camera.top,camera.bottom],p=new T.Vector3(VERTO_STORE.windowX,1.42,VERTO_STORE.windowZ),end=p.clone().add(new T.Vector3(0,0.40,4.5)),tmp=camera.clone();tmp.position.copy(end);tmp.lookAt(p);const a=view.clientWidth/Math.max(1,view.clientHeight),v=1.55;merchant.root.visible=true;merchant.root.position.set(VERTO_STORE.merchantX,0,VERTO_STORE.merchantZ);merchant.root.rotation.y=0;merchant.play('Idle');merchantMark.visible=false;let elapsed=0,index=-1,phase='intro',phaseTime=0,doorStep=0,turnStart=null,turnElapsed=0;const doorRoute=[[VERTO_STORE.x,VERTO_STORE.merchantZ],[VERTO_STORE.x,VERTO_STORE.z-1.25]];const lines=['No No No! Go away!','...','Not corrupt?! How can I trust that?','...',"Alright I'm coming to unlock the door."];bossPanel.hidden=false;bossName.textContent='';bossLine.textContent="It's locked";bossNext.hidden=true;
+ function merchantWindowScene(){if(merchantScene||bossScene||!merchantQuest())return;if(vertoPreview){previewMerchantUnlocked=false;previewNotice.textContent='Lorenzo · v0.355.268';previewNotice.hidden=false;}merchantScene=true;cinematic='merchantWindow';resetInput();cancelVictoryDance();safeUntil=performance.now()+30000;const hiddenIds=['controls','worldVitals','openSettings','openWorldMap','hint','worldVersion','worldQuestTracker'];const hidden=hiddenIds.map(id=>[el(id),el(id)?.style.visibility]).filter(([e])=>e);for(const [e] of hidden)e.style.visibility='hidden';const old=camera.position.clone(),oldQ=camera.quaternion.clone(),frustum=[camera.left,camera.right,camera.top,camera.bottom],p=new T.Vector3(VERTO_STORE.windowX,1.42,VERTO_STORE.windowZ),end=p.clone().add(new T.Vector3(0,0.40,4.5)),tmp=camera.clone();tmp.position.copy(end);tmp.lookAt(p);const a=view.clientWidth/Math.max(1,view.clientHeight),v=1.55;merchant.root.visible=true;merchant.root.position.set(VERTO_STORE.merchantX,0,VERTO_STORE.merchantZ);merchant.root.rotation.y=0;merchant.rig.position.y=-.40;merchant.play('Idle');merchantMark.visible=false;let elapsed=0,index=-1,phase='intro',phaseTime=0,doorStep=0,turnStart=null,turnElapsed=0,returnFrom=null;const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);},wide=v+.45,riseDuration=.65;
+ const setShotWidth=w=>{camera.left=-w*a;camera.right=w*a;camera.top=w;camera.bottom=-w;camera.updateProjectionMatrix();};const doorRoute=[[VERTO_STORE.x,VERTO_STORE.merchantZ],[VERTO_STORE.x,VERTO_STORE.z-1.25]];const lines=['No No No! Go away!','...','Not corrupt?! How can I trust that?','...',"Alright I'm coming to unlock the door."];bossPanel.hidden=false;bossName.textContent='';bossLine.textContent="It's locked";bossNext.hidden=true;
  function clickSound(){try{const C=window.AudioContext||window.webkitAudioContext,ctx=new C();const o=ctx.createOscillator(),gain=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(760,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(150,ctx.currentTime+.045);gain.gain.setValueAtTime(.10,ctx.currentTime);gain.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.09);o.connect(gain).connect(ctx.destination);o.start();o.stop(ctx.currentTime+.1);o.onended=()=>ctx.close();}catch{}}
- const show=()=>{if(++index>=lines.length){phase='unlock';phaseTime=0;bossNext.hidden=true;bossLine.textContent='';return;}bossName.textContent=index===1||index===3?'':'Lorenzo';bossLine.textContent=lines[index];bossNext.textContent='Continue';bossNext.hidden=false;};bossNext.onclick=()=>{if(phase==='dialogue')show();};bossScene={tick(dt){elapsed+=dt;phaseTime+=dt;merchant.update(dt);if(phase==='intro'){const t=Math.max(0,Math.min(1,(elapsed-.6)/1.5)),e=t*t*(3-2*t);camera.position.lerpVectors(old,end,e);camera.quaternion.copy(oldQ).slerp(tmp.quaternion,e);[camera.left,camera.right,camera.top,camera.bottom]=[-v*a,v*a,v,-v].map((n,i)=>T.MathUtils.lerp(frustum[i],n,e));camera.updateProjectionMatrix();if(t>=1){phase='dialogue';show();}}if(phase==='intro'||phase==='dialogue'&&index<4){merchant.rig.position.y=-.40;}else merchant.rig.position.y=0;if(phase==='unlock'){
-  // Deliberate, visible turn in place before each forward walking segment.
-  const pos=merchant.root.position,goal=doorRoute[doorStep];
-  if(phaseTime<.28){merchant.play('Idle');merchant.rig.position.y=-.4*(1-phaseTime/.28);}
-  else if(goal){
-   const dx=goal[0]-pos.x,dz=goal[1]-pos.z,dist=Math.hypot(dx,dz);
-   if(dist<.008){pos.x=goal[0];pos.z=goal[1];doorStep++;turnStart=null;turnElapsed=0;merchant.play('Idle');}
-   else {
-    const yaw=Math.atan2(dx,dz);
-    if(turnStart===null){turnStart=merchant.root.rotation.y;turnElapsed=0;}
-    turnElapsed+=dt;
-    if(turnElapsed<.85){
-     const f=Math.min(1,turnElapsed/.60),ease=f*f*(3-2*f);
-     const delta=Math.atan2(Math.sin(yaw-turnStart),Math.cos(yaw-turnStart));
-     merchant.root.rotation.y=turnStart+delta*ease;merchant.play('Idle');
-    }else{
-     merchant.root.rotation.y=yaw;const step=Math.min(dist,dt*1.02);
-     pos.x+=Math.sin(yaw)*step;pos.z+=Math.cos(yaw)*step;merchant.play('Walk');
+ const show=()=>{
+  if(++index>=lines.length){phase='rise';phaseTime=0;bossNext.hidden=true;bossLine.textContent='';return;}
+  bossName.textContent=index===1||index===3?'':'Lorenzo';bossLine.textContent=lines[index];bossNext.textContent='Continue';bossNext.hidden=false;
+ };
+ bossNext.onclick=()=>{if(phase==='dialogue')show();};
+ bossScene={tick(dt){
+  elapsed+=dt;phaseTime+=dt;merchant.update(dt);
+  // Each frame runs exactly one phase. No shared pose reset or camera reset between phases.
+  if(phase==='intro'){
+   const t=Math.max(0,Math.min(1,(elapsed-.6)/1.5)),e=ease(t);
+   camera.position.lerpVectors(old,end,e);camera.quaternion.copy(oldQ).slerp(tmp.quaternion,e);
+   [camera.left,camera.right,camera.top,camera.bottom]=[-v*a,v*a,v,-v].map((n,i)=>T.MathUtils.lerp(frustum[i],n,e));camera.updateProjectionMatrix();
+   merchant.rig.position.y=-.40;
+   if(t>=1){phase='dialogue';phaseTime=0;show();}
+   return;
+  }
+  if(phase==='dialogue'){merchant.rig.position.y=-.40;return;}
+  if(phase==='rise'){
+   const t=Math.min(1,phaseTime/riseDuration),e=ease(t);
+   merchant.play('Idle');merchant.rig.position.y=-.40*(1-e);setShotWidth(T.MathUtils.lerp(v,wide,e));
+   if(t>=1){phase='unlock';phaseTime=0;merchant.rig.position.y=0;turnStart=null;turnElapsed=0;}
+   return;
+  }
+  if(phase==='unlock'){
+   const pos=merchant.root.position,goal=doorRoute[doorStep];
+   if(goal){
+    const dx=goal[0]-pos.x,dz=goal[1]-pos.z,dist=Math.hypot(dx,dz);
+    if(dist<.008){pos.x=goal[0];pos.z=goal[1];doorStep++;turnStart=null;turnElapsed=0;merchant.play('Idle');}
+    else{
+     const yaw=Math.atan2(dx,dz);
+     if(turnStart===null){turnStart=merchant.root.rotation.y;turnElapsed=0;}
+     turnElapsed+=dt;
+     if(turnElapsed<.66){
+      const delta=Math.atan2(Math.sin(yaw-turnStart),Math.cos(yaw-turnStart));
+      merchant.root.rotation.y=turnStart+delta*ease(turnElapsed/.58);merchant.play('Idle');
+     }else{
+      merchant.root.rotation.y=yaw;const step=Math.min(dist,dt*1.02);
+      pos.x+=Math.sin(yaw)*step;pos.z+=Math.cos(yaw)*step;merchant.play('Walk');
+     }
     }
+   }else{
+    merchant.play('Idle');phase='click';phaseTime=0;merchant.root.visible=false;
+    if(vertoPreview)previewMerchantUnlocked=true;else parent.WizardryMerchantAction?.('unlock');
+    clickSound();bossName.textContent='';bossLine.textContent='Click';
    }
-  }else {merchant.play('Idle');phase='click';phaseTime=0;merchant.root.visible=false;if(vertoPreview)previewMerchantUnlocked=true;else parent.WizardryMerchantAction?.('unlock');clickSound();bossName.textContent='';bossLine.textContent='Click';}
-  // Ease back from the close-up so the player sees the turn rather than a cropped silhouette.
-  const expand=Math.min(1,phaseTime/.6),wide=v+.45*expand;
-  camera.left=-wide*a;camera.right=wide*a;camera.top=wide;camera.bottom=-wide;camera.updateProjectionMatrix();
- }if(phase==='click'&&phaseTime>=.8){phase='return';phaseTime=0;bossPanel.hidden=true;}if(phase==='return'){const t=Math.min(1,phaseTime/.75),e=t*t*(3-2*t),wide=v+.45;camera.position.lerpVectors(end,old,e);camera.quaternion.copy(tmp.quaternion).slerp(oldQ,e);[camera.left,camera.right,camera.top,camera.bottom]=frustum.map((n,i)=>T.MathUtils.lerp([-wide*a,wide*a,wide,-wide][i],n,e));camera.updateProjectionMatrix();if(t>=1){bossScene=null;merchantScene=false;cinematic=null;merchant.root.visible=false;merchant.rig.position.y=0;for(const [el,visibility] of hidden)el.style.visibility=visibility;safeUntil=performance.now()+4500;portalRetryAt=performance.now()+500;toast='The door is unlocked.';toastUntil=performance.now()+2800;if(vertoPreview){portalRetryAt=0;previewNotice.textContent='Lorenzo · Door unlocked';showMerchantPreviewActions();}}}}};}
+   return;
+  }
+  if(phase==='click'){
+   // Hold the exact same shot through the click. Capture the real camera before returning.
+   if(phaseTime>=.65){
+    returnFrom={position:camera.position.clone(),quaternion:camera.quaternion.clone(),frustum:[camera.left,camera.right,camera.top,camera.bottom]};
+    phase='return';phaseTime=0;bossPanel.hidden=true;
+   }
+   return;
+  }
+  if(phase==='return'){
+   const t=Math.min(1,phaseTime/1.15),e=ease(t);
+   camera.position.lerpVectors(returnFrom.position,old,e);camera.quaternion.copy(returnFrom.quaternion).slerp(oldQ,e);
+   [camera.left,camera.right,camera.top,camera.bottom]=frustum.map((n,i)=>T.MathUtils.lerp(returnFrom.frustum[i],n,e));camera.updateProjectionMatrix();
+   if(t>=1){
+    bossScene=null;merchantScene=false;cinematic=null;merchant.root.visible=false;merchant.rig.position.y=0;
+    for(const [el,visibility] of hidden)el.style.visibility=visibility;
+    safeUntil=performance.now()+4500;portalRetryAt=performance.now()+500;toast='The door is unlocked.';toastUntil=performance.now()+2800;
+    if(vertoPreview){portalRetryAt=0;previewNotice.textContent='Lorenzo · Door unlocked';showMerchantPreviewActions();}
+   }
+  }
+ }};
+ }
+
  function startBossIntro(npc,approved=null){
   if(bossScene||encounter)return Promise.resolve(false);
   resetInput();cancelVictoryDance();cinematic='bossEntrance';npc.introShown=true;
@@ -703,5 +748,5 @@ try{
   near=null;let best=Infinity;if(!encounter&&!transitioning&&!cinematic)for(const q of worldPoints()){if(arrivalLocks.has(q)||(routeIds.has(q.id)||q.door)&&!((isManor(inside)||inside==='vertoPico'&&q.id==='amuletShop')&&q.door)||q.loot?.pending)continue;if(q.id==='elora'&&(player.position.z< -.43||Math.abs(player.position.x)>1.8))continue;const d=Math.hypot(player.position.x-q.x,player.position.z-q.z);if(d<q.r+.18&&d<best){near=q;best=d}}
   
   interact.disabled=!near;interact.hidden=!near;interact.textContent=near?(near.bed?'Rest':near.id==='partyEncounter'?'Join Battle':near.blocked?'Inspect':near.loot?'Collect '+near.label:['dai','elora'].includes(near.id)?'Talk':'Interact'):'Interact';hint.textContent=!encounter&&!cinematic&&now<toastUntil?toast:'';tickLootLabels(now);renderer.render(scene,camera);
- });el('loading').hidden=true;if(lorenzoPreview){zone.rogues.forEach(r=>{r.actor.visible=false;});player.rotation.y=Math.PI;merchantWindowScene();}else if(vertoPreview&&previewMerchantUnlocked){previewNotice.textContent=lorenzoInterior?'Lorenzo · Shop interior · v0.355.267':'Lorenzo · Door unlocked · v0.355.267';previewNotice.hidden=false;showMerchantPreviewActions();}else if(cutscenePreview){const npc=zone.rogues.find(r=>r.id===cutscenePreview);if(npc){npc.introShown=false;npc.defeated=false;npc.actor.visible=true;void startBossIntro(npc);}}if(!lorenzoPreview&&!intro&&!battlePreview&&(!inside||inside==='lokinTown'||inside==='vertoPico'))showTownBanner();
+ });el('loading').hidden=true;if(lorenzoPreview){zone.rogues.forEach(r=>{r.actor.visible=false;});player.rotation.y=Math.PI;merchantWindowScene();}else if(vertoPreview&&previewMerchantUnlocked){previewNotice.textContent=lorenzoInterior?'Lorenzo · Shop interior · v0.355.268':'Lorenzo · Door unlocked · v0.355.268';previewNotice.hidden=false;showMerchantPreviewActions();}else if(cutscenePreview){const npc=zone.rogues.find(r=>r.id===cutscenePreview);if(npc){npc.introShown=false;npc.defeated=false;npc.actor.visible=true;void startBossIntro(npc);}}if(!lorenzoPreview&&!intro&&!battlePreview&&(!inside||inside==='lokinTown'||inside==='vertoPico'))showTownBanner();
 }catch(err){el('loading').textContent='3D Sanctuary could not load: '+err.message;console.error(err)}

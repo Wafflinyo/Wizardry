@@ -47,8 +47,9 @@ export function refineActionWizard(T,model,look){
   loft(knee,[[-.314,.079,.084],[-.25,.086,.089],[-.13,.103,.097],[-.055,.112,.104],[-.021,.106,.103]],leather,10);
   loft(knee,[[-.067,.114,.106],[-.030,.115,.107]],dark,10,false);
   for(const y of [-.095,-.21]){loft(knee,[[y-.012,.104-(y<-.15?.012:0),.104-(y<-.15?.012:0)],[y+.012,.104-(y<-.15?.012:0),.104-(y<-.15?.012:0)]],hatBand,10,false);box(knee,.042,.024,.013,trim,s*.053,y,.091);}
-  const shoe=group(ankle);shoe.rotation.x=Math.PI/2;loft(shoe,[[-.097,.078,.067,0,.002],[-.04,.088,.072,0,.007],[.075,.091,.059,0,.029],[.19,.080,.041,0,.05],[.225,.056,.032,0,.051]],leather,10);
-  const bottom=mesh(ankle,new T.BoxGeometry(.176,.027,.323),sole,0,-.10,.065);bottom.scale.x=.98;
+  const shoe=group(ankle);shoe.rotation.x=Math.PI/2;loft(shoe,[[-.097,.078,.067,0,.002],[-.04,.088,.072,0,.007],[.075,.091,.059,0,.029],[.12,.085,.050,0,.039]],leather,12);
+  const toe=new T.Bone();toe.name='RPG_Toe_'+s;toe.position.set(0,-.035,.095);ankle.add(toe);const toeShoe=group(toe,0,.035,-.095);toeShoe.rotation.x=Math.PI/2;loft(toeShoe,[[.07,.089,.060,0,.029],[.12,.085,.050,0,.039],[.19,.080,.041,0,.05],[.225,.056,.032,0,.051]],leather,12);
+  mesh(ankle,new T.BoxGeometry(.172,.024,.20),sole,0,-.10,.002);mesh(toe,new T.BoxGeometry(.159,.024,.15),sole,0,-.065,.058);
   loft(ankle,[[-.07,.080,.086],[.04,.081,.084]],leather,10);
  }
  // A continuous sleeve is swept along the animated arm's centreline. It has no

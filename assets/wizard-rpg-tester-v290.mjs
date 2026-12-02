@@ -32,12 +32,15 @@ async function init(){
  const pedestal=new T.Mesh(new T.CylinderGeometry(.87,.94,.15,48),new T.MeshStandardMaterial({color:0x505b60,roughness:.94,metalness:.1}));pedestal.position.y=-.075;modelScene.add(pedestal);
  const pedestalTrim=new T.Mesh(new T.CylinderGeometry(.88,.88,.024,48),new T.MeshStandardMaterial({color:0xa38b60,roughness:.65,metalness:.3}));pedestalTrim.position.y=-.06;modelScene.add(pedestalTrim);
  const modelCamera=new T.OrthographicCamera(-2,2,2,-2,.1,40);
- let modelMode=false,modelYaw=0,battlePose=null,previewPointer=null,previewLastX=0;
+ let modelMode=false,modelYaw=0,battlePose=null,previewPointer=null,previewLastX=0,previewTime=0,previewAction='idle';
+ function resetPreview(){motion.stopCast();previewTime=0;previewAction=el('modelAnimation').value;if(previewAction==='cast')motion.startCast();if(previewAction.startsWith('roll-')){const dirs={'roll-forward':[0,1],'roll-back':[0,-1],'roll-left':[-1,0],'roll-right':[1,0]};motion.startRoll(...dirs[previewAction]);}}
+ function animatePreview(dt){previewTime+=dt;if(previewAction==='cast'){if(previewTime<=motion.castDuration)motion.cast(dt,0,0,false);else{motion.stopCast();motion.walk(dt,0,0,false);if(previewTime>1.35)resetPreview();}}else if(previewAction.startsWith('roll-')){if(previewTime<=.55)motion.roll(dt,Math.min(1,previewTime/.55));else{motion.walk(dt,0,0,false);if(previewTime>1.55)resetPreview();}}else{const gait={idle:[0,0],walk:[0,1.65],run:[0,4.35],left:[-3.3,0],right:[3.3,0],back:[0,-2.6]}[previewAction]||[0,0];motion.walk(dt,...gait,['left','right','back'].includes(previewAction));}}
+ el('modelAnimation').onchange=resetPreview;
  function frameModel(){const aspect=Math.max(.25,stage.clientWidth/Math.max(1,stage.clientHeight)),zoom=Number(el('modelZoom').value)||100,span=Math.max(1.48,1.02/aspect)*100/zoom;modelCamera.left=-span*aspect;modelCamera.right=span*aspect;modelCamera.top=span;modelCamera.bottom=-span;modelCamera.position.set(0,1.85,6);modelCamera.lookAt(0,1.12,0);modelCamera.updateProjectionMatrix();}
  function setModelYaw(yaw){modelYaw=yaw;actor.rotation.y=yaw;}
  function setModelMode(on){if(on===modelMode)return;clearInput();previewPointer=null;cancelCast();roll=null;velocity.set(0,0,0);
-  if(on){battlePose={position:actor.position.clone(),yaw:actor.rotation.y};modelMode=true;modelScene.add(actor);actor.position.set(0,0,0);setModelYaw(0);motion.walk(0,0,0,false);}
-  else{modelMode=false;scene.add(actor);actor.position.copy(battlePose.position);actor.rotation.y=battlePose.yaw;battlePose=null;motion.walk(0,0,0,!!target);camFocus.copy(actor.position);aimSource='none';pointerValid=false;notice('Battle testing resumed');}
+  if(on){battlePose={position:actor.position.clone(),yaw:actor.rotation.y};modelMode=true;modelScene.add(actor);actor.position.set(0,0,0);setModelYaw(0);motion.walk(0,0,0,false);resetPreview();}
+  else{motion.stopCast();modelMode=false;scene.add(actor);actor.position.copy(battlePose.position);actor.rotation.y=battlePose.yaw;battlePose=null;motion.walk(0,0,0,!!target);camFocus.copy(actor.position);aimSource='none';pointerValid=false;notice('Battle testing resumed');}
   document.body.dataset.testerMode=on?'model':'battle';el('customizeWizard').textContent=on?'Back to Battle Testing':'Customize Wizard';el('customizeWizard').setAttribute('aria-pressed',String(on));el('testerSubtitle').textContent=on?'Model testing · refined wizard':'Real-time combat · prototype 0.355.294';canvas.setAttribute('aria-label',on?'Refined wizard model. Drag to rotate.':'Real-time wizard training arena');resize();if(!on)canvas.focus({preventScroll:true});
  }
  el('customizeWizard').onclick=()=>setModelMode(!modelMode);
@@ -102,7 +105,7 @@ async function init(){
   el('message').textContent=clock<messageUntil?message:'';el('spellCD').textContent=spellCD>0?spellCD.toFixed(1):'';el('rollCD').textContent=rollCD>0?rollCD.toFixed(1):'';el('spell').disabled=!!roll||!!cast||spellCD>0||mana<spellCost;el('roll').disabled=!!roll||rollCD>0;
   for(const d of dummies){const p=d.g.position.clone().add(V(0,1.92,0)).project(camera);d.label.style.left=(p.x*.5+.5)*100+'%';d.label.style.top=(-p.y*.5+.5)*100+'%';d.label.style.display=d.hp>0&&Math.abs(p.x)<1.1&&Math.abs(p.y)<1.1?'block':'none';d.label.querySelector('b').style.width=d.hp/10+'%';d.label.classList.toggle('locked',target===d);}
  }
- renderer.setAnimationLoop(now=>{const dt=clamp((now-last)/1000,0,.045);last=now;if(modelMode){motion.walk(dt,0,0,false);renderer.render(modelScene,modelCamera);return;}clock+=dt;spellCD=Math.max(0,spellCD-dt);rollCD=Math.max(0,rollCD-dt);mana=Math.min(100,mana+dt*3.8);
+ renderer.setAnimationLoop(now=>{const dt=clamp((now-last)/1000,0,.045);last=now;if(modelMode){animatePreview(dt);renderer.render(modelScene,modelCamera);return;}clock+=dt;spellCD=Math.max(0,spellCD-dt);rollCD=Math.max(0,rollCD-dt);mana=Math.min(100,mana+dt*3.8);
   if(target&&(target.hp<=0||target.g.position.distanceTo(actor.position)>20))target=null;
   const d=direction();if(roll){roll.elapsed+=dt;const p=clamp(roll.elapsed/rollDuration,0,1),travel=p*p*(3-2*p);actor.position.copy(roll.start).addScaledVector(roll.dir,rollDistance*travel);bound();motion.roll(dt,p);if(p>=1)roll=null;}
   else {const face=target?target.g.position.clone().sub(actor.position):cast?cast.point.clone().sub(actor.position):aimSource!=='none'?aimDirection():d.clone();if(face.lengthSq()>.02){const yaw=Math.atan2(face.x,face.z),diff=Math.atan2(Math.sin(yaw-actor.rotation.y),Math.cos(yaw-actor.rotation.y));actor.rotation.y+=diff*(1-Math.exp(-dt*17));}

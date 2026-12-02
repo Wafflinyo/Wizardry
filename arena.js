@@ -6787,7 +6787,8 @@
     g.font="700 18px system-ui,sans-serif";
     g.textAlign="center";g.textBaseline="middle";
     const masteries=u.masteries||[],iconSpace=masteries.length*23;
-    g.fillText(u.name+(u.level?" · Lv. "+u.level:""),x+(w-iconSpace)/2,y+13,w-iconSpace-10);
+    const hideBossLevel=u.team===1&&(u.yelvinBoss||u.halaBoss||isFanaBoss(u)||!!u.bossId);
+    g.fillText(u.name+(hideBossLevel?" · Lvl ???":u.level?" · Lv. "+u.level:""),x+(w-iconSpace)/2,y+13,w-iconSpace-10);
 
     masteries.forEach((school,i)=>{g.strokeStyle=runeColors[school]||'#fff';window.WIZARDRY_ELEMENT_TRACE_V45?.drawSymbol(g,school,x+w-iconSpace+12+i*23,y+13,20);});
     rounded(g,x+2,y+30,w-4,12,4,"#101b27eb");

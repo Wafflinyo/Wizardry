@@ -143,8 +143,12 @@ export function createCyclops3D(T,scene,{target=new T.Vector3(3.7,0,0)}={}){
  [.94,1.90,.04,0,0,.02,.03,[-1.00,.53,.05],[-.94,-.08,.20],[1.00,.53,.05],[.94,-.08,.20],[.02,-.5,1],.64],
  [1,1.90,.04,0,0,.02,.03,[-1.00,.53,.05],[-.94,-.08,.20],[1.00,.53,.05],[.94,-.08,.20],[.02,-.5,1],.64]
  ];
- function sampled(p){let i=0;while(i<data.length-2&&p>data[i+1][0])i++;const a=data[i],b=data[i+1],q=smooth((p-a[0])/(b[0]-a[0]));
-  return a.map((v,j)=>Array.isArray(v)?v.map((n,k)=>n+(b[j][k]-n)*q):v+(b[j]-v)*q);}
+ function sampled(p){let i=0;while(i<data.length-2&&p>data[i+1][0])i++;const a=data[i],b=data[i+1],span=b[0]-a[0],q=clamp((p-a[0])/span);
+  // Monotone cubic interpolation keeps continuous joint velocity at shared poses,
+  // without overshooting or pausing artificially at each animation key.
+  const interp=(j,k=null)=>{const val=n=>k===null?data[n][j]:data[n][j][k],slope=n=>(val(n+1)-val(n))/(data[n+1][0]-data[n][0]),tangent=n=>{if(n===0||n===data.length-1)return 0;const u=slope(n-1),v=slope(n);return u*v<=0?0:2*u*v/(u+v);},v0=val(i),v1=val(i+1),m0=tangent(i)*span,m1=tangent(i+1)*span;
+   return (2*q*q*q-3*q*q+1)*v0+(q*q*q-2*q*q+q)*m0+(-2*q*q*q+3*q*q)*v1+(q*q*q-q*q)*m1;};
+  return a.map((v,j)=>Array.isArray(v)?v.map((_,k)=>interp(j,k)):j===0?p:interp(j));}
  function pose(p){
   const [,height,rx,ry,rz,hx,open,e1,w1,e2,w2,dir,spread]=sampled(p);
   hips.position.set(0,height,.12*smooth((p-.69)/.07));torso.rotation.set(rx,ry,rz);
@@ -189,7 +193,8 @@ export function createCyclops3D(T,scene,{target=new T.Vector3(3.7,0,0)}={}){
   shadow.material.opacity=.18*(1-exit)*smooth(p/.146);
   const impactShake=clamp((p-CYCLOPS_HIT)/.058),landShake=clamp((p-.146)/.065);
   const a=p>=CYCLOPS_HIT&&impactShake<1?(1-impactShake)**2*.29:0,b=p>=.146&&landShake<1?(1-landShake)**2*.12:0;
-  return {shakeX:Math.cos(t*75)*(a+b),shakeY:Math.sin(t*92)*(a+b)*.57,phase:p<.146?'Summoning':p<.29?'Landing':p<.43?'Roar':p<CYCLOPS_RELEASE?'Wind-up':p<CYCLOPS_HIT?'Club throw':p<.9?'Impact':'Dismiss'};
+  const roarShake=p>.29&&p<.43?Math.sin(roar*Math.PI)*.052:0;
+  return {shakeX:Math.cos(t*75)*(a+b+roarShake),shakeY:Math.sin(t*92)*(a+b+roarShake)*.57,phase:p<.146?'Summoning':p<.29?'Landing':p<.43?'Roar':p<CYCLOPS_RELEASE?'Wind-up':p<CYCLOPS_HIT?'Club throw':p<.9?'Impact':'Dismiss'};
  }
  function dispose(){scene.remove(fx);const gs=new Set(),ms=new Set();fx.traverse(n=>{if(n.isMesh){gs.add(n.geometry);ms.add(n.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
  tick(0);return {tick,dispose};

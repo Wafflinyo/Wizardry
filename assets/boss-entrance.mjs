@@ -20,7 +20,7 @@ function createHalaEntrance(T,{npc,camera,player,aspect,onLine,onFade,onDone,pre
   const half=Math.max(.82-.41*zoom,(.48-.15*zoom)/a);
   const shake=final&&!ending?.095*ease(time/.075)*Math.max(0,1-(time-.12)/.75):0;
   camera.position.copy(face).add(new T.Vector3(.045+Math.sin(time*71)*shake,.015+Math.cos(time*89)*shake*.7,3.3-.85*zoom));
-  camera.lookAt(face.x,face.y,face.z);if(shake)camera.rotateZ(Math.sin(time*57)*shake*.5);
+  camera.lookAt(face.x+Math.sin(time*71)*shake*.72,face.y+Math.cos(time*89)*shake*.5,face.z);if(shake)camera.rotateZ(Math.sin(time*57)*shake*.5);
   camera.left=-half*a;camera.right=half*a;camera.top=half;camera.bottom=-half;camera.zoom=1;camera.updateProjectionMatrix();
  }
  function finish(){if(finished)return;finished=true;actor.rotation.y=originalYaw;player.visible=playerWas;camera.zoom=originalZoom;camera.updateProjectionMatrix();onDone();}

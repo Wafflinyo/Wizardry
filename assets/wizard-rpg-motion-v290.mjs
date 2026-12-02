@@ -7,7 +7,7 @@ export function createRpgMotion(T,model,clips,gear){
  const limbs=[-1,1].map(s=>({s,hip:find('Hip '+s),knee:find('Knee '+s),ankle:find('Ankle '+s),shoulder:find('Shoulder '+s),elbow:find('Elbow '+s),hand:find('Hand '+s),toe:find('RPG_Toe_'+s)}));
  if(!root||!pelvis||limbs.some(l=>!l.hip||!l.knee||!l.ankle||!l.shoulder||!l.elbow))throw Error('Missing wizard locomotion rig');
  const mixer=new T.AnimationMixer(model),clip=clips.find(c=>c.name==='Cast');if(!clip)throw Error('Original Cast animation missing');
- let castAction=null,phase=0,clock=0,gait=0,localX=0,localZ=0,rollDir=V(0,0,1),castTime=0,rollEntry=null,rollEntryFeet=null,rollLandingFeet=null;const castDuration=.30;
+ let castAction=null,phase=0,clock=0,gait=0,localX=0,localZ=0,rollDir=V(0,0,1),castTime=0,rollEntry=null,rollEntryFeet=null,rollLandingFeet=null,rollHandAnchor=null;const castDuration=.30;
  const sourceClips=Object.fromEntries(['Idle','Walk','Run'].map(name=>[name,clips.find(c=>c.name===name)]));const sampled=new Map();for(const [name,c] of Object.entries(sourceClips))if(c)sampled.set(name,new Map(c.tracks.filter(t=>t.name.endsWith('.quaternion')).map(t=>[t.name.split('.')[0],t.createInterpolant()])));
  function sourcePose(node,name,cycle,weight){const sampler=sampled.get(name)?.get(node.name),clip=sourceClips[name];if(!sampler||!clip||weight<=0)return;const a=sampler.evaluate(((cycle%1+1)%1)*clip.duration);node.quaternion.slerp(new T.Quaternion(a[0],a[1],a[2],a[3]),weight);}
  const q=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z,'XYZ'));
@@ -68,44 +68,71 @@ export function createRpgMotion(T,model,clips,gear){
   for(const l of limbs){if(l.s===-1){l.shoulder.quaternion.slerp(q(-.46-.58*release,-.08,-.16),strength);l.elbow.quaternion.slerp(q(-1.18+.62*release,0,-.04),strength);}else{l.shoulder.quaternion.slerp(q(-.45,.21,.32),strength*.62);l.elbow.quaternion.slerp(q(-.94,0,.07),strength*.62);}}
   gear.update(clock,Math.min(1,Math.hypot(mx,mz)/3.5),false,strength);return p>=1;}
  function stopCast(){castAction=null;mixer.stopAllAction();}
- function startRoll(dx,dz){rollEntry=capturePose();model.updateWorldMatrix(true,true);rollEntryFeet=limbs.map(l=>l.ankle.getWorldPosition(V()));rollLandingFeet=null;stopCast();rollDir.set(dx,0,dz).normalize();if(!rollDir.lengthSq())rollDir.set(0,0,1);}
+ function startRoll(dx,dz){
+  rollEntry=capturePose();model.updateWorldMatrix(true,true);rollEntryFeet=limbs.map(l=>l.ankle.getWorldPosition(V()));rollLandingFeet=null;rollHandAnchor=null;stopCast();rollDir.set(dx,0,dz).normalize();if(!rollDir.lengthSq())rollDir.set(0,0,1);
+ }
  function roll(dt,p,mx=0,mz=0,locked=false){
-  if(!rollEntry)startRoll(rollDir.x,rollDir.z);let recovery=null,recoveryFeet=null;
-  const recoveryStart=.76,recoveryPhase=clamp((p-recoveryStart)/(1-recoveryStart));
-  if(p>=recoveryStart){walk(dt,mx,mz,locked);recovery=capturePose();model.updateWorldMatrix(true,true);recoveryFeet=limbs.map(l=>model.worldToLocal(l.ankle.getWorldPosition(V())));}else clock+=dt;
-  const rawPhase=clamp((p-.12)/(.86-.12)),actionPhase=rawPhase;resetRoot();const backwards=rollDir.z<-.65;const f=sample('Roll',backwards?1-actionPhase:actionPhase),hips=joint(f,'hips'),up=joint(f,'chest').sub(hips).normalize(),right=joint(f,'shoulderL').sub(joint(f,'shoulderR')).normalize(),forward=right.clone().cross(up).normalize();right.copy(up.clone().cross(forward).normalize());const heading=backwards?Math.atan2(-rollDir.x,-rollDir.z):Math.atan2(rollDir.x,rollDir.z),turn=q(0,heading*(1-smooth((p-.53)/.43)),0);const orient=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,forward));root.quaternion.copy(turn.clone().multiply(orient));pelvis.position.set(0,standingHeight,0);const center=pelvis.position.clone().applyQuaternion(root.quaternion);root.position.set(-center.x,Math.max(.17,Math.min(backwards?.91:1.10,hips.y*.90+.065))-center.y,-center.z);
-  for(const l of limbs){const side=l.s===-1?'R':'L';boneDir(l.hip,dir(f,'hip'+side,'knee'+side).applyQuaternion(turn));boneDir(l.knee,dir(f,'knee'+side,'ankle'+side).applyQuaternion(turn));const foot=dir(f,'ankle'+side,'toe'+side).applyQuaternion(turn);model.updateWorldMatrix(true,true);const localFoot=foot.applyQuaternion(model.getWorldQuaternion(new T.Quaternion())).applyQuaternion(l.ankle.parent.getWorldQuaternion(new T.Quaternion()).invert());l.ankle.quaternion.setFromUnitVectors(V(0,0,1),localFoot.normalize());if(l.toe)l.toe.rotation.x=0;boneDir(l.shoulder,dir(f,'shoulder'+side,'elbow'+side).applyQuaternion(turn));boneDir(l.elbow,dir(f,'elbow'+side,'hand'+side).applyQuaternion(turn));}
-  head.quaternion.copy(q(.24*Math.sin(Math.PI*actionPhase),0,0));if(cape)cape.quaternion.copy(q(-.35*Math.sin(Math.PI*actionPhase),0,0));
-  const dodgePose=capturePose();let weight=1;
-  if(p<.23){
-   // Push from the actual incoming pose. Feet remain planted in world space during the coil.
-   applyBlend(rollEntry,rollEntry,0);const anticipation=smooth(p/.11),turnSign=Math.sign(heading)||1;
-   pelvis.position.y-=.075*anticipation;pelvis.position.x+=.045*rollDir.x*anticipation;pelvis.position.z+=.035*rollDir.z*anticipation;
-   pelvis.quaternion.multiply(q(.11*anticipation,.20*heading*anticipation,-.08*rollDir.x*anticipation));spine.quaternion.multiply(q(.13*anticipation,.12*heading*anticipation,-.04*rollDir.x*anticipation));
-   for(let i=0;i<limbs.length;i++){const l=limbs[i],foot=root.worldToLocal(rollEntryFeet[i].clone());solveLeg(l,foot,pelvis.position,pelvis.quaternion,0);l.shoulder.quaternion.multiply(q(-.20*anticipation,0,l.s*.055*anticipation));l.elbow.quaternion.multiply(q(-.18*anticipation,0,0));}
-   const coil=capturePose();weight=smooth((p-.055)/.175);applyBlend(coil,dodgePose,weight);
+  if(!rollEntry)startRoll(rollDir.x,rollDir.z);
+  const backwards=rollDir.z<-.65,heading=backwards?0:Math.atan2(rollDir.x,rollDir.z),returnTurn=smooth((p-.56)/.23),yaw=heading*(1-returnTurn),turn=q(0,yaw,0);
+  const riseStart=backwards?.69:.73,rise=smooth((p-riseStart)/(1-riseStart));
+  let recovery=null,recoveryFeet=null;
+  if(p>=riseStart){walk(dt,mx,mz,locked);recovery=capturePose();model.updateWorldMatrix(true,true);recoveryFeet=limbs.map(l=>model.worldToLocal(l.ankle.getWorldPosition(V())));}else clock+=dt;
+  resetRoot();pelvis.position.set(0,standingHeight,0);
+  let tuck=0;
+  if(backwards){
+   // Dedicated low backward flip-roll: immediate compression, swing up, then rotate.
+   // Not a reversed forward clip (which starts with the arms already behind the body).
+   const flight=clamp((p-.065)/.60),spin=-Math.PI*2*smooth(flight),compress=smooth(p/.065),crouch=(1-smooth((p-.64)/.35))*compress;
+   tuck=smooth((flight-.04)/.24)*(1-smooth((flight-.68)/.30));
+   const height=mix(standingHeight,.53,crouch)+.34*Math.sin(Math.PI*flight);
+   root.quaternion.copy(q(spin,0,0));const center=pelvis.position.clone().applyQuaternion(root.quaternion);root.position.set(-center.x,height-center.y,-center.z);
+   spine.quaternion.copy(q(.15*tuck-.065*crouch,0,0));head.quaternion.copy(q(.22*tuck,0,0));
+   for(const l of limbs){l.hip.quaternion.copy(q(-.48*crouch-1.00*tuck,0,l.s*.07));l.knee.quaternion.copy(q(.85*crouch+1.12*tuck,0,0));l.ankle.quaternion.copy(q(-.32*crouch-.46*tuck,0,0));if(l.toe)l.toe.rotation.x=.12*tuck;
+    const swing=smooth((p-.035)/.13)*(1-smooth((p-.28)/.22));l.shoulder.quaternion.copy(q(-.20-1.40*swing-.25*tuck,0,l.s*.12));l.elbow.quaternion.copy(q(-.60+.38*swing-.20*tuck,0,l.s*.025));}
+  }else{
+   // Use the actual imported tumble, but truncate its long stand-up tail.
+   // Turn back while low, before the rising blend begins.
+   const action=p<.56?mix(0,.55,clamp((p-.055)/.505)):mix(.55,.67,smooth((p-.56)/.19));
+   const f=sample('Roll',action),hips=joint(f,'hips'),up=joint(f,'chest').sub(hips).normalize(),right=joint(f,'shoulderL').sub(joint(f,'shoulderR')).normalize(),forward=right.clone().cross(up).normalize();right.copy(up.clone().cross(forward).normalize());
+   const orient=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,forward));root.quaternion.copy(turn.clone().multiply(orient));
+   const center=pelvis.position.clone().applyQuaternion(root.quaternion),height=Math.max(.19,Math.min(1.05,hips.y*.90+.065));root.position.set(-center.x,height-center.y,-center.z);
+   for(const l of limbs){const side=l.s===-1?'R':'L';boneDir(l.hip,dir(f,'hip'+side,'knee'+side).applyQuaternion(turn));boneDir(l.knee,dir(f,'knee'+side,'ankle'+side).applyQuaternion(turn));const foot=dir(f,'ankle'+side,'toe'+side).applyQuaternion(turn);model.updateWorldMatrix(true,true);const localFoot=foot.applyQuaternion(model.getWorldQuaternion(new T.Quaternion())).applyQuaternion(l.ankle.parent.getWorldQuaternion(new T.Quaternion()).invert());l.ankle.quaternion.setFromUnitVectors(V(0,0,1),localFoot.normalize());if(l.toe)l.toe.rotation.x=0;boneDir(l.shoulder,dir(f,'shoulder'+side,'elbow'+side).applyQuaternion(turn));boneDir(l.elbow,dir(f,'elbow'+side,'hand'+side).applyQuaternion(turn));}
+   head.quaternion.copy(q(.23*Math.sin(Math.PI*action),0,0));
   }
-  else if(recovery){
-   // Finish the somersault before turning. Recover through an alternating foot plant,
-   // then let hips and shoulders unwind as the incoming locomotion takes over.
+  if(cape)cape.quaternion.copy(q(-.33*Math.sin(Math.PI*p),0,0));
+  const dodgePose=capturePose();let weight=1;
+  const entryEnd=backwards?.105:.15;
+  if(p<entryEnd){
+   applyBlend(rollEntry,rollEntry,0);const a=smooth(p/(backwards?.065:.09));pelvis.position.y-=.065*a;pelvis.quaternion.multiply(q(backwards?-.045*a:.10*a,.12*heading*a,0));spine.quaternion.multiply(q(.08*a,.10*heading*a,0));
+   for(let i=0;i<limbs.length;i++){const l=limbs[i];solveLeg(l,root.worldToLocal(rollEntryFeet[i].clone()),pelvis.position,pelvis.quaternion,0);l.shoulder.quaternion.multiply(q(-.13*a,0,0));}
+   const coil=capturePose();weight=smooth(p/entryEnd);applyBlend(coil,dodgePose,weight);
+  }
+  if(recovery){
    model.updateWorldMatrix(true,true);if(!rollLandingFeet)rollLandingFeet=limbs.map(l=>l.ankle.getWorldPosition(V()));const landingFeet=rollLandingFeet.map(v=>model.worldToLocal(v.clone()));
-   const w=smooth(recoveryPhase);weight=1-w;
-   // The hips begin turning while the chest and arms follow a fraction later.
-   rigNodes.forEach((n,i)=>{const lower=n===root||n===pelvis||limbs.some(l=>n===l.hip||n===l.knee||n===l.ankle||n===l.toe),t=lower?smooth(recoveryPhase/.90):smooth((recoveryPhase-.12)/.88);n.position.copy(dodgePose[i].p).lerp(recovery[i].p,t);n.quaternion.copy(dodgePose[i].q).slerp(recovery[i].q,t);});
-   const turnSign=Math.sign(heading)||1,twist=Math.sin(Math.PI*recoveryPhase),turnAmount=Math.min(1,Math.abs(heading)/1.57);
-   pelvis.position.y-=.055*twist;pelvis.quaternion.multiply(q(.09*twist,-turnSign*.13*twist*turnAmount,0));spine.quaternion.multiply(q(-.035*twist,turnSign*.21*twist*turnAmount,-turnSign*.032*twist*turnAmount));
+   weight=1-rise;applyBlend(dodgePose,recovery,rise);
+   const u=clamp((p-riseStart)/(1-riseStart)),turnSign=Math.sign(heading)||1;
+   for(let i=0;i<limbs.length;i++){const l=limbs[i],first=l.s===turnSign,step=first?clamp(u/.65):clamp((u-.26)/.74),foot=landingFeet[i].clone().lerp(recoveryFeet[i],smooth(step));foot.y=Math.max(.115,foot.y)+Math.sin(Math.PI*step)*.045;
+    const old=[l.hip.quaternion.clone(),l.knee.quaternion.clone(),l.ankle.quaternion.clone()];solveLeg(l,root.worldToLocal(model.localToWorld(foot)),pelvis.position,pelvis.quaternion,0);const w=Math.sin(Math.PI*u)*.85;[l.hip,l.knee,l.ankle].forEach((bone,k)=>{const solved=bone.quaternion.clone();bone.quaternion.copy(old[k].slerp(solved,w));});}
+  }
+  // Hands contact only around the actual inverted/low phase, not during the crouch.
+  const handIn=backwards?.25:.22,handPeak=backwards?.38:.36,handOut=backwards?.51:.49,handEnd=backwards?.63:.59;
+  const contact=smooth((p-handIn)/(handPeak-handIn))*(1-smooth((p-handOut)/(handEnd-handOut)));
+  const reach=smooth((p-(backwards?.17:.11))/.14)*(1-smooth((p-.55)/.21));
+  if(reach>0){
    model.updateWorldMatrix(true,true);
-   for(let i=0;i<limbs.length;i++){const l=limbs[i],plantFirst=l.s===turnSign,step=plantFirst?clamp(recoveryPhase/.62):clamp((recoveryPhase-.30)/.70),foot=landingFeet[i].clone().lerp(recoveryFeet[i],smooth(step));
-    foot.y=Math.max(.115,foot.y)+Math.sin(Math.PI*step)*(plantFirst?.06:.095);const target=root.worldToLocal(model.localToWorld(foot));
-    const old=[l.hip.quaternion.clone(),l.knee.quaternion.clone(),l.ankle.quaternion.clone()],oldToe=l.toe?.quaternion.clone();
-    solveLeg(l,target,pelvis.position,pelvis.quaternion,0);
-    const contactWeight=Math.sin(Math.PI*recoveryPhase)*.90;[l.hip,l.knee,l.ankle].forEach((bone,k)=>{const solved=bone.quaternion.clone();bone.quaternion.copy(old[k].slerp(solved,contactWeight));});if(l.toe&&oldToe)l.toe.quaternion.copy(oldToe.slerp(l.toe.quaternion.clone(),contactWeight));
+   for(const l of limbs){
+    const origin=model.worldToLocal(l.shoulder.getWorldPosition(V())),side=V(rollDir.z,0,-rollDir.x).multiplyScalar(l.s*.20);
+    let target=origin.clone().addScaledVector(rollDir,.30).add(side);target.y=Math.max(l.s===-1?.22:.045,origin.y-.40);
+    if(l.s===1&&contact>.01){
+     if(!rollHandAnchor){const handTarget=target.clone();handTarget.y=.045;rollHandAnchor=model.localToWorld(handTarget);}
+     const planted=model.worldToLocal(rollHandAnchor.clone());if(planted.distanceTo(origin)<.54)target.lerp(planted,contact);else{target.y=.045;}
+    }
+    reachArm(l,target,reach);
    }
   }
-  // Reach forward/down into the tumble, then use the arms to push off during the rising turn.
-  const contact=smooth((p-.09)/.15)*(1-smooth((p-.62)/.24)),plant=smooth((p-.17)/.16)*(1-smooth((p-.51)/.18));
-  if(contact>0){model.updateWorldMatrix(true,true);for(const l of limbs){const origin=model.worldToLocal(l.shoulder.getWorldPosition(V())),side=V(rollDir.z,0,-rollDir.x).multiplyScalar(l.s*.15),reach=origin.clone().addScaledVector(rollDir,.32).add(side);reach.y=l.s===-1?Math.max(.19,origin.y-.38):Math.max(.045,origin.y-.46);reachArm(l,reach,contact*(l.s===-1?.96:1));}}
-  gear.update(clock,mix(gait,1,weight),weight,0,{weight:plant,direction:rollDir});if(p>=1){rollEntry=null;rollEntryFeet=null;rollLandingFeet=null;}
+  const orientWeight=smooth(p/.10)*(1-smooth((p-.72)/.28));
+  gear.update(clock,mix(gait,1,weight),weight,0,{weight:contact,freeContact:contact,direction:rollDir,orient:orientWeight});
+  if(p>=1){rollEntry=null;rollEntryFeet=null;rollLandingFeet=null;rollHandAnchor=null;}
  }
  return {walk,cast,startCast,stopCast,startRoll,roll,castDuration};
 }

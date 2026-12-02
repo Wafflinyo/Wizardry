@@ -149,7 +149,7 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   for(const x of [-3.6,3.6])sconce(x,-4.86,0);rubble(3.75,3.5,4);
  }
  if(boss){
-  for(const x of [-12.8,12.8])for(const z of [-11,-2,8]){const sign=Math.sign(x);sconce(x,z,-sign*Math.PI/2);rubble(x-sign*.65,z+1.25,5);}
+  for(const z of [-11,-2,8]){sconce(-13.98,z,Math.PI/2);rubble(-13.0,z+1.25,5);const g=group(root,13.0,0,z);g.userData.fieldProp=true;cyl(g,.12,.29,.72,0x61564f,0,.36,0);g.userData.flicker=candle(g,0,.72,0);rubble(12.8,z+1.25,4);}
   for(const x of [-8.4,8.4]){
    const altar=group(root,x,0,-11.9);altar.userData.fieldProp=true;
    if(hala){box(altar,1.45,.20,2.35,0x68616b,0,.10,0);box(altar,1.19,.58,2.05,0x58535d,0,.49,0);box(altar,1.42,.14,2.30,0x79717a,0,.85,0);box(altar,.11,.035,.90,0x93858b,0,.94,0);box(altar,.60,.035,.11,0x93858b,0,.94,-.20);colliders.push({x,z:-11.9,w:.73,d:1.18});}

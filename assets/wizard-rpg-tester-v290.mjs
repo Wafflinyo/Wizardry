@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
-import {refineActionWizard} from './wizard-rpg-model-v290.mjs?v=0.355.294';
-import {createRpgMotion} from './wizard-rpg-motion-v290.mjs?v=0.355.294';
+import {refineActionWizard} from './wizard-rpg-model-v290.mjs?v=0.355.295';
+import {createRpgMotion} from './wizard-rpg-motion-v290.mjs?v=0.355.295';
 const el=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 async function init(){
  const stage=el('stage'),canvas=el('view'),renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
@@ -41,7 +41,7 @@ async function init(){
  function setModelMode(on){if(on===modelMode)return;clearInput();previewPointer=null;cancelCast();roll=null;velocity.set(0,0,0);
   if(on){battlePose={position:actor.position.clone(),yaw:actor.rotation.y};modelMode=true;modelScene.add(actor);actor.position.set(0,0,0);setModelYaw(0);motion.walk(0,0,0,false);resetPreview();}
   else{motion.stopCast();modelMode=false;scene.add(actor);actor.position.copy(battlePose.position);actor.rotation.y=battlePose.yaw;battlePose=null;motion.walk(0,0,0,!!target);camFocus.copy(actor.position);aimSource='none';pointerValid=false;notice('Battle testing resumed');}
-  document.body.dataset.testerMode=on?'model':'battle';el('customizeWizard').textContent=on?'Back to Battle Testing':'Customize Wizard';el('customizeWizard').setAttribute('aria-pressed',String(on));el('testerSubtitle').textContent=on?'Model testing · refined wizard':'Real-time combat · prototype 0.355.294';canvas.setAttribute('aria-label',on?'Refined wizard model. Drag to rotate.':'Real-time wizard training arena');resize();if(!on)canvas.focus({preventScroll:true});
+  document.body.dataset.testerMode=on?'model':'battle';el('customizeWizard').textContent=on?'Back to Battle Testing':'Customize Wizard';el('customizeWizard').setAttribute('aria-pressed',String(on));el('testerSubtitle').textContent=on?'Model testing · refined wizard':'Real-time combat · prototype 0.355.295';canvas.setAttribute('aria-label',on?'Refined wizard model. Drag to rotate.':'Real-time wizard training arena');resize();if(!on)canvas.focus({preventScroll:true});
  }
  el('customizeWizard').onclick=()=>setModelMode(!modelMode);
  el('backToBattle').onclick=()=>setModelMode(false);

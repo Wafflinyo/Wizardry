@@ -6,7 +6,9 @@ import {createShadowling} from './shadowling-3d.mjs?v=0.355.166';
 import {deadTree,forestGrass} from './sanctuary-3d-routes.mjs?v=0.355.174';
 import {earthMaterial} from './sanctuary-3d-road.mjs?v=0.355.173';
 import {sceneClearer,insideField} from './sanctuary-3d-field.mjs?v=0.355.248';
-export const VERTO_STORE={x:15,z:12.4,windowX:17.2,windowZ:11.45,merchantX:17.2,merchantZ:9.85};
+import {AMULET_ROOM,addAmuletFurnishings} from './amulet-shop-room.mjs?v=0.355.269';
+const STORE_X=15,STORE_Z=8;
+export const VERTO_STORE={x:STORE_X,z:STORE_Z+4.4,originX:STORE_X,originZ:STORE_Z,windowX:STORE_X+AMULET_ROOM.window.x,windowZ:STORE_Z+AMULET_ROOM.window.z,merchantX:STORE_X+AMULET_ROOM.merchant.x,merchantZ:STORE_Z+AMULET_ROOM.merchant.z};
 export const vertoWalkable=(x,z)=>Math.abs(x)<=29.45&&z>=-32&&z<=21.5||Math.abs(x)<=4.95&&z>=21.5&&z<=34.45;
 export function buildVerto(asset,storageKey){
  const root=new T.Group(),actors=group(root),colliders=[],points=[],rogues=[],loot=[],lamps=[],sea=new T.Group();root.add(sea);
@@ -99,12 +101,13 @@ export function buildVerto(asset,storageKey){
  // Two varied fishing cottages, leaving the waterfront plaza and amulet storefront open.
  for(const [x,z,w,d,yaw,wall,top] of [[-22.2,5.8,6.1,4.7,.24,0x907359,0x4f5558],[-9.7,9.1,5.2,4.6,.50,0xa28a66,0x63513f]]){const g=cottage(x,z,w,d,wall,top,yaw);for(let i=0;i<2;i++)cyl(g,.28,.33,.68,0x725235,-w/2+.35,.34,-d/2-.35-i*.6,8);}
  // Amulet shop has a true open window, interior counter and visible merchant.
- const store=group(root,VERTO_STORE.x,0,VERTO_STORE.z-4.4);const wall=0x81654b,wood=0x4e3930;
- box(store,8,.18,7,0x674e3a,0,.09,0);box(store,8,3.4,.25,wall,0,1.7,-3.5);for(const x of [-4,4])box(store,.25,3.4,7,wall,x,1.7,0);
+ const store=group(root,VERTO_STORE.originX,0,VERTO_STORE.originZ);const wall=0x81654b,wood=0x4e3930;
+ box(store,8,.16,7,0x674e3a,0,-.08,0);box(store,8,3.4,.25,wall,0,1.7,-3.5);for(const x of [-4,4])box(store,.25,3.4,7,wall,x,1.7,0);
  box(store,3.2,3.4,.25,wall,-2.4,1.7,3.5);box(store,1.2,3.4,.25,wall,.95,1.7,3.5);box(store,1.0,3.4,.25,wall,3.5,1.7,3.5);
  box(store,1.55,.65,.26,wall,2.2,.325,3.5);box(store,1.55,.75,.26,wall,2.2,3.025,3.5);box(store,1.75,.15,.38,wood,2.2,.72,3.5);box(store,1.75,.13,.35,wood,2.2,2.61,3.5);for(const x of [1.38,3.02])box(store,.13,2.05,.36,wood,x,1.69,3.5);
  box(store,1.35,2.3,.24,0x4e3528,0,1.15,3.53);box(store,.09,.09,.16,0xd3ab63,.44,1.0,3.71);
- box(store,2.2,.95,.55,0x61442f,2.2,.48,2.63);
+ // No dummy counter beside the window: use the playable room's actual furniture.
+ addAmuletFurnishings(store);
  // Articulated timber facade, stone plinth, raised threshold, shop display and gold accents.
  const trim=0x6d4931,gold=0xb89759,stone=0x6d726e;
  for(const xx of [-3.84,3.84]){box(store,.26,3.42,.26,trim,xx,1.72,3.56);box(store,.36,.16,.37,gold,xx,3.22,3.64);}
@@ -143,7 +146,7 @@ export function buildVerto(asset,storageKey){
  roof(store,8.7,7.65,1.65,3.4,0x494f57);batchStatic(store);
  // One modest local light illuminates the real shopfront and the merchant, not the entire harbor.
  const shopLight=new T.PointLight(0xffce91,6,7,2);shopLight.position.set(0,2.65,4.55);store.add(shopLight);
- const windowLight=new T.PointLight(0xffd8a0,3.4,4.5,2);windowLight.position.set(2.2,2.35,2.5);store.add(windowLight);
+ const windowLight=new T.PointLight(0xffd8a0,4.2,7,2);windowLight.position.set(0,2.6,-.6);store.add(windowLight);
  const canvas=document.createElement('canvas');canvas.width=512;canvas.height=128;const ctx=canvas.getContext('2d');ctx.fillStyle='#513b30';ctx.fillRect(0,0,512,128);ctx.strokeStyle='#cbad73';ctx.lineWidth=8;ctx.strokeRect(7,7,498,114);ctx.font='bold 44px Georgia';ctx.textAlign='center';ctx.fillStyle='#f2d38b';ctx.fillText('AMULETS',256,80);for(const x of [42,470]){ctx.beginPath();ctx.moveTo(x,38);ctx.lineTo(x+14,62);ctx.lineTo(x,86);ctx.lineTo(x-14,62);ctx.closePath();ctx.fillStyle='#99c9bd';ctx.fill();ctx.strokeStyle='#d1ad62';ctx.lineWidth=4;ctx.stroke();}const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;const fallen=group(store,-3.0,.07,4.83);fallen.rotation.y=.24;box(fallen,2.85,.12,.79,0x513b30,0,0,0);const sign=new T.Mesh(new T.PlaneGeometry(2.7,.65),new T.MeshBasicMaterial({map:tex}));sign.rotation.x=-Math.PI/2;sign.position.y=.066;sign.userData.ownedTexture=tex;fallen.add(sign);store.userData.fieldProp=true;solid(VERTO_STORE.x,VERTO_STORE.z-4.4,8.3,7.95);
  points.push({id:'amuletShop',label:'Amulet Store',x:VERTO_STORE.x,z:VERTO_STORE.z,r:1.5,door:true});points.push({id:'vertoReturn',label:'Road to Lupen',x:0,z:-31,r:1.45,door:true});
  // Ordered lights along street shoulders, dock promenades and the pier, spaced for darkness.

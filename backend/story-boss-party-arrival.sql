@@ -40,6 +40,9 @@ begin
    if coalesce((pos->>'merchant')::int,0)=2 and exists(select 1 from jsonb_each(r.members) as v where v.key<>me and coalesce((v.value->'pos'->>'merchant')::int,0)=2 and coalesce((v.value->>'seen')::bigint,0)>t-45000) then
     pos:=jsonb_set(pos,'{merchant}','1'::jsonb,true);
    end if;
+   if coalesce((pos->>'sheva')::int,0)=2 and exists(select 1 from jsonb_each(r.members) v where v.key<>me and coalesce((v.value->'pos'->>'sheva')::int,0)=2 and coalesce((v.value->>'seen')::bigint,0)>t-45000) then
+    pos:=jsonb_set(pos,'{sheva}','1'::jsonb,true);
+   end if;
    m:=m||jsonb_build_object('pos',pos);
   end if;
   -- Only the authenticated party member may refresh their own saved wizard.
@@ -82,6 +85,7 @@ begin
    e:=jsonb_set(e,array['plans',me],payload->'plan',true);
   elsif action_name in ('sync','finish') then
    if e is null or e->>'host'<>me or e->>'status'<>'active' then raise exception 'Only the encounter host can update combat';end if;
+   if e ? 'startAt' and coalesce(e->'state','null'::jsonb)='null'::jsonb and exists(select 1 from jsonb_each(e->'members') v where (r.members->v.key->'pos'->>'bossReady') is distinct from (e->>'id')) then raise exception 'Wait until every party member finishes the boss cutscene';end if;
    if payload ? 'state' then
     if coalesce(payload->'state'->>'fieldBattle','false')<>'true' or jsonb_array_length(payload->'state'->'units')>8 or exists(select 1 from jsonb_array_elements(payload->'state'->'units') u where (u->>'team' not in ('0','1')) or ((u->>'team')='1' and coalesce(u->>'isHuman','false')='true') or ((u->>'team')='0' and coalesce(u->>'isHuman','false')='true' and not (e->'members' ? coalesce(u->>'peerId','')))) then raise exception 'Invalid PvE state';end if;
     e:=jsonb_set(e,'{state}',payload->'state');

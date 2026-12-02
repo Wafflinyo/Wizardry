@@ -99,14 +99,14 @@ export function refineActionWizard(T,model,look){
   if(s===-1){
    const sections=[-.047,-.036,-.029,-.020,-.010,0,.010,.020,.029,.036,.047],verts=[],idx=[],count=22;
    for(let j=0;j<sections.length;j++){const x=sections[j],edge=Math.abs(x)/.047,groove=(j===2||j===4||j===6||j===8)?.0018:0,outer=.047-.009*Math.pow(edge,3)-groove,inner=.031;
-    const yz=[[.025,-.014],[.030,.021],[.007,.034],[-.029,.031]];
+    const yz=[[.027,-.016],[-.014,-.022],[-.040,-.004]];
     for(let k=0;k<=7;k++){const angle=Math.PI-(Math.PI+.35)*k/7;yz.push([-.060-outer*Math.sin(angle),.058+outer*Math.cos(angle)]);}
     for(let k=7;k>=0;k--){const angle=Math.PI-(Math.PI+.35)*k/7;yz.push([-.060-inner*Math.sin(angle),.058+inner*Math.cos(angle)]);}
-    yz.push([-.026,.012],[.012,-.020]);if(yz.length!==count)throw Error('Grip contour');
-    for(const [y,zz] of yz)verts.push(x,y*(1-.10*Math.pow(edge,4)),zz*(1-.055*Math.pow(edge,4)));
+    yz.push([-.027,.032],[.012,.027],[.030,.010]);if(yz.length!==count)throw Error('Grip contour');
+    for(const [y,zz] of yz)verts.push(x,y,zz);
    }
    for(let j=0;j<sections.length-1;j++)for(let k=0;k<count;k++){const u=j*count+k,v=j*count+(k+1)%count;idx.push(u,u+count,v,v,u+count,v+count);}
-   for(let k=1;k<count-1;k++){idx.push(0,k+1,k);const n=(sections.length-1)*count;idx.push(n,n+k,n+k+1);}
+   for(const offset of [0,(sections.length-1)*count]){const contour=Array.from({length:count},(_,k)=>new T.Vector2(verts[(offset+k)*3+1],verts[(offset+k)*3+2]));for(const [a,b,c] of T.ShapeUtils.triangulateShape(contour,[])){if(offset===0)idx.push(offset+a,offset+c,offset+b);else idx.push(offset+a,offset+b,offset+c);}}
    const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.setIndex(idx);geometry.computeVertexNormals();const material=skin.clone();material.side=T.DoubleSide;mesh(hand,geometry,material);
    thumb.position.set(.032,-.008,.017);thumb.rotation.set(-.48,0,-.48);loft(thumb,[[-.052,.012,.012],[-.034,.018,.016],[-.010,.020,.017],[.012,.016,.014]],skin,10);
   }else{

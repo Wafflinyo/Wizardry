@@ -29,7 +29,7 @@ export function refineActionWizard(T,model,look){
  const pelvis=find('Pelvis'),spine=find('Spine'),head=find('Head'),cape=find('Cape attachment');
  if(!pelvis||!spine||!head)throw Error('Wizard base rig unavailable');
  // Narrow the oversized head and retain customizable face, hair and beard.
- head.scale.set(.79,.86,.79);
+ head.scale.set(.79,.86,.79);head.position.set(0,.601,.012);
  // Taller adult proportions: lengthen the actual bone offsets, not the whole model.
  const thighLength=.405,shinLength=.395;pelvis.position.y=.90;
  for(const side of [-1,1]){
@@ -41,7 +41,7 @@ export function refineActionWizard(T,model,look){
  for(const n of ['Upper robe','Mantle','Mantle trim','Flared robe','Gold robe hem','Front robe trim -1','Front robe trim 1','Belt','Cape','Cape trim','Back gold seam'])hide(n);
  // Real pelvis volume below the belt. The rear of the pelvis is fuller than the front.
  // Its lower edge overlaps the rotating upper thighs, so no hollow waist is exposed.
- const hipsMesh=(m)=>loft(pelvis,[[-.155,.165,.120,0,-.030],[-.105,.219,.155,0,-.036],[-.045,.238,.170,0,-.035],[.020,.229,.169,0,-.022],[.080,.204,.151,0,-.007],[.135,.191,.143]],m,16);
+ const hipsMesh=(m)=>loft(pelvis,[[-.139,.155,.103,0,-.008],[-.095,.198,.124,0,-.010],[-.045,.216,.137,0,-.010],[.020,.213,.142,0,-.005],[.080,.193,.138],[.135,.182,.131]],m,16);
  slot(null);const baseHips=hipsMesh(undercloth);baseHips.name='RPG_BasePelvis';
  slot('robe','traveler');hipsMesh(hipCloth);loft(spine,[[-.055,.168,.127],[.035,.174,.130],[.13,.183,.137],[.24,.205,.148],[.34,.231,.153],[.405,.245,.146],[.455,.218,.132],[.51,.162,.117],[.555,.119,.102]],cloth,16);
  // A fitted high collar and restrained shoulder mantle; no huge gold borders.
@@ -57,8 +57,8 @@ export function refineActionWizard(T,model,look){
  // Four independent cloth panels leave enough leg clearance for strafing and rolls.
  const panels=[],bootSurfaces=[];const panelMat=cloth.clone();panelMat.side=T.DoubleSide;const edgeMat=dark.clone();edgeMat.side=T.DoubleSide;
  for(const s of [-1,1])for(const back of [false,true]){
-  const z=back?-1:1,g=group(pelvis,s*.103,.066,z*.174);g.rotation.y=back?Math.PI:0;
-  const k=back?-s:s,len=back?.35:.25;
+  const z=back?-1:1,g=group(pelvis,s*.096,.066,z*.137);g.rotation.y=back?Math.PI:0;
+  const k=back?-s:s,len=back?.30:.25;
   patch(g,[[-.104,0,.012],[.104,0,.012],[.119,-len*.52,.041],[.110,-len,.068],[-.092,-len+.025,.052],[-.112,-len*.52,.043],[0,-len*.25,.062],[0,-len*.73,.072]],[0,1,6,1,2,6,2,7,6,2,3,7,3,4,7,4,5,7,5,6,7,5,0,6],panelMat);
   line(g,[[-.095,-.01,.021],[-.106,-len*.52,.051],[-.092,-len+.025,.062],[.110,-len,.076]],dark,.006);panels.push({g,s,back});
  }
@@ -101,18 +101,18 @@ export function refineActionWizard(T,model,look){
   // Closed grip contour in hand space. Shaft runs along +X, centered at y=-.060,z=.058.
   // Inner grip follows the actual .030-unit shaft radius. Outer grip rounds into palm.
   if(s===-1){
-   const sections=[-.036,-.029,-.023,-.016,-.008,0,.008,.016,.023,.029,.036],verts=[],idx=[],count=22;
-   for(let j=0;j<sections.length;j++){const x=sections[j],edge=Math.abs(x)/.036,groove=(j===2||j===4||j===6||j===8)?.00065:0,outer=.047-.007*Math.pow(edge,3)-groove,inner=.031;
+   const sections=[-.033,-.025,-.019,-.012,-.006,0,.006,.012,.019,.025,.033],verts=[],idx=[],count=22;
+   for(let j=0;j<sections.length;j++){const x=sections[j],edge=Math.abs(x)/.033,groove=(j===2||j===4||j===6||j===8)?.00045:0,outer=.043-.004*Math.pow(edge,3)-groove,inner=.031;
     const yz=[[.027,-.016],[-.014,-.022],[-.040,-.004]];
     for(let k=0;k<=7;k++){const angle=Math.PI-(Math.PI+.35)*k/7;yz.push([-.060-outer*Math.sin(angle),.058+outer*Math.cos(angle)]);}
     for(let k=7;k>=0;k--){const angle=Math.PI-(Math.PI+.35)*k/7;yz.push([-.060-inner*Math.sin(angle),.058+inner*Math.cos(angle)]);}
     yz.push([-.027,.032],[.012,.027],[.030,.010]);if(yz.length!==count)throw Error('Grip contour');
-    for(const [y,zz] of yz)verts.push(x,y*.78,zz*.78);
+    for(const [y,zz] of yz)verts.push(x,(y+.009)*.78,(zz-.007)*.78);
    }
    for(let j=0;j<sections.length-1;j++)for(let k=0;k<count;k++){const u=j*count+k,v=j*count+(k+1)%count;idx.push(u,u+count,v,v,u+count,v+count);}
    for(const offset of [0,(sections.length-1)*count]){const contour=Array.from({length:count},(_,k)=>new T.Vector2(verts[(offset+k)*3+1],verts[(offset+k)*3+2]));for(const [a,b,c] of T.ShapeUtils.triangulateShape(contour,[])){if(offset===0)idx.push(offset+a,offset+c,offset+b);else idx.push(offset+a,offset+b,offset+c);}}
    const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.setIndex(idx);geometry.computeVertexNormals();const material=skin.clone();material.side=T.DoubleSide;mesh(hand,geometry,material);
-   thumb.position.set(-.025,-.009,.015);thumb.rotation.set(-.62,0,.48);loft(thumb,[[-.036,.010,.010],[-.024,.014,.013],[-.005,.016,.013],[.009,.013,.011]],skin,10);
+   thumb.position.set(-.022,-.005,.011);thumb.rotation.set(-.62,0,.48);loft(thumb,[[-.036,.010,.010],[-.024,.014,.013],[-.005,.016,.013],[.009,.013,.011]],skin,10);
   }else{
    // Free hand: broad fused knuckles, rounded curled fingertips, one opposed thumb.
    loft(hand,[[-.092,.031,.022,0,.014],[-.078,.043,.029,0,.012],[-.049,.048,.033,0,.006],[-.016,.046,.030],[.018,.036,.025],[.044,.030,.022]],skin,14);
@@ -133,7 +133,7 @@ export function refineActionWizard(T,model,look){
  // Alternate independently mounted tunic with a distinct cross-front silhouette.
  slot('robe','duelist');hipsMesh(hipCloth);loft(spine,[[-.06,.168,.127],[.10,.181,.135],[.29,.219,.148],[.40,.242,.146],[.48,.177,.121],[.55,.119,.102]],cloth,16);loft(spine,[[.47,.163,.125],[.55,.14,.112]],dark,12,false);line(spine,[[-.15,.43,.124],[.02,.26,.151],[.145,.08,.127]],trim,.006);loft(pelvis,[[.045,.192,.147],[.10,.197,.150],[.15,.187,.143]],leather,12);box(pelvis,.067,.052,.019,trim,.06,.10,.151);
  for(const s of [-1,1]){const g=group(pelvis,s*.105,.055,.115);patch(g,[[-.10,0,.02],[.10,0,.02],[.12,-.22,.065],[-.11,-.29,.06]],[0,1,2,0,2,3],panelMat);line(g,[[-.11,-.29,.065],[.12,-.22,.07]],trim,.006);panels.push({g,s,back:false});}
- for(const kind of ['traveler','duelist']){slot('robe',kind);for(const side of [-1,1]){const hip=find('Hip '+side),knee=find('Knee '+side);loft(hip,[[-.415,.072,.076],[-.32,.077,.084],[-.20,.091,.099],[-.09,.108,.119,0,-.019],[.02,.111,.122,0,-.026],[.065,.090,.095,0,-.016]],hipCloth,14);loft(knee,[[-.39,.058,.064],[-.26,.066,.071],[-.13,.076,.079],[-.02,.084,.085],[.035,.086,.087]],dark,12);}}
+ for(const kind of ['traveler','duelist']){slot('robe',kind);for(const side of [-1,1]){const hip=find('Hip '+side),knee=find('Knee '+side);loft(hip,[[-.415,.072,.076],[-.32,.077,.084],[-.20,.087,.092],[-.09,.097,.103,0,-.006],[.02,.100,.106,0,-.008],[.065,.084,.086,0,-.004]],hipCloth,14);loft(knee,[[-.39,.058,.064],[-.26,.066,.071],[-.13,.076,.079],[-.02,.084,.085],[.035,.086,.087]],dark,12);}}
  slot(null);
  // Narrower pointed hat and restrained traveler's cap. Existing fitted hood is reused.
  const pointed=find('Hat attachment'),top=find('Hat_Top'),hood=find('Hat_Hood');
@@ -148,11 +148,14 @@ export function refineActionWizard(T,model,look){
  function setColors(robe,boots,hat,accent){cloth.color.set(robe);dark.color.set(robe).multiplyScalar(.56);light.color.set(robe).multiplyScalar(1.18);panelMat.color.copy(cloth.color);hipCloth.color.set(robe).multiplyScalar(.76);leather.color.set(boots);hatMat.color.set(hat);trim.color.set(accent);if(hood)hood.traverse(n=>{if(n.isMesh){const m=n.material;if(/trim|gold/i.test(m.name))m.color.set(accent);else m.color.set(hat);}});}
  const worldInv=new T.Matrix4(),local=n=>n.getWorldPosition(V()).applyMatrix4(worldInv);
  const staff=find('Staff attachment');const shaftMesh=find('Wood shaft');if(shaftMesh){shaftMesh.scale.x=.51;shaftMesh.scale.z=.51;}const staffTip=new T.Object3D();staffTip.name='RPG_Arcane_Muzzle';staffTip.position.set(0,.66,.065);staff?.add(staffTip);
- function update(t,move,rolling,casting=0){const idle=(1-move)*Math.sin(t*1.65);for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting+.012*idle,0,s*(.018+.018*move*Math.sin(t*7)+.020*casting));}
+ function update(t,move,rolling,casting=0,brace=null){const idle=(1-move)*Math.sin(t*1.65);for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting+.012*idle,0,s*(.018+.018*move*Math.sin(t*7)+.020*casting));}
   for(const {hand,wrist,fingers,thumb,s} of hands){const grip=s===-1;wrist.rotation.set(.015,0,0);hand.rotation.set(.10+.08*casting,-s*Math.PI*.35,0);
    if(grip&&staff){model.updateWorldMatrix(true,true);const base=model.getWorldQuaternion(new T.Quaternion()).slerp((find('Wizard_Root')||model).getWorldQuaternion(new T.Quaternion()),Math.max(0,Math.min(1,Number(rolling)))),shaft=V(0,1,0).applyEuler(new T.Euler(.07+.08*move+.78*casting-.12*rolling+.035*idle,0,-.10-.10*casting)).applyQuaternion(base).normalize();
-    const forearm=V(0,-1,0).applyQuaternion(wrist.parent.getWorldQuaternion(new T.Quaternion())),reference=V(0,0,1).applyQuaternion(base);reference.addScaledVector(shaft,-reference.dot(shaft));if(reference.lengthSq()<.001)reference.copy(V(1,0,0).applyQuaternion(base)).addScaledVector(shaft,-V(1,0,0).applyQuaternion(base).dot(shaft));reference.normalize();const across=forearm.clone().addScaledVector(shaft,-forearm.dot(shaft));const alignment=across.lengthSq()>.0001?Math.max(0,across.clone().normalize().dot(reference)):0;across.normalize().multiplyScalar(alignment*.78).addScaledVector(reference,1-alignment*.78).normalize();
-    const y=across.negate(),x=shaft.clone().negate(),z=x.clone().cross(y).normalize();y.copy(z.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));staff.position.set(0,-.0468,.04524);staff.quaternion.setFromAxisAngle(V(0,0,1),Math.PI/2);
+    // During a dodge the staff butt, not the crystal, braces against the floor.
+    if(brace&&brace.weight>0){const handWorld=wrist.getWorldPosition(V()),ground=model.getWorldPosition(V()).y,dy=Math.max(.08,Math.min(.985,(handWorld.y-ground-.015)/.76));const horizontal=brace.direction.clone().applyQuaternion(model.getWorldQuaternion(new T.Quaternion()));horizontal.y=0;if(horizontal.lengthSq()<.001)horizontal.set(0,0,1);horizontal.normalize().multiplyScalar(-Math.sqrt(1-dy*dy));horizontal.y=dy;shaft.lerp(horizontal,brace.weight).normalize();}
+    const forearm=V(0,-1,0).applyQuaternion(wrist.parent.getWorldQuaternion(new T.Quaternion())),reference=V(.50,0,.86).applyQuaternion(base);reference.addScaledVector(shaft,-reference.dot(shaft));if(reference.lengthSq()<.001)reference.copy(V(1,0,0).applyQuaternion(base)).addScaledVector(shaft,-V(1,0,0).applyQuaternion(base).dot(shaft));reference.normalize();const across=forearm.clone().addScaledVector(shaft,-forearm.dot(shaft));const alignment=across.lengthSq()>.0001?Math.max(0,across.clone().normalize().dot(reference)):0;across.normalize().multiplyScalar(alignment*.78).addScaledVector(reference,1-alignment*.78).normalize();
+    const y=across.negate(),x=shaft.clone().negate(),z=x.clone().cross(y).normalize();y.copy(z.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));staff.position.set(0,-.03978,.03978);staff.quaternion.setFromAxisAngle(V(0,0,1),Math.PI/2);
+    if(brace&&brace.weight>0){staff.updateWorldMatrix(true,false);const pivot=staff.getWorldPosition(V()),dy=Math.max(.08,Math.min(.985,(pivot.y-model.getWorldPosition(V()).y-.012)/.76));const desired=shaft.clone();desired.y=0;if(desired.lengthSq()>.0001){desired.normalize().multiplyScalar(Math.sqrt(1-dy*dy));desired.y=dy;const corrected=shaft.clone().lerp(desired,brace.weight).normalize();const correction=new T.Quaternion().setFromUnitVectors(shaft,corrected),actual=hand.getWorldQuaternion(new T.Quaternion()).premultiply(correction);hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(actual));}}
    }
    for(const {f,tip} of fingers){f.rotation.set(grip?-.95:-.22-.12*rolling-.28*casting,0,0);tip.rotation.set(grip?-.70:-.21,0,0);}thumb.rotation.set(grip?-.62:-.32-.13*casting,0,grip?.48:-s*.38);
   }

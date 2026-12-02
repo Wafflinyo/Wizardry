@@ -65,7 +65,7 @@ export function refineActionWizard(T,model,look){
   const fingers=[];for(let i=0;i<4;i++){const f=new T.Bone();f.name='RPG_Finger_'+s+'_'+i;f.position.set((i-1.5)*.026,-.042,.026);hand.add(f);loft(f,[[-.064,.010,.011],[-.045,.014,.014],[-.012,.015,.015],[.009,.014,.014]],skin,7);const tip=new T.Bone();tip.name=f.name+'_Tip';tip.position.set(0,-.050,0);f.add(tip);loft(tip,[[-.024,.009,.009],[-.011,.011,.011],[.007,.011,.010]],skin,7);fingers.push({f,tip});}
   const thumb=new T.Bone();thumb.name='RPG_Thumb_'+s;thumb.position.set(-s*.049,-.002,.034);hand.add(thumb);loft(thumb,[[-.052,.014,.014],[-.035,.020,.019],[.01,.018,.017]],skin,8);hands.push({hand,wrist,fingers,thumb,s});
   const sides=16,rings=21,positions=new Float32Array(sides*rings*3),idx=[];
-  for(let i=0;i<rings-1;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides;idx.push(a,b,a+sides,b,b+sides,a+sides);}
+  for(let i=0;i<rings-1;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides;idx.push(a,a+sides,b,b,a+sides,b+sides);}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geo.setIndex(idx);
   const surface=mesh(model,geo,cloth);surface.frustumCulled=false;
   // Slim cloth upper sleeve, fitted tapered leather vambrace, no bulky separate shoulder block.

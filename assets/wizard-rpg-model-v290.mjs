@@ -41,23 +41,26 @@ export function refineActionWizard(T,model,look){
  for(const n of ['Upper robe','Mantle','Mantle trim','Flared robe','Gold robe hem','Front robe trim -1','Front robe trim 1','Belt','Cape','Cape trim','Back gold seam'])hide(n);
  // Real pelvis volume below the belt. The rear of the pelvis is fuller than the front.
  // Its lower edge overlaps the rotating upper thighs, so no hollow waist is exposed.
- const hipsMesh=(m)=>loft(pelvis,[[-.139,.155,.103,0,-.008],[-.095,.198,.124,0,-.010],[-.045,.216,.137,0,-.010],[.020,.213,.142,0,-.005],[.080,.193,.138],[.135,.182,.131]],m,16);
+ const hipsMesh=(m)=>loft(pelvis,[[-.139,.149,.092],[-.095,.184,.107],[-.045,.197,.116],[.020,.193,.118],[.080,.165,.105],[.135,.159,.104]],m,16);
  slot(null);const baseHips=hipsMesh(undercloth);baseHips.name='RPG_BasePelvis';
- slot('robe','traveler');hipsMesh(hipCloth);loft(spine,[[-.055,.168,.127],[.035,.174,.130],[.13,.183,.137],[.24,.205,.148],[.34,.231,.153],[.405,.245,.146],[.455,.218,.132],[.51,.162,.117],[.555,.119,.102]],cloth,16);
+ // The unequipped body is a separate, lean mesh, not the old broad base chest.
+ const baseTorso=find('BaseBody_Torso'),baseChest=find('Base chest'),basePelvis=find('BaseBody_Pelvis');if(baseChest)baseChest.visible=false;if(basePelvis)for(const o of basePelvis.children)o.visible=false;
+ if(baseTorso)loft(baseTorso,[[-.065,.151,.095],[.035,.145,.094],[.13,.150,.100],[.24,.177,.116],[.34,.205,.126],[.395,.222,.124],[.455,.191,.112],[.51,.142,.098],[.59,.090,.080]],mat('Lean body skin',look.skin),16);
+ slot('robe','traveler');hipsMesh(hipCloth);loft(spine,[[-.055,.155,.108],[.035,.154,.106],[.13,.160,.114],[.24,.184,.125],[.34,.210,.135],[.405,.231,.132],[.455,.201,.122],[.51,.150,.109],[.555,.113,.094]],cloth,16);
  // A fitted high collar and restrained shoulder mantle; no huge gold borders.
  loft(spine,[[.49,.153,.119],[.555,.15,.121],[.59,.126,.11]],dark,10,false);
  loft(spine,[[.567,.132,.112],[.58,.135,.114]],trim,10,false);
  for(const s of [-1,1]){
   // No extra shoulder plates: let the fitted cloth follow the arm.
-  line(spine,[[s*.086,.475,.116],[s*.135,.397,.150],[s*.095,.12,.137]],dark,.0045);
+  line(spine,[[s*.080,.475,.108],[s*.122,.397,.134],[s*.087,.12,.116]],dark,.0045);
   // Keep the chest simple and readable at game distance.
  }
- loft(pelvis,[[.048,.192,.147],[.083,.197,.150],[.130,.195,.148],[.152,.187,.143]],leather,14);
- box(pelvis,.086,.060,.019,trim,0,.104,.154);box(pelvis,.052,.030,.020,sole,0,.104,.164);
+ loft(pelvis,[[.048,.166,.113],[.083,.171,.116],[.130,.169,.114],[.152,.161,.109]],leather,14);
+ box(pelvis,.078,.054,.019,trim,0,.104,.120);box(pelvis,.046,.028,.020,sole,0,.104,.130);
  // Four independent cloth panels leave enough leg clearance for strafing and rolls.
  const panels=[],bootSurfaces=[];const panelMat=cloth.clone();panelMat.side=T.DoubleSide;const edgeMat=dark.clone();edgeMat.side=T.DoubleSide;
  for(const s of [-1,1])for(const back of [false,true]){
-  const z=back?-1:1,g=group(pelvis,s*.096,.066,z*.137);g.rotation.y=back?Math.PI:0;
+  const z=back?-1:1,g=group(pelvis,s*.087,.066,z*.115);g.rotation.y=back?Math.PI:0;
   const k=back?-s:s,len=back?.30:.25;
   patch(g,[[-.104,0,.012],[.104,0,.012],[.119,-len*.52,.041],[.110,-len,.068],[-.092,-len+.025,.052],[-.112,-len*.52,.043],[0,-len*.25,.062],[0,-len*.73,.072]],[0,1,6,1,2,6,2,7,6,2,3,7,3,4,7,4,5,7,5,6,7,5,0,6],panelMat);
   line(g,[[-.095,-.01,.021],[-.106,-len*.52,.051],[-.092,-len+.025,.062],[.110,-len,.076]],dark,.006);panels.push({g,s,back});
@@ -101,9 +104,9 @@ export function refineActionWizard(T,model,look){
   // Closed grip contour in hand space. Shaft runs along +X, centered at y=-.060,z=.058.
   // Inner grip follows the actual .030-unit shaft radius. Outer grip rounds into palm.
   if(s===-1){
-   const sections=[-.033,-.025,-.019,-.012,-.006,0,.006,.012,.019,.025,.033],verts=[],idx=[],count=22;
+   const sections=[-.032,-.025,-.019,-.012,-.006,0,.006,.012,.019,.025,.032],verts=[],idx=[],count=22;
    for(let j=0;j<sections.length;j++){const x=sections[j],edge=Math.abs(x)/.033,groove=(j===2||j===4||j===6||j===8)?.00045:0,outer=.043-.004*Math.pow(edge,3)-groove,inner=.031;
-    const yz=[[.027,-.016],[-.014,-.022],[-.040,-.004]];
+    const yz=[[.023,-.012],[-.013,-.019],[-.038,.000]];
     for(let k=0;k<=7;k++){const angle=Math.PI-(Math.PI+.35)*k/7;yz.push([-.060-outer*Math.sin(angle),.058+outer*Math.cos(angle)]);}
     for(let k=7;k>=0;k--){const angle=Math.PI-(Math.PI+.35)*k/7;yz.push([-.060-inner*Math.sin(angle),.058+inner*Math.cos(angle)]);}
     yz.push([-.027,.032],[.012,.027],[.030,.010]);if(yz.length!==count)throw Error('Grip contour');
@@ -131,7 +134,7 @@ export function refineActionWizard(T,model,look){
   slot(null);sleeves.push({sh,el,hand,clavicle,geo,sides,rings,s,surface});
  }
  // Alternate independently mounted tunic with a distinct cross-front silhouette.
- slot('robe','duelist');hipsMesh(hipCloth);loft(spine,[[-.06,.168,.127],[.10,.181,.135],[.29,.219,.148],[.40,.242,.146],[.48,.177,.121],[.55,.119,.102]],cloth,16);loft(spine,[[.47,.163,.125],[.55,.14,.112]],dark,12,false);line(spine,[[-.15,.43,.124],[.02,.26,.151],[.145,.08,.127]],trim,.006);loft(pelvis,[[.045,.192,.147],[.10,.197,.150],[.15,.187,.143]],leather,12);box(pelvis,.067,.052,.019,trim,.06,.10,.151);
+ slot('robe','duelist');hipsMesh(hipCloth);loft(spine,[[-.06,.154,.107],[.10,.159,.111],[.29,.199,.131],[.40,.229,.132],[.48,.165,.111],[.55,.113,.094]],cloth,16);loft(spine,[[.47,.163,.125],[.55,.14,.112]],dark,12,false);line(spine,[[-.135,.43,.118],[.02,.26,.128],[.120,.08,.110]],trim,.005);loft(pelvis,[[.045,.166,.113],[.10,.171,.116],[.15,.161,.109]],leather,12);box(pelvis,.067,.052,.019,trim,.06,.10,.119);
  for(const s of [-1,1]){const g=group(pelvis,s*.105,.055,.115);patch(g,[[-.10,0,.02],[.10,0,.02],[.12,-.22,.065],[-.11,-.29,.06]],[0,1,2,0,2,3],panelMat);line(g,[[-.11,-.29,.065],[.12,-.22,.07]],trim,.006);panels.push({g,s,back:false});}
  for(const kind of ['traveler','duelist']){slot('robe',kind);for(const side of [-1,1]){const hip=find('Hip '+side),knee=find('Knee '+side);loft(hip,[[-.415,.072,.076],[-.32,.077,.084],[-.20,.087,.092],[-.09,.097,.103,0,-.006],[.02,.100,.106,0,-.008],[.065,.084,.086,0,-.004]],hipCloth,14);loft(knee,[[-.39,.058,.064],[-.26,.066,.071],[-.13,.076,.079],[-.02,.084,.085],[.035,.086,.087]],dark,12);}}
  slot(null);
@@ -148,11 +151,11 @@ export function refineActionWizard(T,model,look){
  function setColors(robe,boots,hat,accent){cloth.color.set(robe);dark.color.set(robe).multiplyScalar(.56);light.color.set(robe).multiplyScalar(1.18);panelMat.color.copy(cloth.color);hipCloth.color.set(robe).multiplyScalar(.76);leather.color.set(boots);hatMat.color.set(hat);trim.color.set(accent);if(hood)hood.traverse(n=>{if(n.isMesh){const m=n.material;if(/trim|gold/i.test(m.name))m.color.set(accent);else m.color.set(hat);}});}
  const worldInv=new T.Matrix4(),local=n=>n.getWorldPosition(V()).applyMatrix4(worldInv);
  const staff=find('Staff attachment');const shaftMesh=find('Wood shaft');if(shaftMesh){shaftMesh.scale.x=.51;shaftMesh.scale.z=.51;}const staffTip=new T.Object3D();staffTip.name='RPG_Arcane_Muzzle';staffTip.position.set(0,.66,.065);staff?.add(staffTip);
- function update(t,move,rolling,casting=0,brace=null){const idle=(1-move)*Math.sin(t*1.65);for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting+.012*idle,0,s*(.018+.018*move*Math.sin(t*7)+.020*casting));}
+ function update(t,move,rolling,casting=0,brace=null,carry=0){const idle=(1-move)*Math.sin(t*1.65);for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting+.012*idle,0,s*(.018+.018*move*Math.sin(t*7)+.020*casting));}
   for(const {hand,wrist,fingers,thumb,s} of hands){const grip=s===-1;wrist.rotation.set(.015,0,0);hand.rotation.set(.10+.08*casting,-s*Math.PI*.35,0);
    if(grip&&staff){
     model.updateWorldMatrix(true,true);const base=model.getWorldQuaternion(new T.Quaternion()),up=V(0,1,0),front=V(0,0,1).applyQuaternion(base);front.y=0;front.normalize();
-    const shaft=V(0,1,0).applyEuler(new T.Euler(.07+.08*move+.78*casting+.025*idle,0,-.075)).applyQuaternion(base).normalize();
+    const shaft=V(0,1,0).applyEuler(new T.Euler(.07+.08*move+.78*casting+.025*idle+carry*.34,0,-.075)).applyQuaternion(base).normalize();
     // The shaft's upper end always leads the dodge, never its butt.
     let facing=front.clone();
     if(brace){const d=brace.direction.clone().applyQuaternion(base);d.y=0;d.normalize();const w=Math.max(0,Math.min(1,brace.orient||0)),handWorld=wrist.getWorldPosition(V()),ground=model.getWorldPosition(V()).y;
@@ -162,7 +165,7 @@ export function refineActionWizard(T,model,look){
     }
     // Knuckles lie on local -Y; the back of the palm lies on the side (-Z).
     // Use a stable facing frame rather than a forearm-derived twist that flips the grip.
-    function orientGrip(axis){const x=axis.clone().negate(),y=facing.clone().negate().addScaledVector(x,facing.dot(x));if(y.lengthSq()<.001)y.copy(V(-1,0,0).applyQuaternion(base)).addScaledVector(x,-V(-1,0,0).applyQuaternion(base).dot(x));y.normalize();const zz=x.clone().cross(y).normalize();y.copy(zz.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,zz));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));}
+    function orientGrip(axis){const x=axis.clone().negate(),view=facing.clone().applyAxisAngle(axis,-.30),y=view.clone().negate().addScaledVector(x,view.dot(x));if(y.lengthSq()<.001)y.copy(V(-1,0,0).applyQuaternion(base)).addScaledVector(x,-V(-1,0,0).applyQuaternion(base).dot(x));y.normalize();const zz=x.clone().cross(y).normalize();y.copy(zz.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,zz));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));}
     orientGrip(shaft);staff.position.set(0,-.03978,.03978);staff.quaternion.setFromAxisAngle(V(0,0,1),Math.PI/2);
     if(brace&&brace.weight>0){staff.updateWorldMatrix(true,false);const pivot=staff.getWorldPosition(V()),dy=Math.max(.07,Math.min(.985,(pivot.y-model.getWorldPosition(V()).y-.012)/.76)),d=brace.direction.clone().applyQuaternion(base);d.y=0;d.normalize();const grounded=d.multiplyScalar(Math.sqrt(1-dy*dy)).addScaledVector(up,dy);shaft.lerp(grounded,brace.weight).normalize();orientGrip(shaft);}
    }else if(brace&&brace.freeContact>0){

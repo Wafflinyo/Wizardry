@@ -17,10 +17,10 @@ function createHalaEntrance(T,{npc,camera,player,aspect,onLine,onFade,onDone,pre
   actor.updateWorldMatrix(true,true);
   const face=actor.localToWorld(new T.Vector3(0,2.21+.08*Math.sin(total*2.1),.19));
   const final=line===1,zoom=final?ease(time/.24):0,a=Math.max(.35,aspect());
-  const half=Math.max(.82-.41*zoom,(.48-.15*zoom)/a);
+  const half=Math.max(1.26-.85*zoom,(.68-.35*zoom)/a);
   const shake=final&&!ending?.095*ease(time/.075)*Math.max(0,1-(time-.12)/.75):0;
   camera.position.copy(face).add(new T.Vector3(.045+Math.sin(time*71)*shake,.015+Math.cos(time*89)*shake*.7,3.3-.85*zoom));
-  camera.lookAt(face.x+Math.sin(time*71)*shake*.72,face.y+Math.cos(time*89)*shake*.5,face.z);if(shake)camera.rotateZ(Math.sin(time*57)*shake*.5);
+  camera.lookAt(face.x+Math.sin(time*71)*shake*.72,face.y-.21*(1-zoom)+Math.cos(time*89)*shake*.5,face.z);if(shake)camera.rotateZ(Math.sin(time*57)*shake*.5);
   camera.left=-half*a;camera.right=half*a;camera.top=half;camera.bottom=-half;camera.zoom=1;camera.updateProjectionMatrix();
  }
  function finish(){if(finished)return;finished=true;actor.rotation.y=originalYaw;player.visible=playerWas;camera.zoom=originalZoom;camera.updateProjectionMatrix();onDone();}

@@ -60,7 +60,32 @@ export function createRpgMotion(T,model,clips,gear){
    solveLeg(l,foot,pelvis.position,pelvis.quaternion,mix(pitch,.08*stepLift,sideWeight)*gait);
    l.shoulder.quaternion.copy(q(l.s===-1?-.27:-.10,0,l.s*(.08+.07*ready)));l.elbow.quaternion.copy(q(l.s===-1?-.72:-.25,0,l.s*.025));if(l.hand)l.hand.quaternion.identity();
   }
-  sourceArms(frame,.80*(1-.50*sideWeight),.32*(1-.60*sideWeight));for(const l of limbs){const swing=Math.sin(phase*Math.PI*2+(l.s===1?Math.PI:0));if(sideWeight>.01){l.shoulder.quaternion.slerp(q(-.22+.10*swing,.03*localX,l.s*.105),sideWeight*.95);l.elbow.quaternion.slerp(q(l.s===-1?-.68:-.38-.12*swing,0,l.s*.025),sideWeight*.95);}if(backWeight>.01){l.shoulder.quaternion.slerp(q(-.31+.29*swing,0,l.s*.16),backWeight*.55);l.elbow.quaternion.slerp(q(-.72-.26*Math.max(0,swing),0,0),backWeight*.65);}}for(const l of limbs){l.shoulder.quaternion.multiply(q(.035*breathe*rest,.018*sway*rest,l.s*.018*sway2*rest));l.elbow.quaternion.multiply(q(.045*sway2*rest,0,0));}if(staff)staff.quaternion.copy(q(.13+.10*gait,0,-.08));if(cape)cape.quaternion.copy(q(-.06-.20*run*gait+.055*lateral+.025*breathe*rest,.07*localX*gait+.028*sway*rest,.04*localX*gait+.018*sway2*rest));gear.update(clock,gait,false);
+  // Preserve the original mocap arm rhythm, but use a hand target and elbow
+  // pole for a controlled staff carry rather than locking both arms beside the torso.
+  sourceArms(frame,.87,.48);
+  let carry=0;
+  for(const l of limbs){
+   const staffSide=l.s===-1,theta=phase*Math.PI*2+(staffSide?0:Math.PI),swing=Math.sin(theta),counter=Math.cos(theta);
+   if(sideWeight>.01){
+    l.shoulder.quaternion.slerp(q(-.20+.23*swing,.06*localX,l.s*.10+.045*counter),sideWeight*.80);
+    l.elbow.quaternion.slerp(q(staffSide?-.70+.19*counter:-.54+.27*counter,0,l.s*.035),sideWeight*.82);
+   }
+   if(backWeight>.01){
+    // The staff hand stays ahead of the hip while swinging; the free arm
+    // counterbalances the retreat with a bigger shoulder and elbow arc.
+    model.updateWorldMatrix(true,true);const shoulder=model.worldToLocal(l.shoulder.getWorldPosition(V()));
+    const target=shoulder.clone().add(V(l.s*(.055+.025*counter),staffSide?-.32+.06*counter:-.37+.075*counter,staffSide?.19+.11*swing:.06+.22*swing));
+    reachArm(l,target,backWeight*.88);
+   }
+   if(staffSide&&gait>.001){
+    const forwardWeight=gait*(1-backWeight)*(1-.65*sideWeight);
+    if(forwardWeight>.001){model.updateWorldMatrix(true,true);const shoulder=model.worldToLocal(l.shoulder.getWorldPosition(V())),target=shoulder.clone().add(V(-.055,-.34+.045*counter,.15+.13*swing));reachArm(l,target,forwardWeight*.72);}
+    carry=swing*gait*(.75+.25*backWeight);
+   }
+   l.shoulder.quaternion.multiply(q(.035*breathe*rest,.018*sway*rest,l.s*.018*sway2*rest));l.elbow.quaternion.multiply(q(.045*sway2*rest,0,0));
+  }
+  if(cape)cape.quaternion.copy(q(-.06-.20*run*gait+.055*lateral+.025*breathe*rest,.07*localX*gait+.028*sway*rest,.04*localX*gait+.018*sway2*rest));
+  gear.update(clock,gait,false,0,null,carry);
  }
  function startCast(){stopCast();castTime=0;castAction=true;}
  function cast(dt,mx,mz,locked){if(!castAction)startCast();castTime+=dt;walk(dt,mx,mz,locked);const p=clamp(castTime/castDuration),gather=smooth(p/.42),release=smooth((p-.48)/.52),strength=gather*(1-.20*release);

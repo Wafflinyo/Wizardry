@@ -5,7 +5,18 @@ export function refineActionWizard(T,model,look){
  const mat=(name,color,roughness=.93)=>new T.MeshStandardMaterial({name,color,roughness,flatShading:true});
  const cloth=mat('RPG cloth',look.robe),dark=mat('RPG cloth shadow',new T.Color(look.robe).multiplyScalar(.56)),light=mat('RPG cloth edge',new T.Color(look.robe).multiplyScalar(1.18)),leather=mat('RPG leather',look.boots),sole=mat('RPG sole',0x292523),trim=mat('RPG aged metal',look.trim,.67),hatMat=mat('RPG hat',look.hatColor||look.robe),hatBand=mat('RPG hat band',0x40342b);trim.metalness=.24;
  const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),Y=V(0,1,0);
- function mesh(p,g,m,x=0,y=0,z=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return o;}
+ // Equipment lives in independent rig-mounted asset slots, not in the body.
+ const equipment={robe:{traveler:[],duelist:[],none:[]},boots:{tall:[],short:[],none:[]},bracers:{leather:[],none:[]},cape:{short:[],none:[]}};
+ const selected={robe:'traveler',boots:'tall',bracers:'leather',cape:'short'};let capture=null;
+ function slot(kind,id){capture=kind?[kind,id]:null;}
+ function register(o){if(capture){const [kind,id]=capture;o.name='RPG_Equipment_'+kind+'_'+id+'_'+equipment[kind][id].length;equipment[kind][id].push(o);}return o;}
+ function showBase(prefix,on){model.traverse(n=>{if(n.name.startsWith(prefix)){n.visible=on;n.scale.setScalar(on?1:0);}});}
+ function setEquipment(kind,id){if(!equipment[kind]?.[id])return false;selected[kind]=id;for(const [asset,objects] of Object.entries(equipment[kind]))for(const o of objects)o.visible=asset===id;
+  if(kind==='robe')showBase('BaseBody_',id==='none');
+  if(kind==='boots')showBase('BareFoot_',id==='none');
+  return true;
+ }
+ function mesh(p,g,m,x=0,y=0,z=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;p.add(o);return register(o);}
  function group(p,x=0,y=0,z=0){const g=new T.Group();g.position.set(x,y,z);p.add(g);return g;}
  function hide(name){const o=find(name);if(o)o.visible=false;}
  function loft(p,rings,m,n=12,cap=true){const pos=[],idx=[];for(const [y,rx,rz,cx=0,cz=0] of rings)for(let i=0;i<n;i++){const a=i/n*Math.PI*2;pos.push(cx+Math.sin(a)*rx,y,cz+Math.cos(a)*rz);}
@@ -18,9 +29,9 @@ export function refineActionWizard(T,model,look){
  const pelvis=find('Pelvis'),spine=find('Spine'),head=find('Head'),cape=find('Cape attachment');
  if(!pelvis||!spine||!head)throw Error('Wizard base rig unavailable');
  // Narrow the oversized head and retain customizable face, hair and beard.
- head.scale.set(.83,.90,.83);
+ head.scale.set(.85,.91,.85);
  for(const n of ['Upper robe','Mantle','Mantle trim','Flared robe','Gold robe hem','Front robe trim -1','Front robe trim 1','Belt','Cape','Cape trim','Back gold seam'])hide(n);
- loft(spine,[[-.055,.188,.143],[.035,.198,.148],[.13,.215,.154],[.24,.249,.171],[.34,.281,.177],[.405,.307,.169],[.455,.270,.148],[.51,.185,.126],[.555,.129,.108]],cloth,16);
+ slot('robe','traveler');loft(spine,[[-.055,.188,.143],[.035,.198,.148],[.13,.215,.154],[.24,.249,.171],[.34,.281,.177],[.405,.307,.169],[.455,.270,.148],[.51,.185,.126],[.555,.129,.108]],cloth,16);
  // A fitted high collar and restrained shoulder mantle; no huge gold borders.
  loft(spine,[[.49,.153,.119],[.555,.15,.121],[.59,.126,.11]],dark,10,false);
  loft(spine,[[.567,.132,.112],[.58,.135,.114]],trim,10,false);
@@ -39,8 +50,9 @@ export function refineActionWizard(T,model,look){
   patch(g,[[-.104,0,.012],[.104,0,.012],[.119,-len*.52,.041],[.110,-len,.068],[-.092,-len+.025,.052],[-.112,-len*.52,.043],[0,-len*.25,.062],[0,-len*.73,.072]],[0,1,6,1,2,6,2,7,6,2,3,7,3,4,7,4,5,7,5,6,7,5,0,6],panelMat);
   line(g,[[-.095,-.01,.021],[-.106,-len*.52,.051],[-.092,-len+.025,.062],[.110,-len,.076]],dark,.006);panels.push({g,s,back});
  }
- if(cape){const short=group(cape);const m=dark.clone();m.side=T.DoubleSide;patch(short,[[-.20,.035,-.045],[.20,.035,-.045],[.245,-.25,-.105],[.20,-.49,-.20],[-.20,-.49,-.20],[-.245,-.25,-.105],[0,-.24,-.14]],[0,1,6,1,2,6,2,3,6,3,4,6,4,5,6,5,0,6],m);line(short,[[-.20,-.49,-.21],[0,-.48,-.22],[.20,-.49,-.21]],light,.008);}
+ slot('cape','short');if(cape){const short=group(cape);const m=dark.clone();m.side=T.DoubleSide;patch(short,[[-.20,.035,-.045],[.20,.035,-.045],[.245,-.25,-.105],[.20,-.49,-.20],[-.20,-.49,-.20],[-.245,-.25,-.105],[0,-.24,-.14]],[0,1,6,1,2,6,2,3,6,3,4,6,4,5,6,5,0,6],m);line(short,[[-.20,-.49,-.21],[0,-.48,-.22],[.20,-.49,-.21]],light,.008);}
  // Boots: shaped leather shin, modest cuffs, tapered toe and actual sole.
+ slot('boots','tall');
  for(const s of [-1,1]){
   for(const n of ['Boot shaft','Boot foot','Sole','Ankle leather connector'])hide(n+' '+s);
   const knee=find('Knee '+s),ankle=find('Ankle '+s);if(!knee||!ankle)continue;
@@ -51,7 +63,12 @@ export function refineActionWizard(T,model,look){
   const toe=new T.Bone();toe.name='RPG_Toe_'+s;toe.position.set(0,-.035,.095);ankle.add(toe);const toeShoe=group(toe,0,.035,-.095);toeShoe.rotation.x=Math.PI/2;loft(toeShoe,[[.07,.089,.060,0,.029],[.12,.085,.050,0,.039],[.19,.080,.041,0,.05],[.225,.056,.032,0,.051]],leather,12);
   mesh(ankle,new T.BoxGeometry(.172,.024,.20),sole,0,-.10,.002);mesh(toe,new T.BoxGeometry(.159,.024,.15),sole,0,-.065,.058);
   loft(ankle,[[-.07,.080,.086],[.04,.081,.084]],leather,10);
+  // Independent ankle-height boot asset using the same rig and toe pivot.
+  slot('boots','short');loft(knee,[[-.314,.073,.080],[-.24,.081,.085],[-.18,.088,.086]],leather,12);loft(knee,[[-.195,.090,.090],[-.175,.090,.090]],trim,12,false);
+  const shortShoe=group(ankle);shortShoe.rotation.x=Math.PI/2;loft(shortShoe,[[-.097,.078,.067],[.025,.085,.069],[.12,.082,.049,0,.034]],leather,12);
+  const shortToe=group(toe,0,.035,-.095);shortToe.rotation.x=Math.PI/2;loft(shortToe,[[.07,.085,.058],[.12,.082,.049,0,.034],[.225,.051,.033,0,.05]],leather,12);mesh(ankle,new T.BoxGeometry(.167,.024,.20),sole,0,-.10,.002);mesh(toe,new T.BoxGeometry(.152,.024,.15),sole,0,-.065,.058);slot('boots','tall');
  }
+ slot(null);
  // A continuous sleeve is swept along the animated arm's centreline. It has no
  // disconnected bicep/forearm objects, and remains low-poly.
  const sleeves=[],hands=[],clavicles=[];const skin=mat('RPG hand skin',look.skin),skinShade=mat('RPG finger creases',new T.Color(look.skin).multiplyScalar(.80));
@@ -61,18 +78,22 @@ export function refineActionWizard(T,model,look){
   const clavicle=new T.Bone();clavicle.name='RPG_Clavicle_'+s;clavicle.position.set(s*.115,.40,.018);spine.add(clavicle);const original=sh.position.clone();original.x=s*.280;clavicle.add(sh);sh.position.copy(original).sub(clavicle.position);clavicles.push({bone:clavicle,s});
   // Insert wrist and articulated finger/thumb controls without breaking existing animation tracks.
   const wrist=new T.Bone();wrist.name='RPG_Wrist_'+s;const handOffset=hand.position.clone();wrist.position.copy(handOffset);el.add(wrist);wrist.add(hand);hand.position.set(0,0,0);hide('Hand skin '+s);
-  loft(hand,[[-.073,.043,.039],[-.045,.058,.046],[.005,.060,.052],[.042,.043,.041],[.064,.038,.035]],skin,10);
-  const fingers=[];for(let i=0;i<4;i++){const f=new T.Bone();f.name='RPG_Finger_'+s+'_'+i;f.position.set((i-1.5)*.026,-.042,.026);hand.add(f);loft(f,[[-.064,.010,.011],[-.045,.014,.014],[-.012,.015,.015],[.009,.014,.014]],skin,7);const tip=new T.Bone();tip.name=f.name+'_Tip';tip.position.set(0,-.050,0);f.add(tip);loft(tip,[[-.024,.009,.009],[-.011,.011,.011],[.007,.011,.010]],skin,7);fingers.push({f,tip});}
-  const thumb=new T.Bone();thumb.name='RPG_Thumb_'+s;thumb.position.set(-s*.049,-.002,.034);hand.add(thumb);loft(thumb,[[-.052,.014,.014],[-.035,.020,.019],[.01,.018,.017]],skin,8);hands.push({hand,wrist,fingers,thumb,s});
+  loft(hand,[[-.054,.043,.029],[-.032,.049,.035],[.013,.049,.036],[.043,.034,.028],[.058,.032,.026]],skin,12);
+  const fingers=[];for(let i=0;i<4;i++){const f=new T.Bone();f.name='RPG_Finger_'+s+'_'+i;f.position.set((i-1.5)*.023,-.042,.013);hand.add(f);loft(f,[[-.064,.010,.011],[-.045,.014,.014],[-.012,.015,.015],[.009,.014,.014]],skin,7);const tip=new T.Bone();tip.name=f.name+'_Tip';tip.position.set(0,-.050,0);f.add(tip);loft(tip,[[-.024,.009,.009],[-.011,.011,.011],[.007,.011,.010]],skin,7);fingers.push({f,tip});}
+  const thumb=new T.Bone();thumb.name='RPG_Thumb_'+s;thumb.position.set(-s*.041,.003,.021);hand.add(thumb);loft(thumb,[[-.052,.014,.014],[-.035,.020,.019],[.01,.018,.017]],skin,8);hands.push({hand,wrist,fingers,thumb,s});
   const sides=16,rings=21,positions=new Float32Array(sides*rings*3),idx=[];
   for(let i=0;i<rings-1;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides;idx.push(a,a+sides,b,b,a+sides,b+sides);}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geo.setIndex(idx);
-  const surface=mesh(model,geo,cloth);surface.frustumCulled=false;
+  slot(null);const surface=mesh(model,geo,cloth);surface.frustumCulled=false;surface.name='RPG_Equipment_DynamicSleeve_'+s;
   // Slim cloth upper sleeve, fitted tapered leather vambrace, no bulky separate shoulder block.
-  loft(el,[[-.204,.052,.053],[-.187,.057,.058],[-.135,.065,.066],[-.081,.072,.070],[-.061,.068,.065]],leather,12);loft(el,[[-.201,.054,.055],[-.191,.057,.058]],trim,12,false);loft(el,[[-.077,.073,.071],[-.068,.072,.070]],dark,12,false);
+  slot('bracers','leather');loft(el,[[-.204,.052,.053],[-.187,.057,.058],[-.135,.065,.066],[-.081,.072,.070],[-.061,.068,.065]],leather,12);loft(el,[[-.201,.054,.055],[-.191,.057,.058]],trim,12,false);loft(el,[[-.077,.073,.071],[-.068,.072,.070]],dark,12,false);
   line(el,[[s*.033,-.18,.044],[s*.040,-.12,.054],[s*.041,-.078,.056]],trim,.0045);
-  sleeves.push({sh,el,hand,clavicle,geo,sides,rings,s});
+  slot(null);sleeves.push({sh,el,hand,clavicle,geo,sides,rings,s,surface});
  }
+ // Alternate independently mounted tunic with a distinct cross-front silhouette.
+ slot('robe','duelist');loft(spine,[[-.06,.193,.145],[.10,.212,.154],[.29,.261,.169],[.40,.296,.163],[.48,.211,.135],[.55,.127,.108]],cloth,16);loft(spine,[[.47,.163,.125],[.55,.14,.112]],dark,12,false);line(spine,[[-.19,.43,.13],[.02,.26,.185],[.17,.08,.145]],trim,.011);loft(pelvis,[[.045,.212,.16],[.10,.219,.167],[.15,.206,.16]],leather,12);box(pelvis,.073,.065,.023,trim,.07,.10,.175);
+ for(const s of [-1,1]){const g=group(pelvis,s*.105,.055,.115);patch(g,[[-.10,0,.02],[.10,0,.02],[.12,-.22,.065],[-.11,-.29,.06]],[0,1,2,0,2,3],panelMat);line(g,[[-.11,-.29,.065],[.12,-.22,.07]],trim,.006);panels.push({g,s,back:false});}
+ slot(null);
  // Narrower pointed hat and restrained traveler's cap. Existing fitted hood is reused.
  const pointed=find('Hat attachment'),top=find('Hat_Top'),hood=find('Hat_Hood');
  if(pointed){pointed.clear();pointed.position.set(0,.305,-.015);
@@ -86,14 +107,21 @@ export function refineActionWizard(T,model,look){
  function setColors(robe,boots,hat,accent){cloth.color.set(robe);dark.color.set(robe).multiplyScalar(.56);light.color.set(robe).multiplyScalar(1.18);panelMat.color.copy(cloth.color);leather.color.set(boots);hatMat.color.set(hat);trim.color.set(accent);if(hood)hood.traverse(n=>{if(n.isMesh){const m=n.material;if(/trim|gold/i.test(m.name))m.color.set(accent);else m.color.set(hat);}});}
  const worldInv=new T.Matrix4(),local=n=>n.getWorldPosition(V()).applyMatrix4(worldInv);
  const staff=find('Staff attachment');const staffTip=new T.Object3D();staffTip.name='RPG_Arcane_Muzzle';staffTip.position.set(0,.66,.065);staff?.add(staffTip);
- function update(t,move,rolling,casting=0){for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting,0,s*(.028+.025*move*Math.sin(t*7)+.035*casting));}for(const {hand,wrist,fingers,thumb,s} of hands){const grip=s===-1;wrist.rotation.set(grip?-.035:.06+.10*casting,0,grip?-.025*s:.035*s);for(const {f,tip} of fingers){f.rotation.x=grip?-1.00:-.28-.23*rolling-.45*casting;tip.rotation.x=grip?-.82:-.38;}thumb.rotation.set(grip?-.75:-.4,0,s*(grip?.65:.36));}if(staff){model.updateWorldMatrix(true,true);const inv=staff.parent.getWorldQuaternion(new T.Quaternion()).invert(),base=(rolling?find('Wizard_Root')||model:model).getWorldQuaternion(new T.Quaternion()),desired=new T.Quaternion().setFromEuler(new T.Euler(.10+.12*move+.86*casting-.18*rolling,0,-.10-.12*casting));staff.quaternion.copy(inv.multiply(base.multiply(desired)));staff.position.set(0,-.025,.052);}
-  for(const {g,s,back} of panels){g.rotation.x=(back?-.08:.03)+(back?-1:1)*move*.15*Math.sin(t*9+s)+(rolling?(back?-.65:.42):0);g.rotation.z=.055*Math.sin(t*6+s)*move;}
+ function update(t,move,rolling,casting=0){const idle=(1-move)*Math.sin(t*1.65);for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting+.012*idle,0,s*(.018+.018*move*Math.sin(t*7)+.020*casting));}
+  for(const {hand,wrist,fingers,thumb,s} of hands){const grip=s===-1;wrist.rotation.set(.015,0,0);hand.rotation.set(.025,-s*Math.PI*.46,0);
+   if(grip&&staff){model.updateWorldMatrix(true,true);const base=(rolling?find('Wizard_Root')||model:model).getWorldQuaternion(new T.Quaternion()),shaft=V(0,1,0).applyEuler(new T.Euler(.07+.08*move+.78*casting-.12*rolling+.035*idle,0,-.10-.10*casting)).applyQuaternion(base).normalize();
+    const forearm=V(0,-1,0).applyQuaternion(wrist.parent.getWorldQuaternion(new T.Quaternion()));const across=forearm.clone().addScaledVector(shaft,-forearm.dot(shaft));if(across.lengthSq()<.01)across.copy(V(0,0,1).applyQuaternion(base));across.addScaledVector(shaft,-across.dot(shaft)).normalize();
+    const y=across.negate(),x=shaft,z=x.clone().cross(y).normalize();y.copy(z.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));staff.position.set(0,-.022,.046);staff.quaternion.setFromAxisAngle(V(0,0,1),-Math.PI/2);
+   }
+   for(const {f,tip} of fingers){f.rotation.set(grip?.95:.22+.12*rolling+.28*casting,0,0);tip.rotation.set(grip?.70:.21,0,0);}thumb.rotation.set(grip?.72:.24,0,s*(grip?-.48:-.22));
+  }
+  for(const {g,s,back} of panels){g.rotation.x=(back?-.08:.03)+(back?-1:1)*move*.15*Math.sin(t*9+s)+(rolling?(back?-.65:.42):0);g.rotation.z=.040*Math.sin(t*6+s)*move+.018*Math.sin(t*1.8+s)*(1-move);}
   model.updateWorldMatrix(true,true);worldInv.copy(model.matrixWorld).invert();
-  for(const {sh,el,hand,clavicle,geo,sides,rings,s} of sleeves){const a=local(sh),b=local(el),c=local(hand),base=local(clavicle),u=b.clone().sub(a).normalize(),v=c.clone().sub(b).normalize(),curve=new T.CatmullRomCurve3([base.clone().lerp(a,.28),a.clone().addScaledVector(u,-.028),a.clone().lerp(b,.43),b.clone().addScaledVector(u,-.018),b.clone().lerp(c,.28),b.clone().lerp(c,.72),c.clone().addScaledVector(v,-.008)],false,'centripetal');const p=geo.attributes.position;
-   for(let i=0;i<rings;i++){const f=i/(rings-1),center=curve.getPoint(f),axis=curve.getTangent(f),ref=V(0,0,1);if(Math.abs(axis.dot(ref))>.92)ref.set(1,0,0);const x=ref.cross(axis).normalize(),z=axis.clone().cross(x).normalize(),r=.048+.040*Math.pow(1-f,1.30)+.035*Math.exp(-Math.pow((f-.21)/.20,2))+.006*Math.sin(f*Math.PI);
+  for(const {sh,el,hand,clavicle,geo,sides,rings,s,surface} of sleeves){surface.visible=selected.robe!=='none';if(!surface.visible)continue;const a=local(sh),b=local(el),c=local(hand),base=local(clavicle),u=b.clone().sub(a).normalize(),v=c.clone().sub(b).normalize(),curve=new T.CatmullRomCurve3([base.clone().lerp(a,.28),a.clone().addScaledVector(u,-.028),a.clone().lerp(b,.43),b.clone().addScaledVector(u,-.018),b.clone().lerp(c,.28),b.clone().lerp(c,.72),c.clone().addScaledVector(v,-.008)],false,'centripetal');const p=geo.attributes.position;
+   for(let i=0;i<rings;i++){const f=i/(rings-1),center=curve.getPoint(f),axis=curve.getTangent(f),ref=V(0,0,1);if(Math.abs(axis.dot(ref))>.92)ref.set(1,0,0);const x=ref.cross(axis).normalize(),z=axis.clone().cross(x).normalize(),r=(selected.robe==='duelist'?.94:1)*(.046+.036*Math.pow(1-f,1.30)+.026*Math.exp(-Math.pow((f-.20)/.22,2))+.006*Math.sin(f*Math.PI));
     for(let j=0;j<sides;j++){const angle=j/sides*Math.PI*2,pt=center.clone().addScaledVector(x,Math.sin(angle)*r).addScaledVector(z,Math.cos(angle)*r*.88);p.setXYZ(i*sides+j,pt.x,pt.y,pt.z);}}
    p.needsUpdate=true;geo.computeVertexNormals();
   }
  }
- setHat(look.hatStyle);return {setHat,setColors,update,staffTip};
+ setHat(look.hatStyle);for(const [kind,id] of Object.entries(selected))setEquipment(kind,id);return {setHat,setColors,setEquipment,selected,update,staffTip};
 }

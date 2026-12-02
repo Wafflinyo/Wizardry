@@ -2972,7 +2972,7 @@
     flash(attacker,"DEFENSE TRIGGER −"+dealt,"#f9e39a").fanaLightning=true;
     recordBattleEvent("Fana's Defense Trigger strikes "+attacker.name+" for "+dealt+" damage.");
     if(!attacker.hp){attacker.defeatElapsedMs=0;flash(attacker,"DEFEATED","#ffd5b0");return true;}
-    if(dealt>0&&(roll??Math.random())<.30&&canReceiveDebuff(attacker,"stun")&&!attacker.statuses.some(st=>st.kind==="stun"&&attacker.stunRound>=state.round)){
+    if(dealt>0&&(roll??Math.random())<.25&&canReceiveDebuff(attacker,"stun")&&!attacker.statuses.some(st=>st.kind==="stun"&&attacker.stunRound>=state.round)){
       const pending=state.phase==="resolving"&&state.sequence.slice(state.queueAt).some(a=>a.casterId===attacker.id);
       attacker.stunRound=state.round+(pending?0:1);
       addStatus(attacker,"stun",null,1,"lightning");

@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {buildVerto,VERTO_STORE} from './sanctuary-3d-verto.mjs?v=0.355.269';
 import {AMULET_ROOM,buildAmuletRoom} from './amulet-shop-room.mjs?v=0.355.269';
-import {createBossEntrance} from './boss-entrance.mjs?v=0.355.276';
+import {createBossEntrance} from './boss-entrance.mjs?v=0.355.277';
 import {MANOR_ZONES,buildManor} from './sanctuary-3d-manor.mjs?v=0.355.258';
 import {mountWorldMap} from './world-map.mjs?v=0.355.250';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';

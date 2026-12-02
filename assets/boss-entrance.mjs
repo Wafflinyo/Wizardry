@@ -1,10 +1,41 @@
 // In-engine boss entrances. Shared by story and standalone previews.
 export const BOSS_INTRO_LINES={
  fana:["Lupen's days are numbered... It'll be the greatest fall in history and it won't be because of me...","If you're here to ask for help forget it.","...","You won't leave? Then I'll have to make you!"],
- yelvin:["You shouldn't have come... Grelus is hunting us down... Lupen Sanctuary will be next...","Aghh! AHHH! Run before it's too late!...","...","It's too late, there's no escaping now..."]
+ yelvin:["You shouldn't have come... Grelus is hunting us down... Lupen Sanctuary will be next...","Aghh! AHHH! Run before it's too late!...","...","It's too late, there's no escaping now..."],
+ halaGhoul:["That door hasn’t been opened in over 50 years!","Stay out!"]
 };
 const clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v)),ease=v=>{v=clamp(v);return v*v*(3-2*v)};
+// Hala uses her procedural ghost rig rather than the humanoid GLTF skeleton.
+function createHalaEntrance(T,{npc,camera,player,aspect,onLine,onFade,onDone,preview}){
+ const actor=npc.actor,model=npc.model,lines=BOSS_INTRO_LINES.halaGhoul;
+ const originalYaw=actor.rotation.y,playerWas=player.visible,originalZoom=camera.zoom;
+ let total=0,time=0,line=-1,ending=false,fadeTime=0,finished=false;
+ actor.rotation.y=0;player.visible=false;
+ function shot(){
+  // Her face points along local +Z; keep both eyes centered during her idle hover.
+  model?.pose('Idle',total);
+  actor.updateWorldMatrix(true,true);
+  const face=actor.localToWorld(new T.Vector3(0,2.21+.08*Math.sin(total*2.1),.19));
+  const final=line===1,zoom=final?ease(time/.24):0,a=Math.max(.35,aspect());
+  const half=Math.max(.82-.41*zoom,(.48-.15*zoom)/a);
+  const shake=final&&!ending?.095*ease(time/.075)*Math.max(0,1-(time-.12)/.75):0;
+  camera.position.copy(face).add(new T.Vector3(.045+Math.sin(time*71)*shake,.015+Math.cos(time*89)*shake*.7,3.3-.85*zoom));
+  camera.lookAt(face.x,face.y,face.z);if(shake)camera.rotateZ(Math.sin(time*57)*shake*.5);
+  camera.left=-half*a;camera.right=half*a;camera.top=half;camera.bottom=-half;camera.zoom=1;camera.updateProjectionMatrix();
+ }
+ function finish(){if(finished)return;finished=true;actor.rotation.y=originalYaw;player.visible=playerWas;camera.zoom=originalZoom;camera.updateProjectionMatrix();onDone();}
+ function next(){if(finished||ending||line!==0||time<.7)return;line=1;time=0;onLine(lines[1],1,true);}
+ function tick(dt){if(finished)return;total+=dt;time+=dt;
+  if(line<0&&total>=.35){line=0;time=0;onLine(lines[0],0,false);}
+  if(preview&&line===0&&time>=3.8)next();
+  if(line===1&&time>=1.4&&!ending){ending=true;fadeTime=0;onFade();}
+  shot();if(ending&&(fadeTime+=dt)>=.55)finish();
+ }
+ function stop(){finished=true;actor.rotation.y=originalYaw;player.visible=playerWas;camera.zoom=originalZoom;camera.updateProjectionMatrix();}
+ shot();return {tick,next,stop,get finished(){return finished}};
+}
 export function createBossEntrance(T,{id,npc,camera,player,aspect,onLine,onFade,onDone,preview=false}){
+ if(id==='halaGhoul')return createHalaEntrance(T,{npc,camera,player,aspect,onLine,onFade,onDone,preview});
  const isFana=id==='fana',rig=npc.rig,actor=npc.actor,lines=BOSS_INTRO_LINES[id];
  // GLTF names are "Hand -1" / "Hand 1", not Wrist. GLTFLoader sanitizes spaces.
  const normalize=s=>s.toLowerCase().replace(/[^a-z0-9-]/g,'');

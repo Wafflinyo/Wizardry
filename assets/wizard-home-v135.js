@@ -538,7 +538,6 @@ function launchTownBattlePreview(){
    }catch(e){try{source.WizardryResumeField?.(false,readWorldVitals())}catch{}return}
   }
   fieldEncounter=entry;entry.bossIntro=entry.boss; 
-   if(entry.rogue==='halaGhoul'){void api.preloadBattle3D();await yelvinDialogue(null,["That door hasn’t been opened in over 50 years! Stay out!"],'Hala Ghoul');}
    if(entry.boss&&party&&(!await waitForBossParty(party,b))){fieldEncounter=null;bossEntering=null;party.readyBoss=null;window.WizardrySession=session;source.WizardryResumeField?.(false,readWorldVitals());return;}
    entry.bossIntro=false;towerLobby=false;api.configureProfile(active);api.startFieldBattle(entry);
   if(b&&b.host!==party.peer){api.prepareRemoteField();const latest=party.data?.encounter?.id===b.id?party.data.encounter:b;if(latest.state)api.receiveSnapshot(latest.state);}

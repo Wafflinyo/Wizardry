@@ -18,9 +18,9 @@ export function refineActionWizard(T,model,look){
  const pelvis=find('Pelvis'),spine=find('Spine'),head=find('Head'),cape=find('Cape attachment');
  if(!pelvis||!spine||!head)throw Error('Wizard base rig unavailable');
  // Narrow the oversized head and retain customizable face, hair and beard.
- head.scale.set(.90,.93,.90);
+ head.scale.set(.86,.91,.86);
  for(const n of ['Upper robe','Mantle','Mantle trim','Flared robe','Gold robe hem','Front robe trim -1','Front robe trim 1','Belt','Cape','Cape trim','Back gold seam'])hide(n);
- loft(spine,[[-.045,.208,.155],[.09,.223,.16],[.28,.259,.176],[.40,.284,.178],[.47,.235,.161],[.555,.129,.112]],cloth,12);
+ loft(spine,[[-.055,.201,.146],[.035,.213,.153],[.13,.225,.161],[.24,.252,.175],[.34,.282,.182],[.405,.305,.169],[.455,.272,.154],[.51,.193,.132],[.555,.129,.112]],cloth,16);
  // A fitted high collar and restrained shoulder mantle; no huge gold borders.
  loft(spine,[[.49,.153,.119],[.555,.15,.121],[.59,.126,.11]],dark,10,false);
  loft(spine,[[.567,.132,.112],[.58,.135,.114]],trim,10,false);
@@ -53,16 +53,22 @@ export function refineActionWizard(T,model,look){
  }
  // A continuous sleeve is swept along the animated arm's centreline. It has no
  // disconnected bicep/forearm objects, and remains low-poly.
- const sleeves=[];
+ const sleeves=[],hands=[],clavicles=[];const skin=mat('RPG hand skin',look.skin),skinShade=mat('RPG finger creases',new T.Color(look.skin).multiplyScalar(.80));
  for(const s of [-1,1]){
   for(const name of ['Upper sleeve','Lower sleeve','Elbow sleeve connector','Shoulder sleeve connector','Gold cuff'])hide(name+' '+s);
   const sh=find('Shoulder '+s),el=find('Elbow '+s),hand=find('Hand '+s);if(!sh||!el||!hand)continue;
-  const sides=10,rings=12,positions=new Float32Array(sides*rings*3),idx=[];
+  const clavicle=new T.Bone();clavicle.name='RPG_Clavicle_'+s;clavicle.position.set(s*.115,.40,.018);spine.add(clavicle);const original=sh.position.clone();clavicle.add(sh);sh.position.copy(original).sub(clavicle.position);clavicles.push({bone:clavicle,s});
+  // Insert wrist and articulated finger/thumb controls without breaking existing animation tracks.
+  const wrist=new T.Bone();wrist.name='RPG_Wrist_'+s;const handOffset=hand.position.clone();wrist.position.copy(handOffset);el.add(wrist);wrist.add(hand);hand.position.set(0,0,0);hide('Hand skin '+s);
+  loft(hand,[[-.073,.043,.039],[-.045,.058,.046],[.005,.060,.052],[.042,.043,.041],[.064,.038,.035]],skin,10);
+  const fingers=[];for(let i=0;i<4;i++){const f=new T.Bone();f.name='RPG_Finger_'+s+'_'+i;f.position.set((i-1.5)*.026,-.042,.026);hand.add(f);loft(f,[[-.064,.010,.011],[-.045,.014,.014],[-.012,.015,.015],[.009,.014,.014]],skin,7);const tip=new T.Bone();tip.name=f.name+'_Tip';tip.position.set(0,-.050,0);f.add(tip);loft(tip,[[-.024,.009,.009],[-.011,.011,.011],[.007,.011,.010]],skin,7);fingers.push({f,tip});}
+  const thumb=new T.Bone();thumb.name='RPG_Thumb_'+s;thumb.position.set(-s*.049,-.002,.034);hand.add(thumb);loft(thumb,[[-.052,.014,.014],[-.035,.020,.019],[.01,.018,.017]],skin,8);hands.push({hand,wrist,fingers,thumb,s});
+  const sides=14,rings=16,positions=new Float32Array(sides*rings*3),idx=[];
   for(let i=0;i<rings-1;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides;idx.push(a,b,a+sides,b,b+sides,a+sides);}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geo.setIndex(idx);
   const surface=mesh(model,geo,cloth);surface.frustumCulled=false;
-  const cuff=loft(el,[[-.207,.078,.081],[-.176,.085,.085]],leather,10,false);loft(el,[[-.192,.086,.087],[-.184,.086,.087]],trim,10,false);
-  sleeves.push({sh,el,hand,geo,sides,rings,s});
+  const cuff=loft(el,[[-.207,.053,.055],[-.195,.061,.064],[-.171,.073,.074]],leather,12);loft(el,[[-.194,.064,.066],[-.183,.069,.070]],trim,12,false);
+  sleeves.push({sh,el,hand,clavicle,geo,sides,rings,s});
  }
  // Narrower pointed hat and restrained traveler's cap. Existing fitted hood is reused.
  const pointed=find('Hat attachment'),top=find('Hat_Top'),hood=find('Hat_Hood');
@@ -76,13 +82,15 @@ export function refineActionWizard(T,model,look){
  function setHat(style){if(pointed){pointed.visible=style==='Pointed';pointed.scale.setScalar(1);}if(top){top.visible=style==='Top';top.scale.setScalar(1);}if(hood){hood.visible=style==='Hood';hood.scale.set(.95,.97,.94);}}
  function setColors(robe,boots,hat,accent){cloth.color.set(robe);dark.color.set(robe).multiplyScalar(.56);light.color.set(robe).multiplyScalar(1.18);panelMat.color.copy(cloth.color);leather.color.set(boots);hatMat.color.set(hat);trim.color.set(accent);if(hood)hood.traverse(n=>{if(n.isMesh){const m=n.material;if(/trim|gold/i.test(m.name))m.color.set(accent);else m.color.set(hat);}});}
  const worldInv=new T.Matrix4(),local=n=>n.getWorldPosition(V()).applyMatrix4(worldInv);
- function update(t,move,rolling){for(const {g,s,back} of panels){g.rotation.x=(back?-.08:.03)+(back?-1:1)*move*.15*Math.sin(t*9+s)+(rolling?(back?-.65:.42):0);g.rotation.z=.055*Math.sin(t*6+s)*move;}
+ const staff=find('Staff attachment');const staffTip=new T.Object3D();staffTip.name='RPG_Arcane_Muzzle';staffTip.position.set(0,.66,.065);staff?.add(staffTip);
+ function update(t,move,rolling,casting=0){for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting,0,s*(.028+.025*move*Math.sin(t*7)+.035*casting));}for(const {hand,wrist,fingers,thumb,s} of hands){const grip=s===-1;wrist.rotation.set(grip?-.035:.06+.10*casting,0,grip?-.025*s:.035*s);for(const {f,tip} of fingers){f.rotation.x=grip?-1.00:-.28-.23*rolling-.45*casting;tip.rotation.x=grip?-.82:-.38;}thumb.rotation.set(grip?-.75:-.4,0,s*(grip?.65:.36));}if(staff){model.updateWorldMatrix(true,true);const inv=staff.parent.getWorldQuaternion(new T.Quaternion()).invert(),base=model.getWorldQuaternion(new T.Quaternion()),desired=new T.Quaternion().setFromEuler(new T.Euler(.10+.12*move+.86*casting-.18*rolling,0,-.10-.12*casting));staff.quaternion.copy(inv.multiply(base.multiply(desired)));staff.position.set(0,-.025,.052);}
+  for(const {g,s,back} of panels){g.rotation.x=(back?-.08:.03)+(back?-1:1)*move*.15*Math.sin(t*9+s)+(rolling?(back?-.65:.42):0);g.rotation.z=.055*Math.sin(t*6+s)*move;}
   model.updateWorldMatrix(true,true);worldInv.copy(model.matrixWorld).invert();
-  for(const {sh,el,hand,geo,sides,rings,s} of sleeves){const a=local(sh),b=local(el),c=local(hand),u=b.clone().sub(a).normalize(),v=c.clone().sub(b).normalize(),curve=new T.CatmullRomCurve3([a.clone().addScaledVector(u,-.035),a.clone().lerp(b,.53),b.clone().addScaledVector(u,-.025),b.clone().addScaledVector(v,.035),c.clone().addScaledVector(v,-.012)],false,'centripetal');const p=geo.attributes.position;
-   for(let i=0;i<rings;i++){const f=i/(rings-1),center=curve.getPoint(f),axis=curve.getTangent(f),ref=V(0,0,1);if(Math.abs(axis.dot(ref))>.92)ref.set(1,0,0);const x=ref.cross(axis).normalize(),z=x.clone().cross(axis).normalize(),r=.077+.045*Math.pow(1-f,1.3)+.012*Math.sin(f*Math.PI);
+  for(const {sh,el,hand,clavicle,geo,sides,rings,s} of sleeves){const a=local(sh),b=local(el),c=local(hand),base=local(clavicle),u=b.clone().sub(a).normalize(),v=c.clone().sub(b).normalize(),curve=new T.CatmullRomCurve3([base.clone().lerp(a,.37).add(V(0,.035,0)),a.clone().addScaledVector(u,-.005),a.clone().lerp(b,.50),b.clone(),b.clone().lerp(c,.50),c.clone().addScaledVector(v,-.009)],false,'centripetal');const p=geo.attributes.position;
+   for(let i=0;i<rings;i++){const f=i/(rings-1),center=curve.getPoint(f),axis=curve.getTangent(f),ref=V(0,0,1);if(Math.abs(axis.dot(ref))>.92)ref.set(1,0,0);const x=ref.cross(axis).normalize(),z=x.clone().cross(axis).normalize(),r=.056+.070*Math.pow(1-f,1.18)+.014*Math.sin(f*Math.PI)+.018*Math.exp(-Math.pow((f-.20)/.14,2));
     for(let j=0;j<sides;j++){const angle=j/sides*Math.PI*2,pt=center.clone().addScaledVector(x,Math.sin(angle)*r).addScaledVector(z,Math.cos(angle)*r*.96);p.setXYZ(i*sides+j,pt.x,pt.y,pt.z);}}
    p.needsUpdate=true;geo.computeVertexNormals();
   }
  }
- setHat(look.hatStyle);return {setHat,setColors,update};
+ setHat(look.hatStyle);return {setHat,setColors,update,staffTip};
 }

@@ -113,7 +113,7 @@ export function refineActionWizard(T,model,look){
     const forearm=V(0,-1,0).applyQuaternion(wrist.parent.getWorldQuaternion(new T.Quaternion()));const across=forearm.clone().addScaledVector(shaft,-forearm.dot(shaft));if(across.lengthSq()<.01)across.copy(V(0,0,1).applyQuaternion(base));across.addScaledVector(shaft,-across.dot(shaft)).normalize();
     const y=across.negate(),x=shaft,z=x.clone().cross(y).normalize();y.copy(z.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));staff.position.set(0,-.022,.046);staff.quaternion.setFromAxisAngle(V(0,0,1),-Math.PI/2);
    }
-   for(const {f,tip} of fingers){f.rotation.set(grip?.95:.22+.12*rolling+.28*casting,0,0);tip.rotation.set(grip?.70:.21,0,0);}thumb.rotation.set(grip?.72:.24,0,s*(grip?-.48:-.22));
+   for(const {f,tip} of fingers){f.rotation.set(grip?-.95:-.22-.12*rolling-.28*casting,0,0);tip.rotation.set(grip?-.70:-.21,0,0);}thumb.rotation.set(grip?-.72:-.24,0,s*(grip?-.48:-.22));
   }
   for(const {g,s,back} of panels){g.rotation.x=(back?-.08:.03)+(back?-1:1)*move*.15*Math.sin(t*9+s)+(rolling?(back?-.65:.42):0);g.rotation.z=.040*Math.sin(t*6+s)*move+.018*Math.sin(t*1.8+s)*(1-move);}
   model.updateWorldMatrix(true,true);worldInv.copy(model.matrixWorld).invert();

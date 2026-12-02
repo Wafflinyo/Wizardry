@@ -1943,7 +1943,7 @@
       if(mark&&hpDamage>0){const bonus=mark.value||150;value+=Math.min(Math.max(0,t.hp-hpDamage),bonus)+80+(mark.expiresRound-round<=1?80:25);}
       if(hpDamage>=t.hp&&hpDamage>0)value+=300+100*threat(t);
       else if(hpDamage>0)value+=45*(1-t.hp/Math.max(1,t.maxHp))+35*threat(t);
-      if(c.burnChance&&hpDamage>0&&hpDamage<t.hp&&canReceiveDebuff(t,"burn")&&!burn(t))value+=c.burnChance*Math.min(t.hp-hpDamage,(c.burnDamage||50)*(c.burnTurns||3))*.8;
+      if(c.burnChance&&hpDamage>0&&hpDamage<t.hp&&canReceiveDebuff(t,"burn")&&!burn(t))value+=c.burnChance*Math.min(t.hp-hpDamage,(c.burnDamage||50)*(c.burnTurns||3)*fanaBurnMultiplier())*.8;
       return value*prob;
     };
     const choices=[];
@@ -1994,7 +1994,7 @@
               if(card.school==="fire"&&usableCoat(target)&&base>barrier(target))priority+=160+(coat(target).expiresRound-round<=1?80:0);
               if(card.id==="backdraft"&&burn(target)){
                 const adj=neighbors(target),eligible=adj.filter(t=>!immune(t)&&canReceiveDebuff(t,"burn")&&(!burn(t)||Boolean(burn(t).extreme)===Boolean(burn(target).extreme)&&burn(t).remaining<=1));
-                if(eligible.length){const spread=(burn(target).extreme?500:150)*eligible.length/adj.length;score+=spread*.9;priority+=230;}
+                if(eligible.length){const spread=(burn(target).extreme?500:150)*fanaBurnMultiplier()*eligible.length/adj.length;score+=spread*.9;priority+=230;}
               }
               if(card.id==="chainedjavelin"&&target.hp>base*multiplier(card))score+=Math.min(2,target.mana||0)*(remaining<5?110:65);
               if(card.id==="thundermine"&&rune("thunder_mine")&&target.hp>base*multiplier(card))score+=220*threat(target)+50;
@@ -2333,6 +2333,7 @@
       !requiresRest(u)&&!state.plans[u.id]))return;
     autoFill(0);autoFill(1);
     rollHalaFear();
+    delete state.fanaFollowup;for(const u of state.units)if(isFanaBoss(u))rollFanaDoubleStrike(u);
     const plans=turnOrder().map(u=>state.plans[u.id]).filter(Boolean),order=[...plans.filter(p=>p.potion),...plans.filter(p=>!p.potion)];
     planUndo.clear();
     state.plans=Object.freeze(Object.fromEntries(Object.entries(state.plans)
@@ -2938,8 +2939,52 @@
     if(amount>0)flash(u,"+"+amount+" HP · PHOTOSYNTHESIS","#b7df70");
     return true;
   }
+  function isFanaBoss(u){return u?.team===1&&u.worldLook?.variant==="fana";}
+  function fanaBurnMultiplier(){return state.units.some(u=>isFanaBoss(u)&&u.hp>0)?1.30:1;}
+  // Roll once on every round, independently of her normal AI decisions.
+  function rollFanaDoubleStrike(u,roll=Math.random()){
+    if(!isFanaBoss(u)||u.hp<=0||u.fanaDoubleRound===state.round)return;
+    u.fanaDoubleRound=state.round;u.fanaDoubleReady=roll<.25;
+  }
+  function insertFanaFollowup(){
+    const id=state.fanaFollowup;delete state.fanaFollowup;
+    if(!id)return false;
+    const u=getUnit(id);
+    if(!isFanaBoss(u)||!u.hp||u.staggerBreak||requiresRest(u)||!alive(1-u.team).length)return false;
+    const cards=u.hand.map(id=>BY_ID[id]).filter(c=>c&&effectiveSpellCost(u,c)<=u.mana);
+    const choice=fanaChoice(u,cards);
+    if(!choice||!playHandCard(u,choice.card.id))return false;
+    const action=Object.freeze({casterId:u.id,cardId:choice.card.id,targetId:choice.target?.id??null,team:u.team,auto:true,fanaDouble:true});
+    state.sequence=Object.freeze([...state.sequence.slice(0,state.queueAt),action,...state.sequence.slice(state.queueAt)]);
+    // If the first cast fizzled, a genuine second cast replaces the pending skip bonus.
+    u.passedRound=null;
+    flash(u,"DOUBLE STRIKE","#ffe1a0");
+    recordBattleEvent("Fana activates Double Strike and casts again!");
+    return true;
+  }
+  function fanaDefenseTrigger(fana,attacker,lost,roll=Math.random()){
+    if(!isFanaBoss(fana)||fana.hp<=0||!attacker?.hp||attacker.team===fana.team||lost<=0)return false;
+    const strike={id:"fana_defense_trigger",name:"Defense Trigger",school:"lightning"};
+    let hit=150;
+    if(blockWithWindDome(fana,attacker,hit,{card:strike}))hit=0;
+    else hit=absorbBarrierDamage(attacker,hit);
+    const dealt=loseHp(fana,attacker,hit);
+    flash(attacker,"DEFENSE TRIGGER −"+dealt,"#f9e39a").fanaLightning=true;
+    recordBattleEvent("Fana's Defense Trigger strikes "+attacker.name+" for "+dealt+" damage.");
+    if(!attacker.hp){attacker.defeatElapsedMs=0;flash(attacker,"DEFEATED","#ffd5b0");return true;}
+    if(dealt>0&&roll<.30&&canReceiveDebuff(attacker,"stun")&&!attacker.statuses.some(st=>st.kind==="stun"&&attacker.stunRound>=state.round)){
+      const pending=state.phase==="resolving"&&state.sequence.slice(state.queueAt).some(a=>a.casterId===attacker.id);
+      attacker.stunRound=state.round+(pending?0:1);
+      addStatus(attacker,"stun",null,1,"lightning");
+      const mark=attacker.statuses.find(st=>st.kind==="stun");if(mark)mark.sourceId=fana.id;
+      flash(attacker,pending?"STUNNED · THIS ROUND":"STUNNED · NEXT ROUND","#96f3ff");
+      recordBattleEvent("Defense Trigger stuns "+attacker.name+" "+(pending?"this round.":"next round."));
+    }
+    return true;
+  }
   function startNextAction(){
     if(!state||state.phase!=="resolving"||checkBattleEnd())return;
+    insertFanaFollowup();
     if(!state.sequence[state.queueAt]?.potion&&yelvinRay())return;
     while(state.queueAt<state.sequence.length){
       if(!state.sequence[state.queueAt]?.potion&&yelvinRay())return;
@@ -3045,6 +3090,7 @@
         return;
       }
       c.armRaise=0;
+      if(isFanaBoss(c)&&c.fanaDoubleReady&&!action.fanaDouble){c.fanaDoubleReady=false;state.fanaFollowup=c.id;}
       state.animation={action,card,stage:"raising",elapsed:0,duration:c.halaBoss?HALA_ARM_RAISE_MS:ARM_RAISE_MS,
         applied:false,traceMs:0,source:c.id,target:action.targetId,
         automatic:!!action.auto||(state.mode==="story"&&c.team===1),
@@ -3854,6 +3900,7 @@
       healFromLightningRod(rodOwners,redirected,recipient);
       triggerGuardianRoots(source,target,directDamage,spell);
       triggerGunpowderCoat(target,card,spell);
+      fanaDefenseTrigger(target,source,directDamage);
       return directDamage;
     };
     if(card?.id==="quicksilver"&&spell&&!reflected)return resolveQuicksilver(source,target,impact-redirected,spell,(amount,split)=>{if(split)notes.push("REFLECTIVE ICE");return finish(amount,split);});
@@ -4480,7 +4527,7 @@
       effect.lastTickRound=state.round;
       const school=effect.damageSchool??effect.school??statusSchool(effect,u);
       const fieldMultiplier=kind==="frostbite"&&state.environment?.id==="permafrost"?1:environmentDamageMultiplier(school);
-       const damage=Math.floor((effect.value||50)*fieldMultiplier*grovelandMultiplier(school)*wintersEmbraceMultiplier(u,kind));
+       const damage=Math.floor((effect.value||50)*(kind==="burn"?fanaBurnMultiplier():1)*fieldMultiplier*grovelandMultiplier(school)*wintersEmbraceMultiplier(u,kind));
       const amount=loseHp(getUnit(effect.sourceId),u,absorbBarrierDamage(u,damage),kind==='water_prison'?'waterprison':kind==='poison'&&school==='wind'?'acidair':null);
       effect.remaining=Math.max(0,(effect.remaining||1)-1);
       const label=(effect.extreme?"Extreme ":"")+(kind==="water_prison"?"Water Prison":kind);
@@ -8850,6 +8897,7 @@
         g.restore();
       }
     }
+    for(const f of state.flashes)if(f.fanaLightning&&f.age<.52){const x=f.x,y=f.y+65,alpha=Math.max(0,1-f.age/.52);g.save();g.globalAlpha=alpha;g.lineJoin='bevel';g.lineCap='round';for(const [width,color] of [[15,'#eeb94466'],[6,'#ffdd76'],[2,'#fffdf1']]){g.strokeStyle=color;g.lineWidth=width;g.beginPath();g.moveTo(x-16,y-560);for(let i=1;i<8;i++)g.lineTo(x+Math.sin(i*12.7+x)*25,y-560+i*70);g.lineTo(x,y);g.stroke();}g.restore();}
     for(const f of state.flashes)if(f.cursedHold)window.CursedHold?.rebound(g,f.cursedHold,{x:f.x,y:f.y+36},f.age);
     for(const f of state.flashes){
       if(f.iceReflection)window.ReflectiveIce?.deflect(g,f.iceReflection,{x:f.x,y:f.y+23},f.age);

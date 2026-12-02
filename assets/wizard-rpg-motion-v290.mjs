@@ -56,9 +56,20 @@ export function createRpgMotion(T,model,clips,gear){
   gear.update(clock,Math.min(1,Math.hypot(mx,mz)/3.5),false,strength);return p>=1;}
  function stopCast(){castAction=null;mixer.stopAllAction();}
  function startRoll(dx,dz){stopCast();rollDir.set(dx,0,dz).normalize();if(!rollDir.lengthSq())rollDir.set(0,0,1);}
- function roll(dt,p){clock+=dt;resetRoot();const f=sample('Roll',p),hips=joint(f,'hips'),up=joint(f,'chest').sub(hips).normalize(),right=joint(f,'shoulderL').sub(joint(f,'shoulderR')).normalize(),forward=right.clone().cross(up).normalize();right.copy(up.clone().cross(forward).normalize());const heading=Math.atan2(rollDir.x,rollDir.z),turn=q(0,heading,0);const orient=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,forward));root.quaternion.copy(turn.clone().multiply(orient));pelvis.position.set(0,.74,0);const center=pelvis.position.clone().applyQuaternion(root.quaternion);root.position.set(-center.x,Math.max(.15,hips.y*.74+.06)-center.y,-center.z);
+ function roll(dt,p){clock+=dt;resetRoot();if(rollDir.z<-.65){backflip(p);return;}const f=sample('Roll',p),hips=joint(f,'hips'),up=joint(f,'chest').sub(hips).normalize(),right=joint(f,'shoulderL').sub(joint(f,'shoulderR')).normalize(),forward=right.clone().cross(up).normalize();right.copy(up.clone().cross(forward).normalize());const heading=Math.atan2(rollDir.x,rollDir.z),turn=q(0,heading,0);const orient=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,forward));root.quaternion.copy(turn.clone().multiply(orient));pelvis.position.set(0,.74,0);const center=pelvis.position.clone().applyQuaternion(root.quaternion);root.position.set(-center.x,Math.max(.15,hips.y*.74+.06)-center.y,-center.z);
   for(const l of limbs){const side=l.s===-1?'R':'L';boneDir(l.hip,dir(f,'hip'+side,'knee'+side).applyQuaternion(turn));boneDir(l.knee,dir(f,'knee'+side,'ankle'+side).applyQuaternion(turn));const foot=dir(f,'ankle'+side,'toe'+side).applyQuaternion(turn);model.updateWorldMatrix(true,true);const localFoot=foot.applyQuaternion(model.getWorldQuaternion(new T.Quaternion())).applyQuaternion(l.ankle.parent.getWorldQuaternion(new T.Quaternion()).invert());l.ankle.quaternion.setFromUnitVectors(V(0,0,1),localFoot.normalize());if(l.toe)l.toe.rotation.x=0;boneDir(l.shoulder,dir(f,'shoulder'+side,'elbow'+side).applyQuaternion(turn));boneDir(l.elbow,dir(f,'elbow'+side,'hand'+side).applyQuaternion(turn));}
   if(cape)cape.quaternion.copy(q(-.35*Math.sin(Math.PI*p),0,0));gear.update(clock,1,true);
+ }
+ function backflip(p){
+ const crouch=p<.18?smooth(p/.12)*(1-smooth((p-.12)/.06)):p>.82?smooth((p-.82)/.09)*(1-smooth((p-.91)/.09)):0;
+ const flight=clamp((p-.16)/.69),air=Math.sin(Math.PI*flight),tuck=smooth((flight-.08)/.20)*(1-smooth((flight-.70)/.23));
+ root.quaternion.copy(q(-Math.PI*2*smooth(flight),0,0));pelvis.position.set(0,.74-.17*crouch,0);
+ const center=pelvis.position.clone().applyQuaternion(root.quaternion);root.position.set(-center.x,.74-.17*crouch+.92*air-center.y,-center.z);
+ pelvis.quaternion.copy(q(.10*crouch,0,0));spine.quaternion.copy(q(.22*tuck+.12*crouch,0,0));head.quaternion.copy(q(.12*tuck,0,0));
+ const swing=Math.sin(Math.PI*clamp(p/.36));
+ for(const l of limbs){l.hip.quaternion.copy(q(-1.17*tuck-.47*crouch,0,l.s*.055));l.knee.quaternion.copy(q(1.91*tuck+.84*crouch,0,0));l.ankle.quaternion.copy(q(-.69*tuck-.37*crouch,0,0));if(l.toe)l.toe.rotation.x=.17*air;
+ l.shoulder.quaternion.copy(q(-.22-1.46*swing-.66*tuck,0,l.s*(.14+.10*air)));l.elbow.quaternion.copy(q(-.40-.82*tuck,0,l.s*.045));}
+ if(cape)cape.quaternion.copy(q(-.62*air,0,0));gear.update(clock,1,true);
  }
  return {walk,cast,startCast,stopCast,startRoll,roll,castDuration};
 }

@@ -302,14 +302,14 @@ function launchTownBattlePreview(){
  function questProgress(){const q=stored(questKey(),{stage:0,target:4,kills:[]});const legacyTarget={16:12,12:8,8:6};const target=q.targetVersion===2?q.target:(legacyTarget[q.target]||q.target||4);return {...q,target,targetVersion:2,stage:q.stage===2&&(q.kills||[]).length>=target?3:q.stage,arrived:!!q.arrived,shrine:!!q.shrine,cathedral:!!q.cathedral}}
  function saveQuest(q){localStorage.setItem(questKey(),JSON.stringify(q));try{storyFrame()?.WizardryQuestChanged?.(q)}catch{}return q}
  function acceptedQuest(){const s=stored('wizardry.story3d.'+encodeURIComponent(storyOwner)+'.'+storyWizardId,null);return !!questProgress().stage||s?.quest==='accepted'}
- function mergeQuest(q){const old=questProgress();if(!q||!Number.isInteger(q.stage)||q.stage<0||q.stage>4||!acceptedQuest()||old.stage===4)return;const target=Math.max(old.target||4,Math.min(12,q.targetVersion===2?q.target||4:({16:12,12:8,8:6}[q.target]||q.target||4))),kills=[...new Set([...(old.kills||[]),...(Array.isArray(q.kills)?q.kills:[]).filter(k=>/^invasion(?:[0-9]|1[0-5])$/.test(k))])];const stage=Math.max(old.stage,Math.min(2,q.stage),Math.max(old.stage,q.stage)>=1&&kills.length>=target?3:0);const merged={...old,stage:stage>=2&&kills.length>=target?3:stage,target,targetVersion:2,kills,arrived:old.arrived||!!q.arrived,shrine:old.shrine||!!q.shrine,cathedral:old.cathedral||!!q.cathedral};if(JSON.stringify(old)!==JSON.stringify(merged))saveQuest(merged);if(q.stage===4&&merged.stage===3&&merged.shrine)completeQuest()}
+ function mergeQuest(q){const old=questProgress();if(!q||!Number.isInteger(q.stage)||q.stage<0||q.stage>4||!acceptedQuest()||old.stage===4)return;const target=Math.max(old.target||4,Math.min(12,q.targetVersion===2?q.target||4:({16:12,12:8,8:6}[q.target]||q.target||4))),kills=[...new Set([...(old.kills||[]),...(Array.isArray(q.kills)?q.kills:[]).filter(k=>/^invasion(?:[0-9]|1[0-5])$/.test(k))])];const stage=Math.max(old.stage,Math.min(2,q.stage),Math.max(old.stage,q.stage)>=1&&kills.length>=target?3:0);const merged={...old,stage:stage>=2&&kills.length>=target?3:stage,target,targetVersion:2,kills,arrived:old.arrived||!!q.arrived,shrine:old.shrine||!!q.shrine,cathedral:old.cathedral||!!q.cathedral};if(JSON.stringify(old)!==JSON.stringify(merged))saveQuest(merged);if(q.stage===4&&merged.stage===3&&merged.shrine){queueSharedCompletion('main');flushSharedCompletions();}}
  window.WizardryReadQuest=()=>{if(!active||active.id!==storyWizardId||!acceptedQuest())return null;const q=questProgress(),done=q.stage>=1,steps=[{label:'Arrive at Lokin Town',done:q.arrived||done},{label:'Repair Shrine',done:q.shrine},{label:'Look for Cathedral',done:q.cathedral||done},{label:'Find Yelvin',done},{label:'Rush back to Lupen Sanctuary',done:q.stage>=2},{label:'Defeat ('+Math.min(q.kills.length,q.target)+'/'+q.target+') Shadowlings',done:q.stage>=3},{label:'Speak with Dai-diara',done:q.stage===4},{label:'Quest Complete',done:q.stage===4}];return {...q,title:'Lost Communication',steps,objective:steps.find(s=>!s.done)?.label||'Quest Complete'}}
  window.WizardryQuestMilestone=key=>{if(!['arrived','shrine','cathedral'].includes(key)||!acceptedQuest())return questProgress();const q=questProgress();if(!q[key])saveQuest({...q,[key]:true,...(key==='shrine'||key==='cathedral'?{arrived:true}:{})});return questProgress()}
  window.WizardryShrineRepaired=()=>questProgress().shrine;
  window.WizardryQuestArrive=()=>{const q=questProgress();if(q.stage===1)saveQuest({...q,stage:2});return questProgress()}
  function completeQuest(){const q=questProgress();if(q.stage!==3||!q.shrine||!active||active.id!==storyWizardId)return false;const c=inventoryContext();if(!c)return false;const prior=readWorldVitals(),next=B.awardFieldXp(cards,active,450);window.WizardrySanctuary.grantBossLoot(c,[{kind:'item',id:'health',qty:4},{kind:'item',id:'mana',qty:4}],300);persistProfile(B.normalize(next,cards,true));api.configureProfile(active);window.WizardryStoreFieldVitals({...prior,xp:active.xp,xpToNext:B.fieldXpToNext(active.level)});saveQuest({...q,stage:4});return true}
  window.WizardryTurnInQuest=()=>{const ok=completeQuest();if(ok&&storyParty)void pollStoryParty();return ok};
- function storyPos(){const frame=storyFrame(),pos=frame?.WizardryWorldPosition?.();if(!pos)throw Error('World is still loading');const vitals=readWorldVitals();const wirePos=pos.zone==='chapelRest'?{...pos,zone:'chapelBasement',x:pos.x+22}:pos;return {...wirePos,battle:!!(view==='battle'||fieldEncounter||pos.battle),bossReady:storyParty?.readyBoss||null,scene:storyParty?.scene&&Date.now()-storyParty.scene.at<30000?storyParty.scene:null,hp:vitals?.hp,mana:vitals?.mana,level:active?.level,quest:window.WizardryReadQuest?.()?questProgress():null,sheva:shevaStage(),shevaFound:!!stored(shevaKey()+'.found',false),merchant:fanaQuestState().merchantStage,fana:fanaQuestState()};}
+ function storyPos(){const frame=storyFrame(),pos=frame?.WizardryWorldPosition?.();if(!pos)throw Error('World is still loading');const vitals=readWorldVitals();const wirePos=pos.zone==='chapelRest'?{...pos,zone:'chapelBasement',x:pos.x+22}:pos;return {...wirePos,battle:!!(view==='battle'||fieldEncounter||pos.battle),bossReady:storyParty?.readyBoss||null,scene:storyParty?.scene&&Date.now()-storyParty.scene.localAt<30000?storyParty.scene:null,hp:vitals?.hp,mana:vitals?.mana,level:active?.level,quest:window.WizardryReadQuest?.()?questProgress():null,sheva:shevaStage(),shevaFound:!!stored(shevaKey()+'.found',false),merchant:fanaQuestState().merchantStage,fana:fanaQuestState()};}
  async function partyRequest(action,payload={},party=storyParty){
   if(!party)throw Error('Join or create a story party first');
   const profileActions=['tick','sync','finish','start','joinbattle','bossvote','bossreply'];const canSend=active&&active.id===storyWizardId&&profileActions.includes(action)&&['story3d','battle'].includes(view);if(canSend&&party.profileRef!==active){party.profileRef=active;party.profileKey=JSON.stringify(active);}const profileKey=canSend?party.profileKey:null;const sendProfile=canSend&&(party.sentProfile!==profileKey||['start','joinbattle','bossvote','bossreply'].includes(action));if(sendProfile)payload={...payload,profile:active};
@@ -345,6 +345,7 @@ function launchTownBattlePreview(){
  function handleBossVote(data){
   const b=data.encounter,party=storyParty;
   if(!bossTitles[b?.rogue]||!['vote','active'].includes(b.status)){clearBossPrompt();if(!fieldEncounter&&bossEntering!=='solo')bossEntering=null;return;}
+  if(bossPromptId&&bossPromptId!==b.id)clearBossPrompt();
   if(!b.members?.[data.peer]||view!=='story3d'||fieldEncounter)return;
   if(b.status==='vote'){
    const frame=storyFrame(),pos=frame?.WizardryWorldPosition?.();
@@ -378,14 +379,32 @@ function launchTownBattlePreview(){
    if(!storyPartyBusy)void pollStoryParty();await new Promise(resolve=>setTimeout(resolve,220));
   }return false;
  }
- function notifySharedQuest(){try{storyFrame()?.WizardrySharedQuestChanged?.();storyFrame()?.WizardryRefreshWorldVitals?.();storyFrame()?.WizardryRefreshGold?.();}catch(e){console.warn('Shared quest refresh',e)}}
+ function notifySharedQuest(){try{storyFrame()?.WizardrySharedQuestChanged?.();if(view==='story3d'&&!fieldEncounter){storyFrame()?.WizardryRefreshWorldVitals?.();storyFrame()?.WizardryRefreshGold?.();}}catch(e){console.warn('Shared quest refresh',e)}}
+ function queueSharedCompletion(type){const key=questKey()+'.sharedClaims',pending=stored(key,{});if(!pending[type])localStorage.setItem(key,JSON.stringify({...pending,[type]:true}));}
+ let flushingShared=false;
+ function flushSharedCompletions(){
+  if(flushingShared||view!=='story3d'||fieldEncounter||!active||active.id!==storyWizardId||townBattlePreview)return false;
+  const key=questKey()+'.sharedClaims',pending=stored(key,{});if(!Object.keys(pending).length)return false;
+  let changed=false;flushingShared=true;
+  try{
+   for(const [type,done,action] of [
+    ['main',()=>questProgress().stage===4,()=>completeQuest()],
+    ['sheva',()=>shevaStage()===3,()=>window.WizardryShevaAction('sharedClaim')],
+    ['merchant',()=>fanaQuestState().amulet,()=>window.WizardryMerchantAction('sharedClaim')],
+    ['fanaComplete',()=>fanaQuestState().complete,()=>window.WizardryFanaFavorAction('complete')],
+    ['fanaReport',()=>fanaQuestState().reported,()=>window.WizardryTurnInFanaQuest()]
+   ])if(pending[type]&&(done()||action())){delete pending[type];changed=true;}
+   if(changed){localStorage.setItem(key,JSON.stringify(pending));notifySharedQuest();}
+  }finally{flushingShared=false;}return changed;
+ }
+ setInterval(()=>{try{flushSharedCompletions();}catch(e){console.warn('Shared quest claim',e)}},700);
  function shareQuestProgress(pos,prior){
   if(!pos||!acceptedQuest()||!active||active.id!==storyWizardId||townBattlePreview)return;
   let changed=false;
   const sheva=shevaStage();
   if(pos.sheva>=1&&pos.sheva<3&&sheva===0){localStorage.setItem(shevaKey(),'1');changed=true;}
   if((pos.sheva===2||pos.shevaFound)&&shevaStage()>0&&shevaStage()<3&&!stored(shevaKey()+'.found',false)){localStorage.setItem(shevaKey()+'.found','true');changed=true;}
-  if(prior&&prior.sheva<3&&pos.sheva===3&&shevaStage()>0&&shevaStage()<3){if(window.WizardryShevaAction('sharedClaim'))changed=true;}
+  if(prior&&prior.sheva<3&&pos.sheva===3&&shevaStage()>0&&shevaStage()<3){queueSharedCompletion('sheva');changed=true;}
   const remote=pos.fana;
   if(remote&&questProgress().stage===4){
    let q=fanaQuestState();const patch={};
@@ -398,28 +417,28 @@ function launchTownBattlePreview(){
    if(remote.merchantStage===2&&q.favorAccepted&&!stored(fanaQuestKey()+'.merchantFound',false)){localStorage.setItem(fanaQuestKey()+'.merchantFound','true');changed=true;}
    if(prior&&prior.fana?.merchantStage<3&&remote.merchantStage===3&&q.favorAccepted&&!q.amulet){
     if(q.merchantStage===0){localStorage.setItem(fanaQuestKey(),JSON.stringify({...q,merchantUnlocked:true,merchantOffered:true,merchantStage:1}));q=fanaQuestState();}
-    if(window.WizardryMerchantAction('sharedClaim'))changed=true;
+    queueSharedCompletion('merchant');changed=true;
    }
    q=fanaQuestState();
-   if(remote.complete&&q.amulet&&!q.complete){if(window.WizardryFanaFavorAction('complete'))changed=true;}
-   if(prior&&!prior.fana?.reported&&remote.reported&&q.complete&&!q.reported){if(window.WizardryTurnInFanaQuest())changed=true;}
+   if(remote.complete&&(q.amulet||prior&&prior.fana?.merchantStage<3&&remote.merchantStage===3)&&!q.complete){queueSharedCompletion('fanaComplete');changed=true;}
+   if(prior&&!prior.fana?.reported&&remote.reported&&!q.reported&&q.accepted){queueSharedCompletion('fanaComplete');queueSharedCompletion('fanaReport');changed=true;}
   }
-  if(changed)notifySharedQuest();
+  if(changed){flushSharedCompletions();notifySharedQuest();}
  }
  window.WizardryPublishStoryScene=kind=>{
   const p=storyParty;if(!p||!['lorenzo','shevaReunion'].includes(kind)||view!=='story3d'||fieldEncounter)return false;
-  const pos=storyPos(),now=Date.now(),enc=p.data?.encounter;
-  const viewers=Object.entries(p.data?.members||{}).filter(([id,m])=>id!==p.peer&&m.pos?.zone===pos.zone&&!m.pos.cutscene&&!m.pos.battle&&!(enc?.status==='active'&&enc.members?.[id])&&now-(m.seen||0)<6000&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<=8).map(([id])=>id);
-  p.scene={id:crypto.randomUUID(),kind,zone:pos.zone,x:pos.x,z:pos.z,at:now,viewers};
+  const pos=storyPos(),now=Date.now(),serverNow=p.data?.members?.[p.peer]?.seen||now,enc=p.data?.encounter;
+  const viewers=Object.entries(p.data?.members||{}).filter(([id,m])=>id!==p.peer&&m.pos?.zone===pos.zone&&!m.pos.cutscene&&!m.pos.battle&&!(enc?.status==='active'&&enc.members?.[id])&&serverNow-(m.seen||0)<6000&&Math.hypot(m.pos.x-pos.x,m.pos.z-pos.z)<=8).map(([id])=>id);
+  p.scene={id:crypto.randomUUID(),kind,zone:pos.zone,x:pos.x,z:pos.z,at:serverNow,localAt:now,viewers};
   if(!storyPartyBusy)void pollStoryParty();return true;
  };
  function receivePartyScene(pos,party){
   const scene=pos?.scene;if(!scene)return;party.seenScenes??=new Set();if(party.seenScenes.has(scene.id))return;party.seenScenes.add(scene.id);
   if(party.seenScenes.size>128)party.seenScenes.delete(party.seenScenes.values().next().value);
-  if(view!=='story3d'||fieldEncounter||bossPrompt?.open||!scene.viewers?.includes(party.peer)||Math.abs(Date.now()-scene.at)>10000)return;
+  if(view!=='story3d'||fieldEncounter||bossPrompt?.open||!scene.viewers?.includes(party.peer)||Math.abs((party.data?.members?.[party.peer]?.seen||Date.now())-scene.at)>10000)return;
   try{storyFrame()?.WizardryPlayPartyScene?.(scene);}catch(e){console.warn('Shared cutscene',e)}
  }
- function applyParty(data,party=storyParty){if(!party||party!==storyParty||(data.clientSerial||0)<(party.appliedSerial||0))return false;party.appliedSerial=data.clientSerial||0;party.room=data.room;party.peer=data.peer;party.data=data;if(fanaQuestState().merchantStage===2&&data.members?.[data.peer]?.pos?.merchant===1&&Object.entries(data.members||{}).some(([id,m])=>id!==data.peer&&m.pos?.merchant===2))window.WizardryMerchantAction?.('reset');if(Object.keys(data.members||{}).length>1)party.autoOpen=false;party.questPeers??=new Map();for(const [id,m] of Object.entries(data.members||{}))if(id!==data.peer){const prior=party.questPeers.get(id);if(m.pos?.quest)mergeQuest(m.pos.quest);shareQuestProgress(m.pos,prior);party.questPeers.set(id,m.pos||{});receivePartyScene(m.pos,party);}partyDisplay({...data,waitingForFriends:soloOpenParty(party)&&data.open});handleBossVote(data);return true}
+ function applyParty(data,party=storyParty){if(!party||party!==storyParty||(data.clientSerial||0)<(party.appliedSerial||0))return false;party.appliedSerial=data.clientSerial||0;party.room=data.room;party.peer=data.peer;party.data=data;if(shevaStage()===2&&data.members?.[data.peer]?.pos?.sheva===1&&Object.entries(data.members||{}).some(([id,m])=>id!==data.peer&&m.pos?.sheva===2)){window.WizardryShevaAction?.('reset');notifySharedQuest();}if(fanaQuestState().merchantStage===2&&data.members?.[data.peer]?.pos?.merchant===1&&Object.entries(data.members||{}).some(([id,m])=>id!==data.peer&&m.pos?.merchant===2)){window.WizardryMerchantAction?.('reset');notifySharedQuest();}if(Object.keys(data.members||{}).length>1)party.autoOpen=false;party.questPeers??=new Map();for(const [id,m] of Object.entries(data.members||{}))if(id!==data.peer){const prior=party.questPeers.get(id);if(m.pos?.quest)mergeQuest(m.pos.quest);shareQuestProgress(m.pos,prior);party.questPeers.set(id,m.pos||{});receivePartyScene(m.pos,party);}partyDisplay({...data,waitingForFriends:soloOpenParty(party)&&data.open});handleBossVote(data);return true}
  function stopStoryParty(){const old=storyParty;if(!old)return;clearBossPrompt();if(!fieldEncounter)bossEntering=null;storyParty=null;storyPartyAcks={};partyDisplay(null);renderSocial();return partyRequest('leave',{},old).catch(()=>{});}
  function soloOpenParty(p=storyParty){return !!(p?.autoOpen&&p.data?.leader===p.peer&&Object.keys(p.data?.members||{}).length===1&&!['active','vote'].includes(p.data?.encounter?.status));}
  async function discoverStoryParties(){if(!account||expired)throw Error('Sign in to find friends');const temp={token:Array.from(crypto.getRandomValues(new Uint8Array(32)),v=>v.toString(16).padStart(2,'0')).join(''),room:null};return (await partyRequest('discover',{},temp)).parties||[];}

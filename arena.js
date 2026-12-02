@@ -1921,7 +1921,7 @@
     return choices.sort((a,b)=>b.score-a.score)[0];
   }
   // Fana evaluates visible combat state and her own hand; no access to opponents' queued plans or hidden cards.
-  function fanaChoice(u,cards){
+  function fanaChoice(u,cards,extraCast=false){
     const enemies=alive(1-u.team),round=state.round;
     const status=(t,k)=>t.statuses?.find(s=>s.kind===k&&(s.remaining==null||s.remaining>0)&&(s.expiresRound==null||round<s.expiresRound));
     const ward=t=>!!status(t,"wind_dome"),immune=t=>petrified(t);
@@ -2008,7 +2008,7 @@
     }
     choices.sort((a,b)=>b.score-a.score||a.card.cost-b.card.cost);
     // A deliberate skip can refill mana for a meaningful attack, rather than waste a situational rune.
-    return choices[0]?.score>(u.mana<4?125:55)?choices[0]:null;
+    return extraCast?(choices[0]||null):choices[0]?.score>(u.mana<4?125:55)?choices[0]:null;
   }
   // Boss policies rank legal card/target pairs using only visible state and their own cards.
   function tacticalBoss(u){return u.team===1&&(u.yelvinBoss||u.halaBoss||u.ghostBaby||u.worldLook?.variant==="fana"||!!u.bossId);}
@@ -2952,7 +2952,7 @@
     const u=getUnit(id);
     if(!isFanaBoss(u)||!u.hp||u.staggerBreak||requiresRest(u)||!alive(1-u.team).length)return false;
     const cards=u.hand.map(id=>BY_ID[id]).filter(c=>c&&effectiveSpellCost(u,c)<=u.mana);
-    const choice=fanaChoice(u,cards);
+    const choice=fanaChoice(u,cards,true);
     if(!choice||!playHandCard(u,choice.card.id))return false;
     const action=Object.freeze({casterId:u.id,cardId:choice.card.id,targetId:choice.target?.id??null,team:u.team,auto:true,fanaDouble:true});
     state.sequence=Object.freeze([...state.sequence.slice(0,state.queueAt),action,...state.sequence.slice(state.queueAt)]);
@@ -2962,7 +2962,7 @@
     recordBattleEvent("Fana activates Double Strike and casts again!");
     return true;
   }
-  function fanaDefenseTrigger(fana,attacker,lost,roll=Math.random()){
+  function fanaDefenseTrigger(fana,attacker,lost,roll){
     if(!isFanaBoss(fana)||fana.hp<=0||!attacker?.hp||attacker.team===fana.team||lost<=0)return false;
     const strike={id:"fana_defense_trigger",name:"Defense Trigger",school:"lightning"};
     let hit=150;
@@ -2972,7 +2972,7 @@
     flash(attacker,"DEFENSE TRIGGER −"+dealt,"#f9e39a").fanaLightning=true;
     recordBattleEvent("Fana's Defense Trigger strikes "+attacker.name+" for "+dealt+" damage.");
     if(!attacker.hp){attacker.defeatElapsedMs=0;flash(attacker,"DEFEATED","#ffd5b0");return true;}
-    if(dealt>0&&roll<.30&&canReceiveDebuff(attacker,"stun")&&!attacker.statuses.some(st=>st.kind==="stun"&&attacker.stunRound>=state.round)){
+    if(dealt>0&&(roll??Math.random())<.30&&canReceiveDebuff(attacker,"stun")&&!attacker.statuses.some(st=>st.kind==="stun"&&attacker.stunRound>=state.round)){
       const pending=state.phase==="resolving"&&state.sequence.slice(state.queueAt).some(a=>a.casterId===attacker.id);
       attacker.stunRound=state.round+(pending?0:1);
       addStatus(attacker,"stun",null,1,"lightning");
@@ -6582,7 +6582,7 @@
       case "frostbite":return {title:""+(st.extreme?"Extreme ":"")+"Frostbite · Damage over time",detail:u.name+" takes "+(st.value||50)+" damage at the start of each turn for "+(st.remaining||0)+" more turns ("+((st.value||50)*(st.remaining||0))+" damage remaining). Cannot be reapplied or combined with another debuff until it expires. Does not consume spell shields or Decaying Strength."};
       case "burn":
         return {title:st.extreme?"Extreme Burn · Damage over time":"Burning · Damage over time",
-          detail:u.name+" takes "+(st.value||50)+" damage at the start of each round for "+
+          detail:u.name+" takes "+Math.round((st.value||50)*fanaBurnMultiplier())+" damage at the start of each round for "+
             (st.remaining||0)+" more ticks. Matching burns refresh without stacking."};
       case "tailwind":
          return {title:"Tailwind · Accuracy buff",

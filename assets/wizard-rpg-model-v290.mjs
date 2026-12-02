@@ -29,7 +29,15 @@ export function refineActionWizard(T,model,look){
  const pelvis=find('Pelvis'),spine=find('Spine'),head=find('Head'),cape=find('Cape attachment');
  if(!pelvis||!spine||!head)throw Error('Wizard base rig unavailable');
  // Narrow the oversized head and retain customizable face, hair and beard.
- head.scale.set(.85,.91,.85);
+ head.scale.set(.79,.86,.79);
+ // Taller adult proportions: lengthen the actual bone offsets, not the whole model.
+ const thighLength=.405,shinLength=.395;pelvis.position.y=.90;
+ for(const side of [-1,1]){
+  const knee=find('Knee '+side),ankle=find('Ankle '+side);knee.position.y=-thighLength;ankle.position.y=-shinLength;
+  for(const name of ['Trouser ','Bare thigh ']){const o=find(name+side);if(o)o.scale.set(.83,thighLength/.32,.85);}
+  const calf=find('Bare calf '+side);if(calf)calf.scale.set(.86,shinLength/.31,.86);
+  for(const name of ['Knee cloth connector ','Bare knee ']){const o=find(name+side);if(o)o.scale.set(.84,.88,.84);}
+ }
  for(const n of ['Upper robe','Mantle','Mantle trim','Flared robe','Gold robe hem','Front robe trim -1','Front robe trim 1','Belt','Cape','Cape trim','Back gold seam'])hide(n);
  slot('robe','traveler');loft(spine,[[-.055,.188,.143],[.035,.198,.148],[.13,.215,.154],[.24,.249,.171],[.34,.281,.177],[.405,.307,.169],[.455,.270,.148],[.51,.185,.126],[.555,.129,.108]],cloth,16);
  // A fitted high collar and restrained shoulder mantle; no huge gold borders.
@@ -37,8 +45,8 @@ export function refineActionWizard(T,model,look){
  loft(spine,[[.567,.132,.112],[.58,.135,.114]],trim,10,false);
  for(const s of [-1,1]){
   patch(spine,[[s*.09,.48,.128],[s*.20,.43,.16],[s*.286,.40,.08],[s*.295,.33,.071],[s*.185,.31,.171],[s*.085,.39,.177]],[0,1,5,1,2,4,1,4,5,2,3,4],dark);
-  line(spine,[[s*.096,.475,.132],[s*.178,.405,.177],[s*.14,.305,.185],[s*.11,.10,.169]],light,.009);
-  for(let i=0;i<2;i++)mesh(spine,new T.CylinderGeometry(.012,.012,.008,6),trim,s*.095,.34-i*.09,.181).rotation.x=Math.PI/2;
+  line(spine,[[s*.096,.475,.132],[s*.155,.397,.173],[s*.11,.12,.163]],dark,.006);
+  // Keep the chest simple and readable at game distance.
  }
  loft(pelvis,[[.048,.204,.156],[.083,.215,.164],[.130,.216,.165],[.152,.207,.160]],leather,14);
  box(pelvis,.104,.073,.026,trim,0,.104,.181);box(pelvis,.066,.037,.030,sole,0,.104,.193);
@@ -46,7 +54,7 @@ export function refineActionWizard(T,model,look){
  const panels=[];const panelMat=cloth.clone();panelMat.side=T.DoubleSide;const edgeMat=dark.clone();edgeMat.side=T.DoubleSide;
  for(const s of [-1,1])for(const back of [false,true]){
   const z=back?-1:1,g=group(pelvis,s*.103,.066,z*.127);g.rotation.y=back?Math.PI:0;
-  const k=back?-s:s,len=back?.64:.44;
+  const k=back?-s:s,len=back?.44:.29;
   patch(g,[[-.104,0,.012],[.104,0,.012],[.119,-len*.52,.041],[.110,-len,.068],[-.092,-len+.025,.052],[-.112,-len*.52,.043],[0,-len*.25,.062],[0,-len*.73,.072]],[0,1,6,1,2,6,2,7,6,2,3,7,3,4,7,4,5,7,5,6,7,5,0,6],panelMat);
   line(g,[[-.095,-.01,.021],[-.106,-len*.52,.051],[-.092,-len+.025,.062],[.110,-len,.076]],dark,.006);panels.push({g,s,back});
  }
@@ -56,15 +64,15 @@ export function refineActionWizard(T,model,look){
  for(const s of [-1,1]){
   for(const n of ['Boot shaft','Boot foot','Sole','Ankle leather connector'])hide(n+' '+s);
   const knee=find('Knee '+s),ankle=find('Ankle '+s);if(!knee||!ankle)continue;
-  loft(knee,[[-.314,.079,.084],[-.25,.086,.089],[-.13,.103,.097],[-.055,.112,.104],[-.021,.106,.103]],leather,10);
-  loft(knee,[[-.067,.114,.106],[-.030,.115,.107]],dark,10,false);
-  for(const y of [-.095,-.21]){loft(knee,[[y-.012,.104-(y<-.15?.012:0),.104-(y<-.15?.012:0)],[y+.012,.104-(y<-.15?.012:0),.104-(y<-.15?.012:0)]],hatBand,10,false);box(knee,.042,.024,.013,trim,s*.053,y,.091);}
+  loft(knee,[[-.399,.068,.073],[-.31,.077,.079],[-.17,.088,.085],[-.075,.096,.090],[-.047,.092,.087]],leather,12);
+  loft(knee,[[-.084,.099,.093],[-.047,.099,.093]],dark,12,false);
+  loft(knee,[[-.186,.090,.087],[-.165,.090,.087]],hatBand,12,false);
   const shoe=group(ankle);shoe.rotation.x=Math.PI/2;loft(shoe,[[-.097,.078,.067,0,.002],[-.04,.088,.072,0,.007],[.075,.091,.059,0,.029],[.12,.085,.050,0,.039]],leather,12);
   const toe=new T.Bone();toe.name='RPG_Toe_'+s;toe.position.set(0,-.035,.095);ankle.add(toe);const toeShoe=group(toe,0,.035,-.095);toeShoe.rotation.x=Math.PI/2;loft(toeShoe,[[.07,.089,.060,0,.029],[.12,.085,.050,0,.039],[.19,.080,.041,0,.05],[.225,.056,.032,0,.051]],leather,12);
   mesh(ankle,new T.BoxGeometry(.172,.024,.20),sole,0,-.10,.002);mesh(toe,new T.BoxGeometry(.159,.024,.15),sole,0,-.065,.058);
   loft(ankle,[[-.07,.080,.086],[.04,.081,.084]],leather,10);
   // Independent ankle-height boot asset using the same rig and toe pivot.
-  slot('boots','short');loft(knee,[[-.314,.073,.080],[-.24,.081,.085],[-.18,.088,.086]],leather,12);loft(knee,[[-.195,.090,.090],[-.175,.090,.090]],trim,12,false);
+  slot('boots','short');loft(knee,[[-.399,.071,.076],[-.32,.078,.082],[-.25,.087,.086]],leather,12);loft(knee,[[-.268,.089,.087],[-.248,.089,.087]],dark,12,false);
   const shortShoe=group(ankle);shortShoe.rotation.x=Math.PI/2;loft(shortShoe,[[-.097,.078,.067],[.025,.085,.069],[.12,.082,.049,0,.034]],leather,12);
   const shortToe=group(toe,0,.035,-.095);shortToe.rotation.x=Math.PI/2;loft(shortToe,[[.07,.085,.058],[.12,.082,.049,0,.034],[.225,.051,.033,0,.05]],leather,12);mesh(ankle,new T.BoxGeometry(.167,.024,.20),sole,0,-.10,.002);mesh(toe,new T.BoxGeometry(.152,.024,.15),sole,0,-.065,.058);slot('boots','tall');
  }
@@ -79,8 +87,13 @@ export function refineActionWizard(T,model,look){
   // Insert wrist and articulated finger/thumb controls without breaking existing animation tracks.
   const wrist=new T.Bone();wrist.name='RPG_Wrist_'+s;const handOffset=hand.position.clone();wrist.position.copy(handOffset);el.add(wrist);wrist.add(hand);hand.position.set(0,0,0);hide('Hand skin '+s);
   loft(hand,[[-.054,.043,.029],[-.032,.049,.035],[.013,.049,.036],[.043,.034,.028],[.058,.032,.026]],skin,12);
-  const fingers=[];for(let i=0;i<4;i++){const f=new T.Bone();f.name='RPG_Finger_'+s+'_'+i;f.position.set((i-1.5)*.023,-.042,.013);hand.add(f);loft(f,[[-.064,.010,.011],[-.045,.014,.014],[-.012,.015,.015],[.009,.014,.014]],skin,7);const tip=new T.Bone();tip.name=f.name+'_Tip';tip.position.set(0,-.050,0);f.add(tip);loft(tip,[[-.024,.009,.009],[-.011,.011,.011],[.007,.011,.010]],skin,7);fingers.push({f,tip});}
-  const thumb=new T.Bone();thumb.name='RPG_Thumb_'+s;thumb.position.set(-s*.041,.003,.021);hand.add(thumb);loft(thumb,[[-.052,.014,.014],[-.035,.020,.019],[.01,.018,.017]],skin,8);hands.push({hand,wrist,fingers,thumb,s});
+  const fingers=[];for(let i=0;i<4;i++){const f=new T.Bone();f.name='RPG_Finger_'+s+'_'+i;f.position.set((i-1.5)*.020,-.048,.005);hand.add(f);loft(f,[[-.039,.008,.009],[-.026,.010,.010],[-.009,.011,.011],[.006,.011,.010]],skin,8);const tip=new T.Bone();tip.name=f.name+'_Tip';tip.position.set(0,-.032,0);f.add(tip);loft(tip,[[-.022,.007,.008],[-.011,.009,.009],[.006,.010,.009]],skin,8);fingers.push({f,tip});}
+  const thumb=new T.Bone();thumb.name='RPG_Thumb_'+s;thumb.position.set(-s*.041,.003,.021);hand.add(thumb);loft(thumb,[[-.052,.014,.014],[-.035,.020,.019],[.01,.018,.017]],skin,8);// The closed grip is built around the measured shaft cross-section, in hand coordinates.
+  // The four fingers wrap the cylinder independently, with a shorter pinky and an opposing thumb.
+  if(s===-1){for(const {f} of fingers)f.visible=false;thumb.visible=false;const grip=group(hand);grip.name='RPG_ClosedGrip';
+   for(let i=0;i<4;i++){const x=(i-1.5)*.021,rad=.040-(i===0?.002:0),points=[];for(let k=0;k<=9;k++){const angle=Math.PI-(Math.PI+.36)*k/9;points.push([x,-.060-rad*Math.sin(angle),.058+rad*Math.cos(angle)]);}line(grip,points,skin,.0105);}
+   line(grip,[[.043,-.018,.018],[.055,-.033,.037],[.050,-.043,.070],[.028,-.045,.093]],skin,.014);
+  }hands.push({hand,wrist,fingers,thumb,s});
   const sides=16,rings=21,positions=new Float32Array(sides*rings*3),idx=[];
   for(let i=0;i<rings-1;i++)for(let j=0;j<sides;j++){const a=i*sides+j,b=i*sides+(j+1)%sides;idx.push(a,a+sides,b,b,a+sides,b+sides);}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(positions,3).setUsage(T.DynamicDrawUsage));geo.setIndex(idx);
@@ -106,12 +119,12 @@ export function refineActionWizard(T,model,look){
  function setHat(style){if(pointed){pointed.visible=style==='Pointed';pointed.scale.setScalar(1);}if(top){top.visible=style==='Top';top.scale.setScalar(1);}if(hood){hood.visible=style==='Hood';hood.scale.set(.95,.97,.94);}}
  function setColors(robe,boots,hat,accent){cloth.color.set(robe);dark.color.set(robe).multiplyScalar(.56);light.color.set(robe).multiplyScalar(1.18);panelMat.color.copy(cloth.color);leather.color.set(boots);hatMat.color.set(hat);trim.color.set(accent);if(hood)hood.traverse(n=>{if(n.isMesh){const m=n.material;if(/trim|gold/i.test(m.name))m.color.set(accent);else m.color.set(hat);}});}
  const worldInv=new T.Matrix4(),local=n=>n.getWorldPosition(V()).applyMatrix4(worldInv);
- const staff=find('Staff attachment');const staffTip=new T.Object3D();staffTip.name='RPG_Arcane_Muzzle';staffTip.position.set(0,.66,.065);staff?.add(staffTip);
+ const staff=find('Staff attachment');const shaftMesh=find('Wood shaft');if(shaftMesh){shaftMesh.scale.x=.65;shaftMesh.scale.z=.65;}const staffTip=new T.Object3D();staffTip.name='RPG_Arcane_Muzzle';staffTip.position.set(0,.66,.065);staff?.add(staffTip);
  function update(t,move,rolling,casting=0){const idle=(1-move)*Math.sin(t*1.65);for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting+.012*idle,0,s*(.018+.018*move*Math.sin(t*7)+.020*casting));}
   for(const {hand,wrist,fingers,thumb,s} of hands){const grip=s===-1;wrist.rotation.set(.015,0,0);hand.rotation.set(.025,-s*Math.PI*.46,0);
    if(grip&&staff){model.updateWorldMatrix(true,true);const base=(rolling?find('Wizard_Root')||model:model).getWorldQuaternion(new T.Quaternion()),shaft=V(0,1,0).applyEuler(new T.Euler(.07+.08*move+.78*casting-.12*rolling+.035*idle,0,-.10-.10*casting)).applyQuaternion(base).normalize();
     const forearm=V(0,-1,0).applyQuaternion(wrist.parent.getWorldQuaternion(new T.Quaternion()));const across=forearm.clone().addScaledVector(shaft,-forearm.dot(shaft));if(across.lengthSq()<.01)across.copy(V(0,0,1).applyQuaternion(base));across.addScaledVector(shaft,-across.dot(shaft)).normalize();
-    const y=across.negate(),x=shaft,z=x.clone().cross(y).normalize();y.copy(z.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));staff.position.set(0,-.022,.046);staff.quaternion.setFromAxisAngle(V(0,0,1),-Math.PI/2);
+    const y=across.negate(),x=shaft,z=x.clone().cross(y).normalize();y.copy(z.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));staff.position.set(0,-.060,.058);staff.quaternion.setFromAxisAngle(V(0,0,1),-Math.PI/2);
    }
    for(const {f,tip} of fingers){f.rotation.set(grip?-.95:-.22-.12*rolling-.28*casting,0,0);tip.rotation.set(grip?-.70:-.21,0,0);}thumb.rotation.set(grip?-.72:-.24,0,s*(grip?-.48:-.22));
   }

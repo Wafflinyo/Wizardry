@@ -165,7 +165,7 @@ export function createCyclops3D(T,scene,{target=new T.Vector3(3.7,0,0)}={}){
  }
  const releasePose=pose(CYCLOPS_RELEASE),end=target.clone().add(V(-.20,1.34,0));
  // Flat horizontal spin, exactly detached from the animated grip at release.
- const turn=new T.Quaternion(),spinAxis=Y.clone();
+ const turn=new T.Quaternion(),spinAxis=Y.clone(),clubCenter=V(0,.48,0),releaseCenter=releasePose.grip.clone().add(clubCenter.clone().applyQuaternion(releasePose.rotation));
  const materialList=new Set();
  function particle(color,size){const m=new T.MeshStandardMaterial({color,roughness:1,flatShading:true,transparent:true,depthWrite:false});materialList.add(m);return mesh(fx,new T.DodecahedronGeometry(size,0),m);}
  const landing=Array.from({length:26},(_,i)=>particle([0x9a7551,0xbba078,0x6a5345][i%3],.05+(i%5)*.028));
@@ -175,13 +175,13 @@ export function createCyclops3D(T,scene,{target=new T.Vector3(3.7,0,0)}={}){
  const shock=mesh(fx,new T.RingGeometry(.90,1,64),new T.MeshBasicMaterial({color:0xb99665,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide}));shock.rotation.x=-Math.PI/2;
  const dust=Array.from({length:12},(_,i)=>{const m=new T.MeshBasicMaterial({color:0xa28d73,transparent:true,opacity:0,depthWrite:false});return mesh(fx,new T.IcosahedronGeometry(.20+i%4*.07,0),m);});
  const shadow=mesh(fx,new T.CircleGeometry(1.14,40),new T.MeshBasicMaterial({color:0x1e1510,transparent:true,opacity:.18,depthWrite:false}));shadow.rotation.x=-Math.PI/2;shadow.position.set(-.55,.035,0);
- const originalMaterials=new Set();root.traverse(n=>{if(n.isMesh){originalMaterials.add(n.material);n.material.transparent=true;}});
+ const originalMaterials=new Set();root.traverse(n=>{if(n.isMesh){originalMaterials.add(n.material);}});
  function burst(items,q,center,radius,vertical){for(let i=0;i<items.length;i++){const m=items[i],a=i*2.399963,dist=radius*q*(.42+(i%7)*.12);m.visible=q>0&&q<1;if(!m.visible)continue;m.position.set(center.x+Math.cos(a)*dist,center.y+Math.sin(q*Math.PI)*vertical*(.38+(i%5)*.12)+Math.sin(a)*dist*.2,center.z+Math.sin(a)*dist);m.rotation.set(i+q*8,q*12+i*.4,q*6);m.material.opacity=1-q;}}
  function tick(t){
   const p=clamp(t/CYCLOPS_DURATION),state=pose(p),exit=smooth((p-.90)/.10);
-  root.position.y+=exit*.25;root.visible=p<1;for(const m of originalMaterials)m.opacity=1-exit;
+  root.position.y+=exit*.25;root.visible=p<1;for(const m of originalMaterials){m.opacity=1-exit;const transparent=exit>0;if(m.transparent!==transparent){m.transparent=transparent;m.depthWrite=!transparent;m.needsUpdate=true;}}
   if(p<CYCLOPS_RELEASE){club.visible=true;club.position.copy(state.grip);club.quaternion.copy(state.rotation);}
-  else if(p<CYCLOPS_HIT){const q=clamp((p-CYCLOPS_RELEASE)/(CYCLOPS_HIT-CYCLOPS_RELEASE));club.visible=true;club.position.copy(releasePose.grip).lerp(end,q);club.position.y+=.15*Math.sin(Math.PI*q);turn.setFromAxisAngle(spinAxis,q*Math.PI*5);club.quaternion.copy(turn).multiply(releasePose.rotation);}
+  else if(p<CYCLOPS_HIT){const q=clamp((p-CYCLOPS_RELEASE)/(CYCLOPS_HIT-CYCLOPS_RELEASE));club.visible=true;turn.setFromAxisAngle(spinAxis,q*Math.PI*5);club.quaternion.copy(turn).multiply(releasePose.rotation);club.position.copy(releaseCenter).lerp(end,q).sub(clubCenter.clone().applyQuaternion(club.quaternion));club.position.y+=.15*Math.sin(Math.PI*q);}
   else club.visible=false;
   const ground=V(-.55,.06,0),landQ=clamp((p-.146)/.16),hitQ=clamp((p-CYCLOPS_HIT)/.17);
   burst(landing,landQ,ground,2.2,.82);burst(impact,hitQ,end,1.75,.75);

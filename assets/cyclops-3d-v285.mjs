@@ -355,7 +355,12 @@ export function createCyclops3D(T,scene,{target=new T.Vector3(3.7,0,0),bodyAsset
   return {shakeX:Math.cos(t*75)*(a+b+roarShake),shakeY:Math.sin(t*92)*(a+b+roarShake)*.57,phase:p<.146?'Summoning':p<.29?'Landing':p<.43?'Roar':p<CYCLOPS_RELEASE?'Wind-up':p<CYCLOPS_HIT?'Club throw':p<.9?'Impact':'Dismiss'};
  }
  function dispose(){scene.remove(fx);sculpt?.skeleton.dispose();const gs=new Set(),ms=new Set();fx.traverse(n=>{if(n.isMesh){gs.add(n.geometry);ms.add(n.material);}});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());}
- const helper=new T.SkeletonHelper(sculpt||root);helper.visible=false;helper.material.depthTest=false;helper.renderOrder=10;scene.add(helper);
+ // The skin has independent pose-driven bones, so show controller connections
+ // explicitly rather than relying on SkeletonHelper's parent hierarchy.
+ const links=[[hips,torso],[torso,head],[torso,arms[0].upper],[arms[0].upper,arms[0].lower],[arms[0].lower,arms[0].hand],[arms[0].hand,arms[0].gripSocket],[torso,arms[1].upper],[arms[1].upper,arms[1].lower],[arms[1].lower,arms[1].hand],[hips,legs[0].upper],[legs[0].upper,legs[0].lower],[legs[0].lower,legs[0].foot],[hips,legs[1].upper],[legs[1].upper,legs[1].lower],[legs[1].lower,legs[1].foot]];
+ const lines=new Float32Array(links.length*6),geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(lines,3));
+ const helper=new T.LineSegments(geo,new T.LineBasicMaterial({color:0x7bead8,depthTest:false,transparent:true,opacity:.95}));helper.frustumCulled=false;helper.visible=false;helper.renderOrder=30;scene.add(helper);
+ function syncHelper(){if(!helper.visible)return;root.updateWorldMatrix(true,true);let i=0;for(const link of links)for(const node of link){const p=node.getWorldPosition(V());lines[i++]=p.x;lines[i++]=p.y;lines[i++]=p.z;}geo.attributes.position.needsUpdate=true;}
  const destroy=()=>{scene.remove(helper);helper.geometry.dispose();helper.material.dispose();dispose();};
- tick(0);return {tick,dispose:destroy,setSkeleton(v){helper.visible=!!v;},setInspect(v){root.visible=!!v;}};
+ tick(0);return {tick(t){const f=tick(t);syncHelper();return f;},dispose:destroy,setSkeleton(v){helper.visible=!!v;syncHelper();}};
 }

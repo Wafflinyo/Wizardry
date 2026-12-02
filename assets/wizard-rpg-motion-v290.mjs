@@ -69,7 +69,7 @@ export function createRpgMotion(T,model,clips,gear){
  function stopCast(){castAction=null;mixer.stopAllAction();}
  function startRoll(dx,dz){rollEntry=capturePose();model.updateWorldMatrix(true,true);rollEntryFeet=limbs.map(l=>l.ankle.getWorldPosition(V()));rollLandingFeet=null;stopCast();rollDir.set(dx,0,dz).normalize();if(!rollDir.lengthSq())rollDir.set(0,0,1);}
  function roll(dt,p,mx=0,mz=0,locked=false){
-  if(!rollEntry)rollEntry=capturePose();let recovery=null,recoveryFeet=null;
+  if(!rollEntry)startRoll(rollDir.x,rollDir.z);let recovery=null,recoveryFeet=null;
   const recoveryStart=.68,recoveryPhase=clamp((p-recoveryStart)/(1-recoveryStart));
   if(p>=recoveryStart){walk(dt,mx,mz,locked);recovery=capturePose();model.updateWorldMatrix(true,true);recoveryFeet=limbs.map(l=>model.worldToLocal(l.ankle.getWorldPosition(V())));}else clock+=dt;
   const rawPhase=clamp((p-.14)/(recoveryStart-.14)),actionPhase=rawPhase*rawPhase*(3-2*rawPhase);resetRoot();const backwards=rollDir.z<-.65;const f=sample('Roll',backwards?1-actionPhase:actionPhase),hips=joint(f,'hips'),up=joint(f,'chest').sub(hips).normalize(),right=joint(f,'shoulderL').sub(joint(f,'shoulderR')).normalize(),forward=right.clone().cross(up).normalize();right.copy(up.clone().cross(forward).normalize());const heading=backwards?Math.atan2(-rollDir.x,-rollDir.z):Math.atan2(rollDir.x,rollDir.z),turn=q(0,heading,0);const orient=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right,up,forward));root.quaternion.copy(turn.clone().multiply(orient));pelvis.position.set(0,standingHeight,0);const center=pelvis.position.clone().applyQuaternion(root.quaternion);root.position.set(-center.x,Math.max(.17,Math.min(backwards?.86:1.08,hips.y*.90+.065))-center.y,-center.z);

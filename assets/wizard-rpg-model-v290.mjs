@@ -43,19 +43,19 @@ export function refineActionWizard(T,model,look){
  // Its lower edge overlaps the rotating upper thighs, so no hollow waist is exposed.
  const hipsMesh=(m)=>loft(pelvis,[[-.155,.165,.120,0,-.030],[-.105,.219,.155,0,-.036],[-.045,.238,.170,0,-.035],[.020,.229,.169,0,-.022],[.080,.204,.151,0,-.007],[.135,.191,.143]],m,16);
  slot(null);const baseHips=hipsMesh(undercloth);baseHips.name='RPG_BasePelvis';
- slot('robe','traveler');hipsMesh(hipCloth);loft(spine,[[-.055,.188,.143],[.035,.198,.148],[.13,.215,.154],[.24,.249,.171],[.34,.281,.177],[.405,.307,.169],[.455,.270,.148],[.51,.185,.126],[.555,.129,.108]],cloth,16);
+ slot('robe','traveler');hipsMesh(hipCloth);loft(spine,[[-.055,.168,.127],[.035,.174,.130],[.13,.183,.137],[.24,.205,.148],[.34,.231,.153],[.405,.245,.146],[.455,.218,.132],[.51,.162,.117],[.555,.119,.102]],cloth,16);
  // A fitted high collar and restrained shoulder mantle; no huge gold borders.
  loft(spine,[[.49,.153,.119],[.555,.15,.121],[.59,.126,.11]],dark,10,false);
  loft(spine,[[.567,.132,.112],[.58,.135,.114]],trim,10,false);
  for(const s of [-1,1]){
-  patch(spine,[[s*.09,.48,.128],[s*.20,.43,.16],[s*.286,.40,.08],[s*.295,.33,.071],[s*.185,.31,.171],[s*.085,.39,.177]],[0,1,5,1,2,4,1,4,5,2,3,4],dark);
-  line(spine,[[s*.096,.475,.132],[s*.155,.397,.173],[s*.11,.12,.163]],dark,.006);
+  // No extra shoulder plates: let the fitted cloth follow the arm.
+  line(spine,[[s*.086,.475,.116],[s*.135,.397,.150],[s*.095,.12,.137]],dark,.0045);
   // Keep the chest simple and readable at game distance.
  }
  loft(pelvis,[[.048,.204,.156],[.083,.215,.164],[.130,.216,.165],[.152,.207,.160]],leather,14);
  box(pelvis,.104,.073,.026,trim,0,.104,.181);box(pelvis,.066,.037,.030,sole,0,.104,.193);
  // Four independent cloth panels leave enough leg clearance for strafing and rolls.
- const panels=[];const panelMat=cloth.clone();panelMat.side=T.DoubleSide;const edgeMat=dark.clone();edgeMat.side=T.DoubleSide;
+ const panels=[],bootSurfaces=[];const panelMat=cloth.clone();panelMat.side=T.DoubleSide;const edgeMat=dark.clone();edgeMat.side=T.DoubleSide;
  for(const s of [-1,1])for(const back of [false,true]){
   const z=back?-1:1,g=group(pelvis,s*.103,.066,z*.174);g.rotation.y=back?Math.PI:0;
   const k=back?-s:s,len=back?.35:.25;
@@ -71,14 +71,18 @@ export function refineActionWizard(T,model,look){
   loft(knee,[[-.399,.068,.073],[-.31,.077,.079],[-.17,.088,.085],[-.075,.096,.090],[-.047,.092,.087]],leather,12);
   loft(knee,[[-.084,.099,.093],[-.047,.099,.093]],dark,12,false);
   loft(knee,[[-.186,.090,.087],[-.165,.090,.087]],hatBand,12,false);
-  const shoe=group(ankle);shoe.rotation.x=Math.PI/2;loft(shoe,[[-.097,.078,.067,0,.002],[-.04,.088,.072,0,.007],[.075,.091,.059,0,.029],[.12,.085,.050,0,.039]],leather,12);
-  const toe=new T.Bone();toe.name='RPG_Toe_'+s;toe.position.set(0,-.035,.095);ankle.add(toe);const toeShoe=group(toe,0,.035,-.095);toeShoe.rotation.x=Math.PI/2;loft(toeShoe,[[.07,.089,.060,0,.029],[.12,.085,.050,0,.039],[.19,.080,.041,0,.05],[.225,.056,.032,0,.051]],leather,12);
-  mesh(ankle,new T.BoxGeometry(.172,.024,.20),sole,0,-.10,.002);mesh(toe,new T.BoxGeometry(.159,.024,.15),sole,0,-.065,.058);
-  loft(ankle,[[-.07,.080,.086],[.04,.081,.084]],leather,10);
-  // Independent ankle-height boot asset using the same rig and toe pivot.
-  slot('boots','short');loft(knee,[[-.399,.071,.076],[-.32,.078,.082],[-.25,.087,.086]],leather,12);loft(knee,[[-.268,.089,.087],[-.248,.089,.087]],dark,12,false);
-  const shortShoe=group(ankle);shortShoe.rotation.x=Math.PI/2;loft(shortShoe,[[-.097,.078,.067],[.025,.085,.069],[.12,.082,.049,0,.034]],leather,12);
-  const shortToe=group(toe,0,.035,-.095);shortToe.rotation.x=Math.PI/2;loft(shortToe,[[.07,.085,.058],[.12,.082,.049,0,.034],[.225,.051,.033,0,.05]],leather,12);mesh(ankle,new T.BoxGeometry(.167,.024,.20),sole,0,-.10,.002);mesh(toe,new T.BoxGeometry(.152,.024,.15),sole,0,-.065,.058);slot('boots','tall');
+  const toe=new T.Bone();toe.name='RPG_Toe_'+s;toe.position.set(0,-.035,.095);ankle.add(toe);
+  // One closed boot-foot mesh with a dark outsole strip assigned to its lowest faces.
+  // The toe flex deforms these same vertices, so no detached sole or toe slab can open up.
+  function bootFoot(short=false){
+   const rings=[[-.105,.046,-.087,-.040],[-.088,.063,-.111,.011],[-.035,.072,-.115,.034],[.040,.075,-.115,.027],[.095,.074,-.115,.006],[.152,.068,-.113,-.016],[.199,.054,-.107,-.031],[.216,.027,-.097,-.050]];
+   const n=12,pts=[],ids=[],groups=[];for(const [zz,w,low,high] of rings){for(let i=0;i<n;i++){const a=i/n*Math.PI*2,yy=Math.max(low,(low+high)/2+Math.cos(a)*(high-low)/2);pts.push(Math.sin(a)*w*(short?.96:1),yy,zz);}}
+   for(let j=0;j<rings.length-1;j++)for(let i=0;i<n;i++){const a=j*n+i,b=j*n+(i+1)%n,at=ids.length;ids.push(a,a+n,b,b,a+n,b+n);groups.push([at,6,(i===5||i===6)?1:0]);}
+   for(let i=1;i<n-1;i++){let at=ids.length;ids.push(0,i,i+1);groups.push([at,3,0]);let k=(rings.length-1)*n;at=ids.length;ids.push(k,k+i+1,k+i);groups.push([at,3,0]);}
+   const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(pts,3).setUsage(T.DynamicDrawUsage));g.setIndex(ids);for(const [a,c,m] of groups)g.addGroup(a,c,m);g.computeVertexNormals();const o=mesh(ankle,g,[leather,sole]);o.frustumCulled=false;bootSurfaces.push({g,toe,pts});
+  }
+  bootFoot();loft(ankle,[[-.075,.067,.074],[.045,.070,.077]],leather,12);
+  slot('boots','short');loft(knee,[[-.399,.071,.076],[-.32,.078,.082],[-.25,.087,.086]],leather,12);loft(knee,[[-.268,.089,.087],[-.248,.089,.087]],dark,12,false);bootFoot(true);loft(ankle,[[-.075,.066,.073],[.045,.069,.075]],leather,12);slot('boots','tall');
  }
  slot(null);
  // A continuous sleeve is swept along the animated arm's centreline. It has no
@@ -87,9 +91,9 @@ export function refineActionWizard(T,model,look){
  for(const s of [-1,1]){
   for(const name of ['Upper sleeve','Lower sleeve','Elbow sleeve connector','Shoulder sleeve connector','Gold cuff'])hide(name+' '+s);
   const sh=find('Shoulder '+s),el=find('Elbow '+s),hand=find('Hand '+s);if(!sh||!el||!hand)continue;
-  const clavicle=new T.Bone();clavicle.name='RPG_Clavicle_'+s;clavicle.position.set(s*.115,.40,.018);spine.add(clavicle);const original=sh.position.clone();original.x=s*.280;clavicle.add(sh);sh.position.copy(original).sub(clavicle.position);clavicles.push({bone:clavicle,s});
+  const clavicle=new T.Bone();clavicle.name='RPG_Clavicle_'+s;clavicle.position.set(s*.115,.40,.018);spine.add(clavicle);const original=sh.position.clone();original.x=s*.232;original.y=.385;el.position.y=-.255;for(const [name,factor] of [['Bare upper arm ',.255/.22],['Bare lower arm ',.245/.205]]){const o=find(name+s);if(o)o.scale.set(.78,factor,.78);}clavicle.add(sh);sh.position.copy(original).sub(clavicle.position);clavicles.push({bone:clavicle,s});
   // Insert wrist and articulated finger/thumb controls without breaking existing animation tracks.
-  const wrist=new T.Bone();wrist.name='RPG_Wrist_'+s;const handOffset=hand.position.clone();wrist.position.copy(handOffset);el.add(wrist);wrist.add(hand);hand.position.set(0,0,0);hide('Hand skin '+s);
+  const wrist=new T.Bone();wrist.name='RPG_Wrist_'+s;const handOffset=hand.position.clone();handOffset.y=-.245;wrist.position.copy(handOffset);el.add(wrist);wrist.add(hand);hand.position.set(0,0,0);hide('Hand skin '+s);
   // Compact stylized hands: a single continuous surface per palm/finger fan,
   // with shallow knuckle grooves rather than detached round finger tubes.
   const fingers=[],thumb=new T.Bone();thumb.name='RPG_Thumb_'+s;hand.add(thumb);
@@ -97,18 +101,18 @@ export function refineActionWizard(T,model,look){
   // Closed grip contour in hand space. Shaft runs along +X, centered at y=-.060,z=.058.
   // Inner grip follows the actual .030-unit shaft radius. Outer grip rounds into palm.
   if(s===-1){
-   const sections=[-.047,-.036,-.029,-.020,-.010,0,.010,.020,.029,.036,.047],verts=[],idx=[],count=22;
-   for(let j=0;j<sections.length;j++){const x=sections[j],edge=Math.abs(x)/.047,groove=(j===2||j===4||j===6||j===8)?.0018:0,outer=.047-.009*Math.pow(edge,3)-groove,inner=.031;
+   const sections=[-.036,-.029,-.023,-.016,-.008,0,.008,.016,.023,.029,.036],verts=[],idx=[],count=22;
+   for(let j=0;j<sections.length;j++){const x=sections[j],edge=Math.abs(x)/.036,groove=(j===2||j===4||j===6||j===8)?.00065:0,outer=.047-.007*Math.pow(edge,3)-groove,inner=.031;
     const yz=[[.027,-.016],[-.014,-.022],[-.040,-.004]];
     for(let k=0;k<=7;k++){const angle=Math.PI-(Math.PI+.35)*k/7;yz.push([-.060-outer*Math.sin(angle),.058+outer*Math.cos(angle)]);}
     for(let k=7;k>=0;k--){const angle=Math.PI-(Math.PI+.35)*k/7;yz.push([-.060-inner*Math.sin(angle),.058+inner*Math.cos(angle)]);}
     yz.push([-.027,.032],[.012,.027],[.030,.010]);if(yz.length!==count)throw Error('Grip contour');
-    for(const [y,zz] of yz)verts.push(x,y,zz);
+    for(const [y,zz] of yz)verts.push(x,y*.78,zz*.78);
    }
    for(let j=0;j<sections.length-1;j++)for(let k=0;k<count;k++){const u=j*count+k,v=j*count+(k+1)%count;idx.push(u,u+count,v,v,u+count,v+count);}
    for(const offset of [0,(sections.length-1)*count]){const contour=Array.from({length:count},(_,k)=>new T.Vector2(verts[(offset+k)*3+1],verts[(offset+k)*3+2]));for(const [a,b,c] of T.ShapeUtils.triangulateShape(contour,[])){if(offset===0)idx.push(offset+a,offset+c,offset+b);else idx.push(offset+a,offset+b,offset+c);}}
    const geometry=new T.BufferGeometry();geometry.setAttribute('position',new T.Float32BufferAttribute(verts,3));geometry.setIndex(idx);geometry.computeVertexNormals();const material=skin.clone();material.side=T.DoubleSide;mesh(hand,geometry,material);
-   thumb.position.set(.032,-.008,.017);thumb.rotation.set(-.48,0,-.48);loft(thumb,[[-.052,.012,.012],[-.034,.018,.016],[-.010,.020,.017],[.012,.016,.014]],skin,10);
+   thumb.position.set(-.025,-.009,.015);thumb.rotation.set(-.62,0,.48);loft(thumb,[[-.036,.010,.010],[-.024,.014,.013],[-.005,.016,.013],[.009,.013,.011]],skin,10);
   }else{
    // Free hand: broad fused knuckles, rounded curled fingertips, one opposed thumb.
    loft(hand,[[-.092,.031,.022,0,.014],[-.078,.043,.029,0,.012],[-.049,.048,.033,0,.006],[-.016,.046,.030],[.018,.036,.025],[.044,.030,.022]],skin,14);
@@ -127,7 +131,7 @@ export function refineActionWizard(T,model,look){
   slot(null);sleeves.push({sh,el,hand,clavicle,geo,sides,rings,s,surface});
  }
  // Alternate independently mounted tunic with a distinct cross-front silhouette.
- slot('robe','duelist');hipsMesh(hipCloth);loft(spine,[[-.06,.193,.145],[.10,.212,.154],[.29,.261,.169],[.40,.296,.163],[.48,.211,.135],[.55,.127,.108]],cloth,16);loft(spine,[[.47,.163,.125],[.55,.14,.112]],dark,12,false);line(spine,[[-.19,.43,.13],[.02,.26,.185],[.17,.08,.145]],trim,.011);loft(pelvis,[[.045,.212,.16],[.10,.219,.167],[.15,.206,.16]],leather,12);box(pelvis,.073,.065,.023,trim,.07,.10,.175);
+ slot('robe','duelist');hipsMesh(hipCloth);loft(spine,[[-.06,.168,.127],[.10,.181,.135],[.29,.219,.148],[.40,.242,.146],[.48,.177,.121],[.55,.119,.102]],cloth,16);loft(spine,[[.47,.163,.125],[.55,.14,.112]],dark,12,false);line(spine,[[-.15,.43,.124],[.02,.26,.151],[.145,.08,.127]],trim,.006);loft(pelvis,[[.045,.212,.16],[.10,.219,.167],[.15,.206,.16]],leather,12);box(pelvis,.073,.065,.023,trim,.07,.10,.175);
  for(const s of [-1,1]){const g=group(pelvis,s*.105,.055,.115);patch(g,[[-.10,0,.02],[.10,0,.02],[.12,-.22,.065],[-.11,-.29,.06]],[0,1,2,0,2,3],panelMat);line(g,[[-.11,-.29,.065],[.12,-.22,.07]],trim,.006);panels.push({g,s,back:false});}
  for(const kind of ['traveler','duelist']){slot('robe',kind);for(const side of [-1,1]){const hip=find('Hip '+side),knee=find('Knee '+side);loft(hip,[[-.415,.072,.076],[-.32,.077,.084],[-.20,.091,.099],[-.09,.108,.119,0,-.019],[.02,.111,.122,0,-.026],[.065,.090,.095,0,-.016]],hipCloth,14);loft(knee,[[-.39,.058,.064],[-.26,.066,.071],[-.13,.076,.079],[-.02,.084,.085],[.035,.086,.087]],dark,12);}}
  slot(null);
@@ -143,19 +147,20 @@ export function refineActionWizard(T,model,look){
  function setHat(style){if(pointed){pointed.visible=style==='Pointed';pointed.scale.setScalar(1);}if(top){top.visible=style==='Top';top.scale.setScalar(1);}if(hood){hood.visible=style==='Hood';hood.scale.set(.95,.97,.94);}}
  function setColors(robe,boots,hat,accent){cloth.color.set(robe);dark.color.set(robe).multiplyScalar(.56);light.color.set(robe).multiplyScalar(1.18);panelMat.color.copy(cloth.color);hipCloth.color.set(robe).multiplyScalar(.76);leather.color.set(boots);hatMat.color.set(hat);trim.color.set(accent);if(hood)hood.traverse(n=>{if(n.isMesh){const m=n.material;if(/trim|gold/i.test(m.name))m.color.set(accent);else m.color.set(hat);}});}
  const worldInv=new T.Matrix4(),local=n=>n.getWorldPosition(V()).applyMatrix4(worldInv);
- const staff=find('Staff attachment');const shaftMesh=find('Wood shaft');if(shaftMesh){shaftMesh.scale.x=.65;shaftMesh.scale.z=.65;}const staffTip=new T.Object3D();staffTip.name='RPG_Arcane_Muzzle';staffTip.position.set(0,.66,.065);staff?.add(staffTip);
+ const staff=find('Staff attachment');const shaftMesh=find('Wood shaft');if(shaftMesh){shaftMesh.scale.x=.51;shaftMesh.scale.z=.51;}const staffTip=new T.Object3D();staffTip.name='RPG_Arcane_Muzzle';staffTip.position.set(0,.66,.065);staff?.add(staffTip);
  function update(t,move,rolling,casting=0){const idle=(1-move)*Math.sin(t*1.65);for(const {bone,s} of clavicles){bone.rotation.set(-.035*casting+.012*idle,0,s*(.018+.018*move*Math.sin(t*7)+.020*casting));}
   for(const {hand,wrist,fingers,thumb,s} of hands){const grip=s===-1;wrist.rotation.set(.015,0,0);hand.rotation.set(.10+.08*casting,-s*Math.PI*.35,0);
-   if(grip&&staff){model.updateWorldMatrix(true,true);const base=(rolling?find('Wizard_Root')||model:model).getWorldQuaternion(new T.Quaternion()),shaft=V(0,1,0).applyEuler(new T.Euler(.07+.08*move+.78*casting-.12*rolling+.035*idle,0,-.10-.10*casting)).applyQuaternion(base).normalize();
+   if(grip&&staff){model.updateWorldMatrix(true,true);const base=model.getWorldQuaternion(new T.Quaternion()).slerp((find('Wizard_Root')||model).getWorldQuaternion(new T.Quaternion()),Math.max(0,Math.min(1,Number(rolling)))),shaft=V(0,1,0).applyEuler(new T.Euler(.07+.08*move+.78*casting-.12*rolling+.035*idle,0,-.10-.10*casting)).applyQuaternion(base).normalize();
     const forearm=V(0,-1,0).applyQuaternion(wrist.parent.getWorldQuaternion(new T.Quaternion()));const across=forearm.clone().addScaledVector(shaft,-forearm.dot(shaft));if(across.lengthSq()<.01)across.copy(V(0,0,1).applyQuaternion(base));across.addScaledVector(shaft,-across.dot(shaft)).normalize();
-    const y=across.negate(),x=shaft,z=x.clone().cross(y).normalize();y.copy(z.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));staff.position.set(0,-.060,.058);staff.quaternion.setFromAxisAngle(V(0,0,1),-Math.PI/2);
+    const y=across.negate(),x=shaft.clone().negate(),z=x.clone().cross(y).normalize();y.copy(z.clone().cross(x).normalize());const worldQ=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x,y,z));hand.quaternion.copy(wrist.getWorldQuaternion(new T.Quaternion()).invert().multiply(worldQ));staff.position.set(0,-.0468,.04524);staff.quaternion.setFromAxisAngle(V(0,0,1),Math.PI/2);
    }
-   for(const {f,tip} of fingers){f.rotation.set(grip?-.95:-.22-.12*rolling-.28*casting,0,0);tip.rotation.set(grip?-.70:-.21,0,0);}thumb.rotation.set(grip?-.48:-.32-.13*casting,0,grip?-.48:-s*.38);
+   for(const {f,tip} of fingers){f.rotation.set(grip?-.95:-.22-.12*rolling-.28*casting,0,0);tip.rotation.set(grip?-.70:-.21,0,0);}thumb.rotation.set(grip?-.62:-.32-.13*casting,0,grip?.48:-s*.38);
   }
   for(const {g,s,back} of panels){g.rotation.x=(back?-.08:.03)+(back?-1:1)*move*.15*Math.sin(t*9+s)+(rolling?(back?-.65:.42):0);g.rotation.z=.040*Math.sin(t*6+s)*move+.018*Math.sin(t*1.8+s)*(1-move);}
+  for(const {g,toe,pts} of bootSurfaces){const p=g.attributes.position;for(let i=0;i<p.count;i++){const a=V(pts[i*3],pts[i*3+1],pts[i*3+2]),w=Math.max(0,Math.min(1,(a.z-.045)/.105)),b=a.clone().sub(toe.position).applyQuaternion(toe.quaternion).add(toe.position);a.lerp(b,w);p.setXYZ(i,a.x,a.y,a.z);}p.needsUpdate=true;g.computeVertexNormals();}
   model.updateWorldMatrix(true,true);worldInv.copy(model.matrixWorld).invert();
-  for(const {sh,el,hand,clavicle,geo,sides,rings,s,surface} of sleeves){surface.visible=selected.robe!=='none';if(!surface.visible)continue;const a=local(sh),b=local(el),c=local(hand),base=local(clavicle),u=b.clone().sub(a).normalize(),v=c.clone().sub(b).normalize(),curve=new T.CatmullRomCurve3([base.clone().lerp(a,.28),a.clone().addScaledVector(u,-.028),a.clone().lerp(b,.43),b.clone().addScaledVector(u,-.018),b.clone().lerp(c,.28),b.clone().lerp(c,.72),c.clone().addScaledVector(v,-.008)],false,'centripetal');const p=geo.attributes.position;
-   for(let i=0;i<rings;i++){const f=i/(rings-1),center=curve.getPoint(f),axis=curve.getTangent(f),ref=V(0,0,1);if(Math.abs(axis.dot(ref))>.92)ref.set(1,0,0);const x=ref.cross(axis).normalize(),z=axis.clone().cross(x).normalize(),r=(selected.robe==='duelist'?.94:1)*(.046+.036*Math.pow(1-f,1.30)+.026*Math.exp(-Math.pow((f-.20)/.22,2))+.006*Math.sin(f*Math.PI));
+  for(const {sh,el,hand,clavicle,geo,sides,rings,s,surface} of sleeves){surface.visible=selected.robe!=='none';if(!surface.visible)continue;const a=local(sh),b=local(el),c=local(hand),base=local(clavicle),u=b.clone().sub(a).normalize(),v=c.clone().sub(b).normalize(),curve=new T.CatmullRomCurve3([base.clone().lerp(a,.39),a.clone().addScaledVector(u,-.020),a.clone().lerp(b,.43),b.clone().addScaledVector(u,-.018),b.clone().lerp(c,.28),b.clone().lerp(c,.72),c.clone().addScaledVector(v,-.008)],false,'centripetal');const p=geo.attributes.position;
+   for(let i=0;i<rings;i++){const f=i/(rings-1),center=curve.getPoint(f),axis=curve.getTangent(f),ref=V(0,0,1);if(Math.abs(axis.dot(ref))>.92)ref.set(1,0,0);const x=ref.cross(axis).normalize(),z=axis.clone().cross(x).normalize(),r=(selected.robe==='duelist'?.94:1)*(.034+.029*Math.pow(1-f,1.30)+.017*Math.exp(-Math.pow((f-.20)/.22,2))+.004*Math.sin(f*Math.PI));
     for(let j=0;j<sides;j++){const angle=j/sides*Math.PI*2,pt=center.clone().addScaledVector(x,Math.sin(angle)*r).addScaledVector(z,Math.cos(angle)*r*.88);p.setXYZ(i*sides+j,pt.x,pt.y,pt.z);}}
    p.needsUpdate=true;geo.computeVertexNormals();
   }

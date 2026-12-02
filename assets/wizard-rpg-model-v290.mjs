@@ -73,7 +73,7 @@ export function refineActionWizard(T,model,look){
  }
  if(top){top.clear();top.position.set(0,.307,-.01);loft(top,[[-.025,.286,.247],[.01,.30,.261],[.025,.221,.198],[.14,.216,.186],[.22,.161,.154]],hatMat,12);loft(top,[[.025,.224,.201],[.065,.224,.199]],hatBand,12,false);}
  if(hood){hood.scale.set(.95,.97,.94);}
- function setHat(style){if(pointed)pointed.visible=style==='Pointed';if(top)top.visible=style==='Top';if(hood)hood.visible=style==='Hood';}
+ function setHat(style){if(pointed){pointed.visible=style==='Pointed';pointed.scale.setScalar(1);}if(top){top.visible=style==='Top';top.scale.setScalar(1);}if(hood){hood.visible=style==='Hood';hood.scale.set(.95,.97,.94);}}
  function setColors(robe,boots,hat,accent){cloth.color.set(robe);dark.color.set(robe).multiplyScalar(.56);light.color.set(robe).multiplyScalar(1.18);panelMat.color.copy(cloth.color);leather.color.set(boots);hatMat.color.set(hat);trim.color.set(accent);if(hood)hood.traverse(n=>{if(n.isMesh){const m=n.material;if(/trim|gold/i.test(m.name))m.color.set(accent);else m.color.set(hat);}});}
  const worldInv=new T.Matrix4(),local=n=>n.getWorldPosition(V()).applyMatrix4(worldInv);
  function update(t,move,rolling){for(const {g,s,back} of panels){g.rotation.x=(back?-.08:.03)+(back?-1:1)*move*.15*Math.sin(t*9+s)+(rolling?(back?-.65:.42):0);g.rotation.z=.055*Math.sin(t*6+s)*move;}

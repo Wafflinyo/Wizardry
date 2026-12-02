@@ -5390,6 +5390,11 @@
     u.level=level;u.skills=Object.fromEntries(keys.map(k=>[k,0]));
     for(let i=0;i<budget;i++)u.skills[keys[Math.floor(Math.random()*keys.length)]]++;
     const stats=Builds.stats(u),balance=Builds.fieldEnemyBalance(partySize);u.hp=u.maxHp=Math.max(1,Math.round(stats.hp*balance.hp));u.mana=u.maxMana=stats.mana;u.towerDamageScale=balance.damage;
+    if(variant==='fana'){
+      const n=Math.max(1,Math.min(4,Math.floor(partySize)||1));
+      u.hp=u.maxHp=6000+3000*(n-1);
+      u.mana=u.maxMana=30+5*(n-1);
+    }
     u.grimoire=variant==='fana'?Builds.fanaDeck(CARDS):state?.yelvinBoss&&!u.yelvinBoss?Builds.yelvinMinionDeck(CARDS,u.masteries):Builds.progressionDeck(CARDS,u.masteries,u.level);startHand(u);
   }
   function queueFieldJoin(entry){

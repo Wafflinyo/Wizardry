@@ -20,9 +20,38 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
  const maze=kind==='chapelBasement',rest=kind==='chapelRest',hala=kind==='halaChamber',boss=kind==='chapelBoss'||hala,bounds={x:rest?4.5:maze?14.1:14,z:rest?5:maze?14.1:16},townWalkable=(x,z)=>Math.abs(x)<=bounds.x&&Math.abs(z)<=bounds.z;
  const uniforms={center:{value:new T.Vector2()},fade:{value:0}},clearer=sceneClearer(root,uniforms,loot,{fullArena:true,exclude:[actors]});
  const anchors=maze||boss||rest?[]:[[-10,3],[9,-7]],shadowAnchors=maze||hala||rest?[]:boss?[[5,-5],[-5,-5],[7,-1]].slice(0,Math.min(3,partySize)):[[-9,-7],[10,8],[0,-1]];
- const floor=group(root);floor.userData.fieldGround=true;if(boss)box(floor,42,.12,42,0x55515c,0,-.13,0);for(let z=-Math.ceil(bounds.z);z<=bounds.z;z+=1.2)for(let x=-Math.ceil(bounds.x);x<=bounds.x;x+=1.2)box(floor,1.18,.08,1.18,((Math.round(x*10)+Math.round(z*10))%3===0)?0x53545d:0x44464f,x,-.05,z);
- batchStatic(floor);
  const mazeTextures=[],mazeMaterials=[];let wallIndex=0;
+ // Hand-painted stone atlas: staggered wear, chipped edges, irregular grout and branching fractures.
+ // One horizontal mesh keeps the original walkable floor clear of the raised battle ring.
+ function stoneAtlas(wall=false){
+  const canvas=document.createElement('canvas');canvas.width=canvas.height=1024;const ctx=canvas.getContext('2d');
+  let seed=wall?94173:23847;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+  ctx.fillStyle='#25232a';ctx.fillRect(0,0,1024,1024);
+  const cols=wall?4:5,rows=wall?8:5,w=1024/cols,h=1024/rows;
+  const palettes=wall?['#565257','#615a57','#504e55','#685f59']:['#686465','#56565b','#605b59','#73706a','#575252'];
+  for(let j=0;j<rows;j++)for(let i=-1;i<cols;i++){
+   const x=i*w+(wall&&j%2?w/2:0),y=j*h,gap=3+rnd()*3;
+   const pts=[[x+gap+3,y+gap],[x+w-gap-5,y+gap],[x+w-gap,y+gap+7],[x+w-gap-2,y+h-gap-5],[x+w-gap-10,y+h-gap],[x+gap+6,y+h-gap-1],[x+gap,y+h-gap-9],[x+gap+1,y+gap+5]];
+   ctx.save();ctx.beginPath();pts.forEach(([a,b],k)=>k?ctx.lineTo(a,b):ctx.moveTo(a,b));ctx.closePath();ctx.clip();
+   ctx.fillStyle=palettes[Math.floor(rnd()*palettes.length)];ctx.fillRect(x,y,w,h);
+   const shade=ctx.createLinearGradient(x,y,x+w,y+h);shade.addColorStop(0,'#cfc4a832');shade.addColorStop(.45,'#6e686000');shade.addColorStop(1,'#211d29aa');ctx.fillStyle=shade;ctx.fillRect(x,y,w,h);
+   for(let n=0;n<180;n++){const a=x+rnd()*w,b=y+rnd()*h;ctx.fillStyle=rnd()<.5?'#211e2424':'#c5b9a31b';ctx.fillRect(a,b,1+rnd()*7,1+rnd()*4);}
+   for(let n=0;n<5;n++){const a=x+rnd()*w,b=y+rnd()*h,rx=14+rnd()*65;const dirt=ctx.createRadialGradient(a,b,0,a,b,rx);dirt.addColorStop(0,n%2?'#31291f90':'#24272b80');dirt.addColorStop(1,'#322d2800');ctx.fillStyle=dirt;ctx.fillRect(a-rx,b-rx,2*rx,2*rx);}
+   if(rnd()<.63){let a=x+rnd()*w,b=y-5;const path=[[a,b]];for(let k=0;k<8;k++){a+=(rnd()-.48)*w*.24;b+=h*(.09+rnd()*.12);path.push([a,b]);}
+    const draw=(color,width,dx=0,dy=0)=>{ctx.beginPath();path.forEach(([px,py],k)=>k?ctx.lineTo(px+dx,py+dy):ctx.moveTo(px+dx,py+dy));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();};
+    draw('#b0a18c55',3,2,1);draw('#222128bc',1.8+rnd()*1.8);
+    const p=path[3];ctx.beginPath();ctx.moveTo(...p);ctx.lineTo(p[0]+w*.14,p[1]+h*.12);ctx.lineTo(p[0]+w*.27,p[1]+h*.08);ctx.strokeStyle='#2a252bb0';ctx.lineWidth=1.3;ctx.stroke();}
+   ctx.restore();ctx.beginPath();ctx.moveTo(x+gap+4,y+gap+2);ctx.lineTo(x+w-gap-6,y+gap+2);ctx.strokeStyle='#b2a99b60';ctx.lineWidth=2;ctx.stroke();
+  }
+  const tex=new T.CanvasTexture(canvas);tex.colorSpace=T.SRGBColorSpace;tex.wrapS=tex.wrapT=T.RepeatWrapping;tex.anisotropy=4;mazeTextures.push(tex);return tex;
+ }
+ const floor=group(root);floor.userData.fieldGround=true;
+ const floorSize=boss?[42,42]:[Math.ceil(bounds.x*2/1.2)*1.2,Math.ceil(bounds.z*2/1.2)*1.2];
+ const stone=stoneAtlas();stone.repeat.set(floorSize[0]/6,floorSize[1]/6);
+ const floorMat=new T.MeshStandardMaterial({map:stone,roughness:1});mazeMaterials.push(floorMat);
+ const floorMesh=new T.Mesh(new T.PlaneGeometry(...floorSize),floorMat);floorMesh.rotation.x=-Math.PI/2;floorMesh.position.y=-.009;floor.add(floorMesh);
+ const stoneWall=stoneAtlas(true);
+ const wallSurface=new T.MeshStandardMaterial({map:stoneWall,roughness:1,side:T.DoubleSide});mazeMaterials.push(wallSurface);
  function artworkTexture(kind){
   const canvas=document.createElement('canvas');canvas.width=512;canvas.height=256;const ctx=canvas.getContext('2d');let seed=kind*1291+2468;const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296};
   if(kind!==3){
@@ -45,11 +74,11 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
  const paperMats=wallMaps.map(map=>{const m=new T.MeshStandardMaterial({map,roughness:1,side:T.DoubleSide});mazeMaterials.push(m);return m});
  const frameMat=new T.MeshStandardMaterial({color:0x332721,roughness:1}),borderMat=new T.MeshStandardMaterial({color:0x8e724a,roughness:1});mazeMaterials.push(frameMat,borderMat);
  function detailWall(g,x,z,w,d,height){
-  if(!maze||height<1.5)return;const ix=wallIndex++,long=w>d,span=long?w:d;
+  if(height<1.5)return;const ix=wallIndex++,long=w>d,span=long?w:d;
   if(span<1.3)return;
   for(const side of [-1,1]){
-   const face=new T.Mesh(new T.PlaneGeometry(span-.08,height-.18),paperMats[ix%3]);face.position.set(x+(long?0:side*(w/2+.016)),height/2,z+(long?side*(d/2+.016):0));face.rotation.y=long?(side===1?0:Math.PI):side*Math.PI/2;g.add(face);
-   if(ix%4===0&&span>2.2){const frame=group(g,face.position.x+(long?0:side*.025),1.48,face.position.z+(long?side*.025:0));frame.rotation.y=face.rotation.y;
+   const faceGeom=new T.PlaneGeometry(span-.08,height-.18),paper=maze&&ix%3===1;if(!paper){const uv=faceGeom.attributes.uv;for(let k=0;k<uv.count;k++)uv.setXY(k,uv.getX(k)*span/4.8,uv.getY(k)*height/2.35);}const face=new T.Mesh(faceGeom,paper?paperMats[ix%3]:wallSurface);face.position.set(x+(long?0:side*(w/2+.016)),height/2,z+(long?side*(d/2+.016):0));face.rotation.y=long?(side===1?0:Math.PI):side*Math.PI/2;g.add(face);
+   if(maze&&ix%4===0&&span>2.2){const frame=group(g,face.position.x+(long?0:side*.025),1.48,face.position.z+(long?side*.025:0));frame.rotation.y=face.rotation.y;
     const backing=new T.Mesh(new T.BoxGeometry(.84,.86,.055),frameMat);frame.add(backing);
     const portrait=new T.Mesh(new T.PlaneGeometry(.70,.72),paperMats[3]);portrait.position.z=.04;frame.add(portrait);
     const border=new T.Mesh(new T.BoxGeometry(.79,.045,.04),borderMat);border.position.set(0,.39,.045);frame.add(border);const bottom=border.clone();bottom.position.y=-.39;frame.add(bottom);
@@ -72,6 +101,61 @@ export function buildChapel(asset,kind,storageKey,preview=false,partySize=1){
   for(const side of [-1,1])for(let i=0;i<6;i++){const x=side*5.6,z=-5+i*2.65,g=fieldProp(root,x,z);box(g,6,.16,.86,0x695044,x,.65,z);box(g,6,.60,.16,0x57433c,x,.96,z+.39);for(const k of [-1,1])box(g,.22,.65,.8,0x4d3b35,x+k*2.65,.32,z);batchStatic(g);colliders.push({x,z,w:3,d:.46});}
   for(const s of [-1,1])for(let z=-12;z<13;z+=6){const g=group(root,s*13.6,0,z);box(g,.48,2.6,.5,0x807b78,0,1.3,0);box(g,.12,1.35,.9,0x584273,-s*.28,1.65,0,true);}
   gate('chapelExit',0,14,'Chapel entrance');gate('chapelBasement',...CHAPEL_STAIRS,'Basement stairs',true);
+ }
+ // Small architectural props sit beside walls, not in the maze's traversable centers.
+ function candle(g,x,y,z,short=false){
+  cyl(g,.11,.16,.07,0x756147,x,y+.035,z);const h=short?.15:.27;
+  cyl(g,.052,.066,h,0xafa48b,x,y+.07+h/2,z,7);
+  const flame=mesh(g,new T.OctahedronGeometry(.073),0xffae5d,x,y+h+.15,z,true);flame.scale.set(.65,1.45,.65);
+  const baseY=flame.position.y;return t=>{flame.scale.y=1.3+.25*Math.sin(t*12+x*7+z);flame.position.y=baseY+.01*Math.sin(t*17+z);};
+ }
+ function sconce(x,z,yaw){
+  const g=group(root,x,0,z);g.rotation.y=yaw;g.userData.fieldProp=true;
+  box(g,.20,.54,.075,0x3b3536,0,1.65,0);
+  box(g,.10,.10,.26,0x766047,0,1.51,.15);cyl(g,.16,.10,.10,0x806747,0,1.58,.27);
+  const flick=candle(g,0,1.62,.27);g.userData.flicker=flick;
+ }
+ function rubble(x,z,n=4){
+  const g=group(root,x,0,z);g.userData.fieldProp=true;
+  for(let i=0;i<n;i++){const r=mesh(g,new T.DodecahedronGeometry(.08+(i%3)*.046,0),[0x5e595a,0x4b4b51,0x726b62][i%3],Math.sin(i*2.4)*.32,.035,Math.cos(i*2.4)*.24);r.scale.set(1.4,.45,1);r.rotation.y=i*1.8;}batchStatic(g);
+ }
+ function table(x,z,w=1.15,d=.58){
+  const g=group(root,x,0,z);g.userData.fieldProp=true;
+  box(g,w,.12,d,0x635044,0,.82,0);
+  for(const a of [-1,1])for(const b of [-1,1])box(g,.12,.78,.12,0x493e36,a*(w/2-.09),.39,b*(d/2-.08));
+  colliders.push({x,z,w:w/2,d:d/2});return g;
+ }
+ function book(g,x,y,z,angle=0,color=0x653f44){const b=group(g,x,y,z);b.rotation.y=angle;box(b,.24,.075,.36,color);box(b,.21,.047,.32,0xa29a80,0,0,.015);box(b,.024,.075,.35,color,-.11,0,0);}
+ function urn(g,x,z,s=1){const u=group(g,x,0,z);u.scale.setScalar(s);cyl(u,.24,.16,.13,0x74665d,0,.07,0);cyl(u,.20,.28,.42,0x6a5b51,0,.34,0);cyl(u,.12,.20,.18,0x87776a,0,.64,0);cyl(u,.19,.15,.07,0x51484a,0,.75,0);}
+ function wallShelf(x,z,w=2){
+  const g=group(root,x,0,z);g.userData.fieldProp=true;
+  for(const a of [-1,1])box(g,.11,1.84,.48,0x493c35,a*(w/2-.06),.92,0);
+  for(const y of [.16,.76,1.36,1.84])box(g,w,.10,.46,0x635044,0,y,0);
+  for(let i=0;i<10;i++){const xx=-w/2+.18+(i%5)*.27,y=i<5?.82:.22;box(g,.14,.22+(i%3)*.09,.26,[0x5e4448,0x536259,0x77694e][i%3],xx,y+.16,0);}
+  box(g,.52,.22,.34,0x66564b,.47,1.53,0);colliders.push({x,z,w:w/2,d:.24});
+ }
+ if(maze){
+  // Deterministic alternating sconces and small floor fragments along existing maze walls.
+  mazeWalls().forEach((c,i)=>{const long=c.w>c.d,sign=i%2?1:-1;
+   if(i%3===0)sconce(c.x+(long?0:sign*(c.w+.06)),c.z+(long?sign*(c.d+.06):0),long?(sign===1?0:Math.PI):sign*Math.PI/2);
+   if(i%2===0)rubble(c.x+(long?.65:sign*(c.w+.31)),c.z+(long?sign*(c.d+.31):.65),3+i%3);
+  });
+  for(const [x,z] of [MAZE_ENTRY,BOSS_GATE,HALA_GATE,REST_GATE]){const g=group(root,x-1.48,0,z-.24);g.userData.fieldProp=true;cyl(g,.16,.29,.63,0x63554b,0,.315,0);g.userData.flicker=candle(g,0,.63,0);}
+ }
+ if(rest){
+  const night=table(-3.25,-1.6,.75,.68);night.userData.flicker=candle(night,-.17,.89,0);book(night,.17,.93,.06,.18,0x4d5a55);
+  wallShelf(2.75,-4.45,2.15);
+  const rug=group(root,.5,0,-.5);rug.userData.fieldProp=true;box(rug,1.75,.012,2.6,0x57484a,0,.004,0);for(const x of [-.76,.76])box(rug,.065,.012,2.48,0x847058,x,.011,0);for(const z of [-1.19,1.19])box(rug,1.55,.012,.065,0x847058,0,.011,z);
+  for(const x of [-3.6,3.6])sconce(x,-4.86,0);rubble(3.75,3.5,4);
+ }
+ if(boss){
+  for(const x of [-12.8,12.8])for(const z of [-11,-2,8]){const sign=Math.sign(x);sconce(x,z,-sign*Math.PI/2);rubble(x-sign*.65,z+1.25,5);}
+  for(const x of [-8.4,8.4]){
+   const altar=group(root,x,0,-11.9);altar.userData.fieldProp=true;
+   if(hala){box(altar,1.45,.20,2.35,0x68616b,0,.10,0);box(altar,1.19,.58,2.05,0x58535d,0,.49,0);box(altar,1.42,.14,2.30,0x79717a,0,.85,0);box(altar,.11,.035,.90,0x93858b,0,.94,0);box(altar,.60,.035,.11,0x93858b,0,.94,-.20);colliders.push({x,z:-11.9,w:.73,d:1.18});}
+   else{box(altar,1.55,.24,1.02,0x74665e,0,.12,0);box(altar,.95,.66,.72,0x534d51,0,.52,0);box(altar,1.72,.16,1.13,0x82736c,0,.92,0);book(altar,0,1.05,.04,.17,0x53415e);altar.userData.flicker=candle(altar,.55,1.01,-.27);colliders.push({x,z:-11.9,w:.86,d:.57});}
+   const debris=group(root,x,0,-14.2);debris.userData.fieldProp=true;urn(debris,-.35,0,.8);urn(debris,.35,.14,.57);batchStatic(debris);
+  }
  }
  // Stable floor visibility mask: softly darken hidden geometry instead of cutting holes through it.
  const maskSize=128,maskExtent=17,maskData=maze?new Uint8Array(maskSize*maskSize*4):null;

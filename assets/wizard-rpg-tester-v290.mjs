@@ -1,8 +1,8 @@
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {configureWizardModel} from './wizard-3d-model.mjs?v=0.355.135';
-import {refineActionWizard} from './wizard-rpg-model-v290.mjs?v=0.355.301';
-import {createRpgMotion} from './wizard-rpg-motion-v290.mjs?v=0.355.301';
+import {refineActionWizard} from './wizard-rpg-model-v290.mjs?v=0.355.302';
+import {createRpgMotion} from './wizard-rpg-motion-v290.mjs?v=0.355.302';
 const el=id=>document.getElementById(id),V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 async function init(){
  const stage=el('stage'),canvas=el('view'),renderer=new T.WebGLRenderer({canvas,antialias:true});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.24;
@@ -41,7 +41,7 @@ async function init(){
  function setModelMode(on){if(on===modelMode)return;clearInput();previewPointer=null;cancelCast();roll=null;velocity.set(0,0,0);
   if(on){battlePose={position:actor.position.clone(),yaw:actor.rotation.y};modelMode=true;modelScene.add(actor);actor.position.set(0,0,0);setModelYaw(0);motion.walk(0,0,0,false);resetPreview();}
   else{motion.stopCast();modelMode=false;scene.add(actor);actor.position.copy(battlePose.position);actor.rotation.y=battlePose.yaw;battlePose=null;motion.walk(0,0,0,!!target);camFocus.copy(actor.position);aimSource='none';pointerValid=false;notice('Battle testing resumed');}
-  document.body.dataset.testerMode=on?'model':'battle';el('customizeWizard').textContent=on?'Back to Battle Testing':'Customize Wizard';el('customizeWizard').setAttribute('aria-pressed',String(on));el('testerSubtitle').textContent=on?'Model testing · refined wizard':'Real-time combat · prototype 0.355.301';canvas.setAttribute('aria-label',on?'Refined wizard model. Drag to rotate.':'Real-time wizard training arena');resize();if(!on)canvas.focus({preventScroll:true});
+  document.body.dataset.testerMode=on?'model':'battle';el('customizeWizard').textContent=on?'Back to Battle Testing':'Customize Wizard';el('customizeWizard').setAttribute('aria-pressed',String(on));el('testerSubtitle').textContent=on?'Model testing · refined wizard':'Real-time combat · prototype 0.355.302';canvas.setAttribute('aria-label',on?'Refined wizard model. Drag to rotate.':'Real-time wizard training arena');resize();if(!on)canvas.focus({preventScroll:true});
  }
  el('customizeWizard').onclick=()=>setModelMode(!modelMode);
  el('backToBattle').onclick=()=>setModelMode(false);
@@ -108,7 +108,7 @@ async function init(){
  }
  renderer.setAnimationLoop(now=>{const dt=clamp((now-last)/1000,0,.045);last=now;if(modelMode){animatePreview(dt);renderer.render(modelScene,modelCamera);return;}clock+=dt;spellCD=Math.max(0,spellCD-dt);rollCD=Math.max(0,rollCD-dt);mana=Math.min(100,mana+dt*3.8);
   if(target&&(target.hp<=0||target.g.position.distanceTo(actor.position)>20))target=null;
-  const d=direction();if(roll){roll.elapsed+=dt;const p=clamp(roll.elapsed/roll.duration,0,1),u=clamp((p-.025)/.94,0,1),travel=u*u*u*(u*(u*6-15)+10);actor.position.copy(roll.start).addScaledVector(roll.dir,rollDistance*travel);bound();const recoveryInput=localVector(d.clone().multiplyScalar(4.35));motion.roll(dt,p,recoveryInput.x,recoveryInput.z,!!target);if(p>=1){velocity.copy(d).multiplyScalar(4.35);roll=null;}}
+  const d=direction();if(roll){roll.elapsed+=dt;const p=clamp(roll.elapsed/roll.duration,0,1),u=clamp((p-(roll.backflip?.008:.025))/(roll.backflip?.952:.94),0,1),travel=roll.backflip?u*u*(3-2*u):u*u*u*(u*(u*6-15)+10);actor.position.copy(roll.start).addScaledVector(roll.dir,rollDistance*travel);bound();const recoveryInput=localVector(d.clone().multiplyScalar(4.35));motion.roll(dt,p,recoveryInput.x,recoveryInput.z,!!target);if(p>=1){velocity.copy(d).multiplyScalar(4.35);roll=null;}}
   else {const face=target?target.g.position.clone().sub(actor.position):cast?cast.point.clone().sub(actor.position):aimSource!=='none'?aimDirection():d.clone();if(face.lengthSq()>.02){const yaw=Math.atan2(face.x,face.z),diff=Math.atan2(Math.sin(yaw-actor.rotation.y),Math.cos(yaw-actor.rotation.y));actor.rotation.y+=diff*(1-Math.exp(-dt*17));}
    const inputLocal=localVector(d.clone().normalize()),side=Math.abs(inputLocal.x),back=Math.max(0,-inputLocal.z),directionalSpeed=4.35+1.30*side*side+.55*back*back;const speed=cast?2.25:keys.has('ShiftLeft')||keys.has('ShiftRight')?1.85:directionalSpeed;velocity.lerp(d.multiplyScalar(speed),1-Math.exp(-dt*15));actor.position.addScaledVector(velocity,dt);bound();const local=localVector(velocity);
    if(cast){cast.elapsed+=dt;motion.cast(dt,local.x,local.z,!!target);charge.visible=true;charge.position.copy(muzzle());const progress=clamp(cast.elapsed/motion.castDuration,0,1);charge.scale.setScalar(.10+.90*Math.sin(progress*Math.PI/2));halo.scale.setScalar(1+.20*Math.sin(clock*60));castLight.intensity=2.1*progress;castLight.position.copy(actor.worldToLocal(charge.position.clone()));if(cast.elapsed>=motion.castDuration)finishCast();}
